@@ -8,6 +8,21 @@ if(desk){
  $('back').href='visitor.html?role=desk'
  $('book').remove()
 }
+if(!desk){
+ const more=$('advanced')
+ more.querySelector('summary').firstChild.textContent='방 이름 · 위치 · 설비 '
+ more.querySelector('summary').after($('text').closest('label'))
+ more.append($('only').closest('.line'))
+ const breakdown=document.createElement('details')
+ breakdown.id='breakdown'
+ breakdown.innerHTML='<summary>동별 예약 현황</summary>'
+ $('chart').before(breakdown)
+ breakdown.append($('chart'))
+ const pick=document.createElement('button')
+ pick.id='suggestion'
+ pick.setAttribute('aria-haspopup','dialog')
+ $('content').insertBefore(pick,breakdown)
+}
 function options(id,values,format){
  $(id).replaceChildren(...values.map(v=>new Option(format(v),v)))
 }
@@ -40,8 +55,10 @@ function draw(extend=false){
  let shown=only?available:list
  $('only').setAttribute('aria-pressed',only)
  $('summary').textContent='예약 가능 '+available.length+' / '+list.length+'실'
+ const conflict=campus.mine.find(b=>live(b)&&q.start<b.end&&q.start+q.duration>b.start)
+ if(conflict)$('summary').textContent='내 예약과 시간이 겹쳐요'
  $('order').textContent=clock(q.start)+'–'+clock(q.start+q.duration)+' · '+q.n+'명'
- $('activeFilters').textContent=[q.tower&&q.tower+'동',q.floor?q.floor+'층':'',q.gear].filter(Boolean).join(' · ')
+ $('activeFilters').textContent=[q.text,q.tower&&q.tower+'동',q.floor?q.floor+'층':'',q.gear].filter(Boolean).join(' · ')
  $('chart').innerHTML=['A','B','C'].map(t=>{
   const total=list.filter(x=>x.room.tower===t).length
   const free=available.filter(x=>x.room.tower===t).length
@@ -59,6 +76,30 @@ function draw(extend=false){
   `<button aria-haspopup="dialog" data-index="${r.index}"><b>${r.id} · ${r.name}</b><strong>${error||(!desk&&i===0?'추천':'가능')} ›</strong>
   <small>${r.tower}동 ${r.floor}층 · ${r.size}인실 · ${r.gear}</small></button>`).join('')||
   '<p class="note">'+(q.start+q.duration>1080?'18시 이전에 끝나도록 시간을 변경하세요.':list.length?'가능한 방이 없습니다. 빈 방만 필터를 끄면 대체 시간을 볼 수 있습니다.':'검색어 또는 인원·설비 조건을 변경하세요.')+'</p>'
+ if(!desk){
+  const first=shown[0]
+  const pick=$('suggestion')
+  pick.hidden=!first||!!first.error
+  if(!pick.hidden){
+   const r=first.room
+   pick.onclick=()=>inspect(r.index,q)
+   pick.innerHTML='<span>'+q.n+'명에게 추천 · '+clock(q.start)+'–'+clock(q.start+q.duration)+'</span><b>'+r.tower+'동 '+r.floor+'층 · '+r.name+'</b><span>'+r.size+'인실 · '+r.gear+' · 여유 '+(r.size-q.n)+'석</span><strong>예약 정보 확인　›</strong>'
+  }
+ }
+ if(conflict&&only){
+  const note=$('results').querySelector('.note')
+  if(note){
+   note.textContent=clock(conflict.start)+'–'+clock(conflict.end)+'에 이미 예약했어요. '
+   const slot=Array.from($('start').options).map(o=>+o.value).find(start=>start>=conflict.end&&campus.search({...q,start}).some(x=>!x.error))
+   if(slot){
+    const change=document.createElement('button')
+    change.id='afterMeeting'
+    change.textContent=clock(slot)+'부터 가능한 방 찾기 ›'
+    change.onclick=()=>{$('start').value=slot;draw();$('suggestion').focus()}
+    note.append(change)
+   }
+  }
+ }
  $('more').hidden=limit>=shown.length
 }
 function inspect(i,q,warning=''){
@@ -94,7 +135,7 @@ $('more').onclick=()=>{
 }
 $('results').onclick=e=>{
  const btn=e.target.closest('button')
- if(btn)inspect(+btn.dataset.index,query())
+ if(btn?.hasAttribute('data-index'))inspect(+btn.dataset.index,query())
 }
 $('choices').onclick=e=>{
  const {other,later}=e.target.dataset
@@ -164,7 +205,7 @@ function renderBoard(q,list,available){
  if(target){
   const jump=document.createElement('button')
   jump.id='nearby'
-  jump.style.cssText='width:100%;min-height:44px;margin:8px 0;color:#07554c;background:#e4f5ef'
+  jump.setAttribute('aria-controls','plan')
   jump.textContent=(best?'같은 시각 다른 층':'같은 시각 대안')+' · '+target.id.slice(0,4)+' '+target.name+' '+target.size+'인 ›'
   jump.onclick=()=>{focusFloor=target.id.slice(0,4);draw();$('plan').querySelector('[data-room="'+target.index+'"]').focus()}
   alternatives.append(jump)
@@ -218,7 +259,7 @@ function fold(close){
 toggle.onclick=()=>fold(!$('tools').classList.contains('compact'))
 fold(desk)
 
-$('trend').open=desk||matchMedia('(min-width:800px)').matches
+$('trend').open=matchMedia('(min-width:800px)').matches
 reset()
 const requestedLevel=new URLSearchParams(location.search).get('level')||''
 const validLevel=/^[ABC]-[0-9]{2}$/.test(requestedLevel)&&+requestedLevel.slice(2)>0&&+requestedLevel.slice(2)<=({A:20,B:32,C:48})[requestedLevel[0]]
@@ -235,7 +276,7 @@ adjustPanel()
 $('text').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.isComposing){
   e.preventDefault()
-  const target=$('results').querySelector('button')||$('clear')
+  const target=(!desk&&!$('suggestion').hidden&&$('suggestion'))||$('results').querySelector('button')||$('clear')
   target.focus({preventScroll:true})
   target.scrollIntoView({block:'nearest'})
  }

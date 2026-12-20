@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
 <title>회의실 찾기 · Aetherion</title><link rel="stylesheet" href="visitor.css"><link rel="stylesheet" href="campus.css">
-<header><div class="line"><strong>◈ AETHERION</strong><a id="back" href="visitor.html?role=staff">6실 데모</a></div>
+<header><div class="line"><strong>◈ AETHERION</strong><a id="mode" href="?role=desk">관리자 보기</a><a id="back" href="visitor.html?role=staff">6실 데모</a></div>
 <h1 id="headline">회의실 찾기</h1><small>합성 단지 · 3개 동 · 100개 층 · 600실　오늘 09:00</small></header>
 <main>
 <div id="tools" class="paper">
@@ -20,7 +20,13 @@
 <div class="line"><button id="clear">조건 초기화</button><button id="only" aria-pressed="true">빈 방만</button></div>
 </div>
 <div id="content"><details id="reservations" hidden><summary id="count"></summary><div id="mine"></div></details><div class="line"><h2 id="summary" aria-live="polite"></h2><small id="order"></small></div>
-<div id="chart" role="group" aria-label="동별 예약 가능 회의실 수와 조건 일치 총수"></div><div id="results"></div><button id="more">다음 8실 보기</button></div>
+<div id="chart" role="group" aria-label="동별 예약 가능 회의실 수와 조건 일치 총수"></div><button id="restore" hidden></button><section id="board" class="paper" aria-label="층별 회의실 지도">
+<div class="line"><button id="beforeFloor" aria-label="이전 층">‹</button><select id="viewFloor" aria-label="살펴볼 층"></select><button id="afterFloor" aria-label="다음 층">›</button><button id="quick" class="primary"></button></div>
+<p id="guide" role="status"></p><div id="plan"></div>
+<small id="usage"></small>
+<details id="trend"><summary>시작 시각별 가능 수 · 눌러서 변경</summary><div id="times"></div></details>
+</section>
+<div id="results"></div><button id="more">다음 8실 보기</button></div>
 </main>
 <footer>실제 예약·접근 권한과 연결되지 않은 모의 화면입니다. 이 탭의 상태는 새로고침하면 사라집니다.</footer>
 <dialog id="detail" aria-labelledby="room"><h2 id="room"></h2><div id="schedule"></div><output role="status" id="note"></output><div id="choices"></div><div class="actions"><button id="close">닫기</button><button class="primary" id="book">예약 확정</button></div></dialog>

@@ -24,6 +24,10 @@ Filter by tower, time and group size. Check availability across 600 simulated me
 
 This interactive example uses simulated operations. It sends no commands to building equipment. · 회의실 600개 검색
 
+[Open the manager view](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=desk). Select a floor, then choose a start time in 15-minute steps. Each strip counts rooms that can accommodate the entire requested duration. The floor layout is illustrative. The daily booking rate measures booked room-minutes from 09:00 to 18:00 for matching rooms, independent of physical presence.
+
+In the staff view, select a room to reserve it. Expand your reservations to cancel with confirmation or restore the last cancellation if the time is still available. Reloading or switching roles starts a new simulation. No calendar or live sensor is connected.
+
 [![Search 600 meeting rooms](docs/campus.jpg)](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=staff)
 
 ## Quick start

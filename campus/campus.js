@@ -3,6 +3,7 @@ const desk=new URLSearchParams(location.search).get('role')==='desk'
 const campus=createCampus()
 let only=!desk,limit=8,current,serial=0
 if(desk){
+ $('mode').href='?role=staff';$('mode').textContent='직원 보기'
  $('headline').textContent='단지 예약 현황'
  $('back').href='visitor.html?role=desk'
  $('book').remove()
@@ -46,9 +47,10 @@ function draw(extend=false){
   const free=available.filter(x=>x.room.tower===t).length
   return `<div><b>${t}동 ${total?free+'/'+total:'—'}</b><progress aria-label="${t}동 예약 가능" aria-valuetext="${total}실 중 ${free}실" max="${total||1}" value="${free}"></progress></div>`
  }).join('')
+ renderBoard(q,list,available)
  $('reservations').hidden=!campus.mine.length
  $('count').textContent='내 예약 '+campus.mine.length+'건'
- $('mine').innerHTML=campus.mine.map(b=>'<p>예약 완료 · '+campus.inventory[b.room].id+'　'+clock(b.start)+'–'+clock(b.end)+' · '+b.people+'명</p>').join('')
+ $('mine').innerHTML=campus.mine.map((b,i)=>'<p>예약 완료 · '+campus.inventory[b.room].id+'　'+clock(b.start)+'–'+clock(b.end)+' · '+b.people+'명 <button data-cancel="'+i+'">'+(pendingCancel===b?'취소 확정':'예약 취소')+'</button></p>').join('')
  $('results').innerHTML=shown.slice(0,limit).map(({room:r,error},i)=>
   `<button aria-haspopup="dialog" data-index="${r.index}"><b>${r.id} · ${r.name}</b><strong>${error||(!desk&&i===0?'추천':'가능')} ›</strong>
   <small>${r.tower}동 ${r.floor}층 · ${r.size}인실 · ${r.gear}</small></button>`).join('')||
@@ -104,10 +106,90 @@ if(!desk)$('book').onclick=()=>{
  const msg=campus.submit(i,q,key)
  if(before===campus.mine.length){inspect(i,q,msg+' · 다시 선택하세요.');return}
  $('book').hidden=true
+ $('reservations').open=true
  $('note').textContent=msg
  $('close').focus()
  draw()
 }
+
+// Inspect a floor without discarding the user's search or personal bookings.
+let focusFloor='A-01',pendingCancel=null,removed=null
+function renderBoard(q,list,available){
+ const scopes=[...new Set(list.map(x=>x.room.id.slice(0,4)))]
+ $('board').hidden=!scopes.length
+ if(!scopes.length)return
+ if(!scopes.includes(focusFloor))focusFloor=(available[0]||list[0]).room.id.slice(0,4)
+ const onFloor=campus.inventory.filter(r=>r.id.startsWith(focusFloor))
+ const filtered=new Set(list.map(x=>x.room.index))
+ options('viewFloor',scopes,s=>s[0]+'동 '+Number(s.slice(2))+'층')
+ const pos=scopes.indexOf(focusFloor)
+ $('viewFloor').value=focusFloor
+ $('beforeFloor').disabled=pos===0
+ $('afterFloor').disabled=pos===scopes.length-1
+ const best=available.find(x=>x.room.id.startsWith(focusFloor))
+ const choices=onFloor.map(r=>{
+  const reason=campus.reason(r.index,q)
+  const match=filtered.has(r.index)
+  const state=!match?'조건 외':reason?'불가':best?.room.index===r.index&&!desk?'추천':'가능'
+  return '<button data-room="'+r.index+'" '+(!match?'disabled':'')+' class="'+(!match?'muted':reason?'busy':'free')+'"><b>'+r.name+' · '+r.size+'인</b><span>'+state+'</span></button>'
+ })
+ $('plan').innerHTML=choices.slice(0,3).join('')+'<small>공용 복도　·　모의 배치</small>'+choices.slice(3).join('')
+ const eligible=onFloor.filter(r=>filtered.has(r.index))
+ const counts=Array.from({length:36},(_,k)=>{
+  const start=540+k*15
+  return eligible.filter(r=>!campus.reason(r.index,{...q,start})).length
+ })
+ const selected=(q.start-540)/15
+ const first=Math.min(28,Math.max(0,selected-2))
+ $('times').innerHTML=counts.slice(first,first+8).map((n,i)=>{
+  const at=first+i
+  return '<button data-time="'+at+'" aria-label="'+clock(540+15*at)+' 시작 가능 '+n+'실" aria-pressed="'+(at===selected)+'"><b>'+n+'</b><progress value="'+n+'" max="'+eligible.length+'"></progress><span>'+clock(540+15*at).replace(':','<br>')+'</span></button>'
+ }).join('')
+ $('guide').textContent=clock(q.start)+' · '+q.duration+'분　'+counts[selected]+'/'+eligible.length+'실 가능'
+ const next=counts.findIndex((n,i)=>i>selected&&n)
+ $('quick').hidden=!best&&next<0
+ $('quick').textContent=best?(desk?'예약표 열기':best.room.name+' · '+(best.room.size-q.n)+'석 여유 ›'):clock(540+next*15)+'로 이동'
+ $('quick').onclick=()=>best?inspect(best.room.index,q):moveTime(next)
+ const rows=eligible.map(r=>campus.agenda[r.index].concat(campus.mine.filter(b=>b.room===r.index)))
+ const booked=rows.flat().reduce((sum,b)=>sum+b.end-b.start,0)
+ $('usage').textContent=desk?'선택 층 조건 일치 '+eligible.length+'실 · 09–18시 예약률 '+Math.round(100*booked/(540*eligible.length))+'% · 실제 재실과 별개':''
+}
+function moveTime(k){$('start').selectedIndex=k;draw();$('times').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+function changeLevel(step){
+ const pick=$('viewFloor');pick.selectedIndex+=step;focusFloor=pick.value;draw()
+}
+$('beforeFloor').onclick=()=>changeLevel(-1)
+$('afterFloor').onclick=()=>changeLevel(1)
+$('viewFloor').onchange=()=>changeLevel(0)
+$('times').onclick=e=>{const b=e.target.closest('button');if(b)moveTime(+b.dataset.time)}
+$('plan').onclick=e=>{const b=e.target.closest('button');if(b)inspect(+b.dataset.room,query())}
+$('mine').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const i=+b.dataset.cancel,booking=campus.mine[i]
+ if(!booking)return
+ if(pendingCancel!==booking){pendingCancel=booking;draw();return}
+ removed=campus.mine.splice(i,1)[0];pendingCancel=null
+ $('restore').hidden=false;$('restore').textContent=campus.inventory[removed.room].id+' 취소됨 · 되돌리기'
+ draw()
+}
+$('restore').onclick=()=>{
+ if(!removed)return
+ const q={start:removed.start,duration:removed.end-removed.start,n:removed.people,gear:''}
+ if(campus.reason(removed.room,q)){$('restore').textContent='시간이 겹칩니다 · 다시 확인';return}
+ campus.mine.push(removed);removed=null;$('restore').hidden=true;draw();$('reservations').open=true
+}
+const toggle=document.createElement('button')
+toggle.id='searchToggle'
+$('tools').prepend(toggle)
+function fold(close){
+ $('tools').classList.toggle('compact',close)
+ toggle.setAttribute('aria-expanded',!close)
+ toggle.textContent=close?'검색 조건 열기　⌄':'검색 조건 접기　⌃'
+}
+toggle.onclick=()=>fold(!$('tools').classList.contains('compact'))
+fold(desk)
+
+$('trend').open=desk||matchMedia('(min-width:800px)').matches
 reset()
 
 const wide=matchMedia('(min-width:800px)')

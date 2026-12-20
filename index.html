@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room Intelligence · Aetherion</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#101922;color:#eff5fa;font:15px/1.55 system-ui;max-width:1120px;padding:4vw}header,label,section,article,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header{letter-spacing:2px;font-size:12px;border-bottom:1px solid #354350;padding-bottom:20px}em,strong,input{color:#6ce9c4;accent-color:#6ce9c4;font-style:normal}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:34px 0 0}p,small{color:#b0bfcd}section,article,button{background:#192632;border:1px solid #31414f;border-radius:16px;padding:20px}section{margin:28px 0;flex-wrap:wrap}section div{flex:1;min-width:205px}input{width:100%;margin:14px 0 0}input[type=checkbox]{width:20px;height:20px;margin:0}nav{align-items:stretch}button{flex:1;text-align:left;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{border-color:#6ce9c4;background:#183636}b{display:block;font-size:32px}i{display:block;background:#354350;border-radius:5px;margin:14px 0;height:6px}u{display:block;background:#6ce9c4;height:100%;border-radius:5px}article{margin-top:20px;display:block}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}aside{padding:16px;background:#101b25;border-radius:10px;border-top:3px solid currentColor}aside b{float:right;font-size:22px}aside small{display:block;margin-top:10px}footer{margin:24px 0;color:#adbdca;font-size:14px}summary{cursor:pointer}
+@media(max-width:680px){nav{flex-direction:column;gap:7px}button{padding:12px}button b{float:right;font-size:20px}main{grid-template-columns:1fr 1fr}aside,article{padding:11px}section{align-items:start;flex-direction:column}section div{width:100%}aside small{font-size:12px}header{letter-spacing:1px}}
+</style>
+<header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header>
+<h1>빈 회의실을 언제 열까요?</h1>
+<p>09:00–10:00 · 회의실 6개 · 합성 예약 데이터만 사용합니다.</p>
+<section><div><label for="g">해제 유예 시간<strong id="gv"></strong></label><input type="range" min="5" max="25" value="10" id="g"></div>
+<div><label for="l">B실 도착 지연<strong id="lv"></strong></label><input type="range" min="0" max="30" value="14" id="l"></div>
+<label><input type="checkbox" checked id="f">C·D실 센서 장애</label></section>
+<h2>정책별 재사용 시간</h2>
+<p>정책을 선택하면 아래에서 각 회의실의 판정 근거를 볼 수 있습니다.</p>
+<nav></nav>
+<article aria-live="polite"></article>
+<footer>해제 즉시 대기 팀이 입실한다고 가정합니다. 노쇼 방의 남은 시간만 재사용으로 인정하며, 참석 예정인 팀의 방을 열면 오해제입니다. 이동 시간은 해당 팀 전원이 각 4분씩 이동하는 가정으로 계산합니다.
+<details><summary>정책과 센서 판정 방식</summary>예약 유지는 항상 방을 보존합니다. 시간 기준은 유예 종료 시 감지 기록이 없으면 장애 중에도 해제합니다. 장애 시 보류는 센서가 정상인 방만 판정합니다. 판정 시각에 도착하면 참석으로 처리합니다.</details></footer>
+<script src="model.js"></script>
+<script>
+const get=id=>document.getElementById(id)
+let selected=2
+function draw(){
+ const g=+get('g').value,l=+get('l').value
+ get('gv').textContent=g+'분'
+ get('lv').textContent=l+'분'
+ const data=simulate(g,l,get('f').checked)
+ const nav=document.querySelector('nav')
+ if(!nav.children.length)data.forEach((_,i)=>{
+  const btn=document.createElement('button')
+  btn.onclick=()=>{selected=i;draw()}
+  nav.append(btn)
+ })
+ data.forEach((p,i)=>{
+  const btn=nav.children[i]
+  btn.setAttribute('aria-pressed',i===selected)
+  btn.innerHTML=p.name+'<b>'+p.minutes+'분</b><i><u style="width:'+p.minutes/120*100+'%"></u></i>오해제 '+p.errors+'건 · 이동 '+p.moved*4+'분(합계)'
+ })
+ const p=data[selected]
+ document.querySelector('article').innerHTML='<label><strong>'+p.name+'</strong>09:'+String(g).padStart(2,'0')+' 판정</label><main>'+p.rows.map(r=>
+ '<aside style="color:'+(r.error?'#ff9b80':r.release?'#6ce9c4':'#b8c7dd')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동합니다.':'오해제된 방이 없습니다.')
+}
+document.querySelectorAll('input').forEach(el=>el.oninput=draw)
+draw()
+</script></html>

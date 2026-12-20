@@ -1,5 +1,5 @@
 const policies=['예약 유지','시간 기준','장애 시 보류']
-function simulate(grace,late,fault){
+function simulate(grace,late,fault,closed=false,limit=12,speed=1.2){
  const inputs=[
  ['A','노쇼',null,false,4],['B','지연',late,false,6],
  ['C','정시',0,fault,3],['D','노쇼',null,fault,5],
@@ -13,7 +13,38 @@ function simulate(grace,late,fault){
     minutes:release&&!error?60-grace:0,moved:error?people:0}
   })
   const sum=k=>rows.reduce((s,r)=>s+Number(r[k]),0)
-  return {name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
+  return {...allocate(rows,closed,limit,speed),name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
  })
 }
 if(typeof module!=='undefined')module.exports=simulate
+
+// Coordinates in metres. Only the three vertical connectors cross the core.
+function allocate(rows,closed,limit,speed){
+ const seats=Array.from({length:12},(_,i)=>({
+  id:i+1,x:5+10*(i%6),y:i<6?34:44,available:i<limit
+ }))
+ const groups=rows.filter(r=>r.error).sort((a,b)=>a.arrival-b.arrival)
+ const paths=[]
+ let missing=0
+ for(const group of groups){
+  const x=5+10*('ABCDEF'.indexOf(group.room))
+  const choices=[0,1].map(bank=>seats.filter(s=>s.available&&!s.room&&Math.floor((s.id-1)/6)===bank)
+   .map(seat=>{
+    const bridges=closed?[0,60]:[0,30,60]
+    return bridges.map(v=>{
+     const points=[[x,3],[x,9],[v,9],[v,39],[seat.x,39],[seat.x,seat.y]]
+     const meters=6+30+5+Math.abs(x-v)+Math.abs(seat.x-v)
+     return {seat,points,meters,room:group.room}
+    }).sort((a,b)=>a.meters-b.meters)[0]
+   }).sort((a,b)=>a.meters-b.meters).slice(0,group.people))
+  const total=list=>list.reduce((sum,p)=>sum+p.meters,0)
+  const best=choices.filter(c=>c.length===group.people).sort((a,b)=>total(a)-total(b))[0]
+  if(!best){missing+=group.people;continue}
+  for(const path of best){
+   path.seat.room=group.room
+   paths.push(path)
+  }
+ }
+ const distance=paths.reduce((sum,p)=>sum+p.meters,0)
+ return {paths,seats,distance,missing,walk:distance/speed/60}
+}

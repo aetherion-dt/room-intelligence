@@ -56,11 +56,36 @@ function fieldView(){
  ${item.status==='노쇼 확인 필요'?button('예약 해제 검토','review',i,true):'<p>재실 여부를 확인하세요. 이 상태에서는 해제할 수 없습니다.</p>'}
  ${fieldRequests.has(r)?'<p>관리실 확인 요청 기록됨</p>':button('관리실 확인 요청','observed',r)}${button('점검 취소','back')}</article>`
 }
+let visitStep=0
 function guestView(){
  const i=state.bookings.length-1,b=state.bookings[i]
- return `<article><strong>2층 · D실 뜰</strong><h2>오늘 09:00–09:30 · ${b.status}</h2>
- ${live(b)?button(b.status==='예약'?'체크인':'퇴실','change',i,true):'방문이 종료되었습니다.'}</article>`+(live(b)?mapView():'')
+ const title='<small>오늘 09:00–09:30 · 모의 방문</small><h2>2층 D실 · 뜰</h2>'
+ if(!live(b))return '<article class="arrival">'+title+'<h3>퇴실이 완료됐어요</h3><p>오늘의 방문이 끝났습니다.</p></article>'
+ if(b.status==='체크인')return '<article class="arrival">'+title+'<h3>체크인 완료</h3><p>회의가 끝나면 퇴실을 눌러 주세요.</p>'+button('퇴실','change',i,true)+'</article>'
+ const {door,nodes,edges}=directions(b.room,state.closed,party)
+ if(!door)return '<article class="arrival">'+title+'<p>현재 통로로 갈 수 없습니다. 안내 데스크에 문의해 주세요.</p></article>'
+ const points=door.points
+ const end=points.length-1
+ const here=points[visitStep]
+ const remaining=points.slice(visitStep+1).reduce((d,v,j)=>d+Math.hypot(v.x-points[visitStep+j].x,v.y-points[visitStep+j].y),0)
+ const line=edges.filter(e=>!e.closed&&e.a<13&&e.b<13).map(e=>'<path d="M'+nodes[e.a].x+' '+nodes[e.a].y+'L'+nodes[e.b].x+' '+nodes[e.b].y+'"/>').join('')
+ const coords=list=>list.map(v=>v.x+','+v.y).join(' ')
+ const labels=nodes.slice(7,13).map((v,j)=>'<g transform="translate('+v.x+' '+v.y+')"><rect x="-3" y="-2" width="6" height="4" rx="1" fill="'+(j===b.room?'#006955':'#dfebef')+'"/><text y=".8" font-size="2.4" text-anchor="middle" fill="'+(j===b.room?'white':'#38566a')+'">'+rooms[j].id+'</text></g>').join('')
+ const map='<svg role="img" aria-label="2층 로비에서 D실까지 남쪽 복도 경로" viewBox="0 0 50 42"><g fill="none" stroke="#d6e3e9" stroke-width="1.4">'+line+'</g><polyline points="'+coords(points)+'" fill="none" stroke="#8bc7bc" stroke-width=".9"/><polyline points="'+coords(points.slice(visitStep))+'" fill="none" stroke="#006b5d" stroke-width="1.1"/>'+labels+
+  '<circle cx="'+points[1].x+'" cy="'+points[1].y+'" r="1" fill="white" stroke="#006b5d" stroke-width=".5"/><text x="7" y="30.8" font-size="2.2" fill="#365977">교차점</text><circle cx="'+here.x+'" cy="'+here.y+'" r="1.5" fill="#1664cc" stroke="white" stroke-width=".5"/><text x="6" y="19" font-size="2.2" fill="#365977">로비</text><text x="32" y="9" font-size="2" fill="#365977">↑ 북</text></svg>'
+ const arrived=visitStep===end
+ return '<article class="arrival">'+title+'<div id="instruction" role="status" tabindex="-1">'+(arrived?'D실에 도착했어요':(visitStep?'복도 교차점에서':'2층 로비에서')+' 남쪽으로 '+Math.round(remaining)+'m')+'</div>'+
+ (arrived?'<p>문 옆의 D실 표시와 예약 시간을 확인해 주세요.</p>':map+'<small>파란 점은 선택한 위치입니다. 실제 위치 추적 없이 단계별로 이동합니다.</small>')+
+ '<div class="walk">'+(visitStep?button('이전 위치','walk',visitStep-1):'')+
+ (arrived?button('체크인','change',i,true):button(visitStep+1===end?'D실 도착':'교차점 도착 · '+Math.round(Math.hypot(points[visitStep+1].x-here.x,points[visitStep+1].y-here.y))+'m','walk',visitStep+1,true))+'</div>'+
+ (arrived?'':button('이미 D실에 있어요','walk',end))+'</article>'
 }
+document.addEventListener('click',e=>{
+ if(mode!=='guest'||e.target.dataset.cmd!=='walk')return
+ visitStep=Number(e.target.dataset.id)
+ render()
+ el('instruction').focus({preventScroll:true})
+})
 function repeatTime(b){
  const d=b.end-b.start
  let t=state.now

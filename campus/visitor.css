@@ -46,3 +46,12 @@ caption{text-align:left;font-size:13px;color:#486575}
 .field button,.guest button{width:100%;min-height:58px;font-size:17px;margin:6px 0}
 .field main>button{text-align:left;padding-left:20px}
 @media(max-width:640px){.desk #tabs button{font-size:12px}.owner,.field,.guest{padding-bottom:20px}}
+
+.arrival{max-width:560px;margin:0 auto;padding:20px;border:0;box-shadow:0 5px 24px #2646570a}
+.arrival h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.04em;margin:2px 0 16px}
+.arrival #instruction,.arrival h3{font-size:19px;font-weight:700;color:#006458;letter-spacing:-.025em}
+.arrival svg{display:block;width:100%;height:clamp(150px,33vh,290px);margin:12px 0;background:#f4f8fa;border-radius:16px}
+.arrival .walk{display:flex;gap:8px;margin-top:14px}
+.arrival .primary{flex:1;min-height:52px;font-size:16px}
+.arrival>button{width:100%;margin-top:6px}
+.arrival>button:not(.primary){background:transparent;border:0;color:#425d71}

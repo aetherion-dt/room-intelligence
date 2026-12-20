@@ -156,7 +156,7 @@ document.addEventListener('click',e=>{
   render()
   return
  }
- if(!cmd)return
+ if(!cmd||cmd==='walk')return
  const i=+id,b=state.bookings[i]
  let msg=''
  if(cmd==='inspect')inspection=i

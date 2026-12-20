@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
+<title>회의실 3D 운영실 · Aetherion</title><link rel="stylesheet" href="style.css">
+<header><b>AETHERION　/　회의실</b><a href="../campus.html?role=desk">600실 예약표 ↗</a></header>
+<main><section><div class="row"><h1>탈린공대</h1><small>실제 BIM · 모의 운영</small></div>
+<div id="scene"><canvas aria-label="탈린공대 4개 층 공간 모형. 회의실 선택 메뉴로도 조작할 수 있습니다."></canvas>
+<div id="levels"><button data-f="-1">전체</button><button data-f="3">3F</button><button data-f="2">2F</button><button data-f="1">1F</button><button data-f="0">B1</button></div>
+<button id="rotate">회전 ↻</button><span id="tag"></span></div>
+<div class="row"><select id="room" aria-label="모의 회의실"></select><small>공간 선택 · 드래그 회전</small></div></section>
+<aside><nav><button id="ops" aria-pressed="true">모의 운영</button><button id="demand" aria-pressed="false">수요 예측</button></nav>
+<div id="controls">
+<select id="mode" aria-label="운영 시나리오"><option value="empty">예약 후 미입실</option><option value="meeting">정상 회의</option><option value="crowd">혼잡과 환기</option><option value="ble">빈 방에 남은 BLE 기기</option><option value="loss">센서 연결 끊김</option></select>
+<div class="row"><b id="status" role="status"></b><strong id="clock"></strong></div>
+<div class="row"><button id="play">재생 ▷</button><input type="range" min="0" max="59" value="12" id="minute" aria-label="회의 시작 후 경과 시간"></div>
+<div class="metrics"><div>재실 추정<b id="people"></b></div><div>CO₂ · ppm<b id="co2"></b></div><div>조명 출력<b id="light"></b></div></div>
+<div class="row"><label for="ble">BLE 감지 기기</label><select id="ble"></select><b id="vent"></b></div>
+<p id="why"></p><button id="release">모의 예약 해제</button><button id="reset">초기화</button></div>
+<div id="forecast" hidden><label>다음 주 요일 <select id="day"><option>월요일</option><option>화요일</option><option>수요일</option><option>목요일</option><option>금요일</option></select></label>
+<h2 id="peak"></h2><div id="bars"></div><p id="pred"></p><small id="dataLabel" role="status"></small><br><small> 최근일에 더 큰 가중치를 줍니다. 막대를 누르면 해당 시간의 대비책을 볼 수 있습니다.</small>
+<details id="import"><summary>내 예약 건수로 예측하기</summary><p>선택한 요일의 과거 5주를 오래된 순으로 입력하세요. 12실 중 매 정시 예약된 방 수만 사용합니다. 파일은 이 탭에서만 읽으며 새로고침 시 삭제됩니다.</p>
+<a href="example.csv" download>CSV 예시</a> <input type="file" accept=".csv" id="csv" aria-label="선택 요일의 예약 수 CSV"><button id="clearData">예시로 복귀</button><p id="error" role="alert"></p></details></div></aside></main>
+<footer><details><summary>데이터와 판단 기준</summary><p>실제 115개 공간 중 12곳을 가상 회의실로 배정했습니다. 색상은 선택한 방의 모의 상태와 다른 회의실 후보를 구분합니다. 층간 간격과 벽 높이는 설명용입니다. 실제 용도나 좌석 수를 의미하지 않습니다.</p>
+<p>예약 10:00–11:00. 10분간 연속 공실, 입실·체크인·BLE 신호 없음이 모두 성립하면 관리자에게 해제를 제안합니다. 결측·상충 시 해제하지 않습니다. 기기 수는 사람 수와 별개입니다. 예약 해제는 이 화면에만 적용됩니다.</p>
+<p>보관된 CO₂ 7개 시계열의 10시 평균 <span id="ref"></span> ppm을 기준으로 면적·인원·시간을 적용한 단순 예시입니다. 950 ppm은 모의 전환값입니다. 환기·조명 명령은 전송하지 않습니다. 예측 오차는 앞선 4일로 5번째 날을 추정한 평균 절대 오차입니다.</p>
+<a href="NOTICE.md">SmartlivingEPC · 출처와 저자</a> · <a href="https://doi.org/10.5281/zenodo.15782433">Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details></footer>
+<script src="building.js"></script><script src="model.js"></script><script src="app.js"></script></html>

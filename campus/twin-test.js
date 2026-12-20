@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict')
+const {readCounts,decide,historyFor,forecast,sample}=require('./twin/model')
+const empty=sample('empty',10,40,0,421)
+assert(decide(empty).candidate)
+for(const change of [{people:1},{people:null},{emptyMinutes:9},{elapsed:9},{doorClear:null},{doorClear:false},{ble:1},{checked:true}]){
+ assert(!decide({...empty,...change}).candidate)
+}
+assert.equal(decide({...empty,people:null}).light,null)
+assert.equal(decide({...empty,co2:950}).vent,'환기 강화')
+assert.equal(decide(sample('meeting',5,40,8,421)).light,62)
+for(let d=0;d<5;d++)assert(forecast(historyFor(d)).next.every(v=>v>=0&&v<=12))
+const csv=require('fs').readFileSync(__dirname+'/twin/example.csv','utf8')
+assert.equal(forecast(readCounts(csv)).next.indexOf(10),6)
+for(const value of ['13','-1','1.5','', '=SUM(A1)'])assert.throws(()=>readCounts(csv.replace('4,6',value+',6')))
+assert.throws(()=>readCounts(''))
+console.log('Vacancy guards, lighting, ventilation, forecast and CSV checks passed')

@@ -1,0 +1,127 @@
+'use strict'
+const $=id=>document.getElementById(id),names=['B1','1F','2F','3F']
+const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))
+const rooms=spaces.filter(r=>[1,4,7,52,59,60,75,78,90,94,106,109].includes(r.id))
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
+let selected=rooms[7],level=-1,angle=-.54,paths=[],timer,drag,tone,release=false
+const label=r=>names[r.f]+' · R'+r.id
+for(const r of rooms)$('room').add(new Option(label(r),r.id))
+for(let n=0;n<=12;n++)$('ble').add(new Option(n+'대',n))
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
+ canvas.width=w*d;canvas.height=h*d;g.scale(d,d)
+ const c=Math.cos(angle),s=Math.sin(angle),multi=level<0
+ const list=spaces.filter(r=>multi||r.f===level)
+ function project([x,y],z){return [x*c-y*s,(x*s+y*c)*.48-z]}
+ const points=list.flatMap(r=>r.p.map(p=>project(p,multi?r.f*18:0)))
+ const bounds=i=>{const a=points.map(p=>p[i]);return [Math.min(...a),Math.max(...a)]}
+ const [x0,x1]=bounds(0),[y0,y1]=bounds(1)
+ const scale=Math.min((w-75)/(x1-x0),(h-24)/(y1-y0+3))
+ function xy(p,z){const [x,y]=project(p,z);return [(w+24)/2+(x-(x0+x1)/2)*scale,h/2+(y-(y0+y1)/2)*scale]}
+ const path=ps=>{let a=new Path2D();ps.forEach(([x,y])=>a.lineTo(x,y));a.closePath();return a}
+ function fill(a,color,stroke,width=.65){g.fillStyle=color;g.fill(a);g.strokeStyle=stroke;g.lineWidth=width;g.stroke(a)}
+ paths=[]
+ for(const r of list.sort((a,b)=>a.f-b.f||project(a.mid,0)[1]-project(b.mid,0)[1])){
+  const z=multi?r.f*18:0,high=r.id===selected.id,active=rooms.some(v=>v.id===r.id)
+  const base=r.p.map(p=>xy(p,z)),top=r.p.map(p=>xy(p,z+(high?3:1.1)))
+  for(let i=1;i<base.length;i++)fill(path([base[i-1],base[i],top[i],top[i-1]]),high?'#244758':'#b9cbd6','#9db4c1')
+  const face=path(top)
+  fill(face,high?tone:active?'#81d7bf':'#f7fafc',high?'#163951':'#8ba7b6',high?1.8:.8)
+  if(active)paths.push([face,r])
+  if(!multi&&active&&w>360){g.fillStyle='#132e43';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('R'+r.id,...xy(r.mid,z+1.6))}
+ }
+ const [x,y]=xy(selected.mid,(multi?selected.f*18:0)+3)
+ const glow=g.createRadialGradient(x,y,2,x,y,23)
+ glow.addColorStop(0,tone);glow.addColorStop(1,'transparent')
+ g.fillStyle=glow;g.fillRect(x-23,y-23,46,46)
+ g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.fillStyle='#172e42';g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke()
+}
+function render(){
+ const t=+$('minute').value,mode=$('mode').value
+ const signals=sample(mode,t,selected.area,+$('ble').value,hourlyCO2[10])
+ const result=decide(signals)
+ $('room').value=selected.id
+ $('tag').textContent=label(selected)+' · '+Math.round(selected.area)+' m²'
+ $('status').textContent=release?'예약 해제됨':result.status
+ $('clock').textContent='10:'+String(t).padStart(2,'0')
+ $('people').textContent=signals.people==null?'미상':signals.people+'명'
+ $('co2').textContent=signals.co2??'미상'
+ $('light').textContent=result.light==null?'유지':result.light+'%'
+ $('vent').textContent=result.vent
+ $('release').disabled=!result.candidate||release
+ if(release)$('status').textContent='해제 · '+(60-t)+'분 확보'
+ $('why').textContent=release?'모의 예약만 해제했습니다. 초기화로 다시 시작하세요.':({
+ '미사용 의심':'10분 이상 연속 공실입니다. 현장 확인 후 모의 예약을 해제할 수 있습니다.',
+ '현장 확인':'BLE 신호와 공실 판단이 다릅니다. 기기 수를 인원으로 환산하지 않습니다.',
+ '사용 중':result.vent==='환기 강화'?'모의 CO₂가 설정값을 넘었습니다. 환기 강화 요청을 표시합니다.':'시간을 움직여 재실과 공기질에 따른 제어 변화를 확인하세요.',
+ '입실 대기':'시작 후 10분간 입실을 기다립니다. 재생하거나 시간을 옮겨 보세요.',
+ '신호 누락':'재실과 공기질을 확인할 수 없어 예약과 조명 상태를 유지합니다.'
+ })[result.status]
+ tone=release?'#b6bdc7':result.candidate?'#ffb23d':result.vent==='환기 강화'?'#ff866e':'#51b5fc'
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===level))
+ draw()
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='재생 ▷'}
+function select(r,f){selected=r;level=f;release=false;stop();render()}
+$('room').onchange=e=>{const r=rooms.find(r=>r.id===+e.target.value);select(r,r.f)}
+$('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
+ const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}
+$('rotate').onclick=()=>{angle+=Math.PI/4;draw()}
+canvas.onpointerdown=e=>{drag=[e.clientX,angle];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(drag){angle=drag[1]+(e.clientX-drag[0])*.012;draw()}}
+canvas.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag[0])<5){
+ const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio)
+ const hit=paths.slice().reverse().find(([p])=>g.isPointInPath(p,(e.clientX-r.left)*d,(e.clientY-r.top)*d))
+ if(hit)select(hit[1],hit[1].f)
+}drag=null}
+canvas.onpointercancel=()=>drag=null
+$('mode').onchange=()=>{
+ stop();release=false
+ const mode=$('mode').value
+ $('ble').value=({empty:0,meeting:3,ble:1,crowd:6,loss:0})[mode]
+ $('ble').disabled=mode==='empty'
+ $('minute').value=mode==='crowd'?35:12;render()
+}
+$('minute').oninput=$('ble').onchange=()=>{stop();release=false;render()}
+$('play').onclick=()=>{if(timer)return stop()
+ release=false;if(+$('minute').value>=59)$('minute').value=0
+ $('play').textContent='정지 Ⅱ'
+ timer=setInterval(()=>{$('minute').stepUp();render();if(+$('minute').value>=59)stop()},500)}
+$('release').onclick=()=>{stop();release=true;render()}
+$('reset').onclick=()=>{$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
+const imports=new Map()
+$('csv').onchange=async e=>{
+ const file=e.target.files[0],day=$('day').selectedIndex
+ if(!file)return
+ try{
+  if(file.size>2048)throw Error('2KB 이하의 예약 건수 파일만 사용하세요.')
+  const values=readCounts(await file.text())
+  imports.set(day,values);$('error').textContent='';demand()
+ }catch(error){$('error').textContent=error.message}
+ finally{e.target.value=''}
+}
+$('clearData').onclick=()=>{imports.delete($('day').selectedIndex);$('error').textContent='';demand()}
+function demand(){
+ const day=$('day').selectedIndex
+ const {next,mae}=forecast(imports.get(day)||historyFor(day))
+ $('dataLabel').textContent=imports.has(day)?'내 CSV · 같은 요일 5주 · 12실 기준':'합성 예약 이력 · 같은 요일 5주 · 12실 기준'
+ const peak=next.indexOf(Math.max(...next))
+ $('peak').textContent=(peak+9)+'시 최대 '+next[peak]+'실 예상'
+ $('bars').replaceChildren()
+ function pick(h){
+  Array.from($('bars').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===h))
+  $('pred').textContent=(h+9)+'시 · 여유 '+(12-next[h])+'실. '+(next[h]>=10?'대체 시간 안내를 준비하세요.':'예상 수요가 공급 이내입니다.')+' 과거 검증 오차 '+mae.toFixed(1)+'실.'
+ }
+ next.forEach((v,h)=>{const b=document.createElement('button')
+ b.innerHTML=v+'<i></i>'+(h+9)+'시';b.querySelector('i').style.height=(v*7)+'px';b.onclick=()=>pick(h);$('bars').append(b)})
+ pick(peak)
+}
+$('day').onchange=demand
+for(const id of ['ops','demand'])$(id).onclick=()=>{
+ stop();$('controls').hidden=id!=='ops';$('forecast').hidden=id==='ops'
+ for(const k of ['ops','demand'])$(k).setAttribute('aria-pressed',k===id)
+ if(id==='demand')demand()
+}
+$('ref').textContent=hourlyCO2[10]
+new ResizeObserver(draw).observe(canvas)
+$('mode').onchange()

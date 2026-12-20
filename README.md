@@ -18,6 +18,16 @@ The simulation follows each mistaken release through seat allocation and shortes
 
 **Reading the map.** At minute 10, B is four minutes away and C is already occupied but offline. Releasing both rooms sends nine people walking a combined 569 m. Holding rooms with failed sensors spares C’s team 163 m of walking, but also keeps the empty room D reserved.
 
+## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
+
+Rotate four floors, isolate a level and select one of 12 simulated meeting spaces within 115 mapped spaces. Compare a meeting, a no-show, crowding, a device left behind and a sensor outage. A ten-minute vacancy requires corroboration before a user can release the simulated booking. Device count is never treated as headcount.
+
+[![TalTech floor geometry with simulated room controls](docs/twin.jpg)](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
+
+The room polygons and hourly CO₂ baseline are adapted from SmartlivingEPC under CC BY 4.0. [Attribution and modifications](campus/twin/NOTICE.md). The 600-room campus is a separate synthetic booking example. The twin has no live sensors, calendar connections or hardware commands. The air model and lighting outputs illustrate rules and cannot validate ventilation performance.
+
+For demand planning, import [aggregate counts](campus/twin/example.csv) for five consecutive occurrences of the selected weekday, oldest first. The nine columns count reserved rooms at each hour from 09 to 17 in a 12-room inventory. The weighted mean uses weights 1 through 5. The error compares a four-week fit to the fifth week. Data stays in the tab. Run `node campus/twin-test.js` to test the rules.
+
 ## [Search 600 meeting rooms](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=staff)
 
 Filter by tower, time and group size. Check availability across 600 simulated meeting rooms. A selection does not reserve a real space.

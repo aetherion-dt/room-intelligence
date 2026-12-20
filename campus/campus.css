@@ -94,3 +94,16 @@ html{scroll-padding-bottom:0}
  #tools.compact{padding:0}
  #times button{min-height:64px}
 }
+/* Keep the first matching room in reach while editing search criteria. */
+@media(max-width:799px){
+ body:has(#book) #content{display:flex;flex-direction:column}
+ body:has(#book) #results{display:contents}
+ body:has(#book) #results>:not(:first-child),body:has(#book) #more{order:3}
+ body:has(#book) #board{order:2;margin-top:6px}
+ body:has(#book) #searchToggle{display:none}
+}
+@media(max-width:799px) and (max-height:720px){
+ header .line a{font-size:12px;padding:5px}
+ header .line{gap:1px}
+ header h1{max-width:48%}
+}

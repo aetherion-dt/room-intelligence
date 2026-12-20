@@ -1,5 +1,5 @@
 const fieldRequests=new Set()
-const roleNames={owner:'건물 운영 요약',desk:'관리실 현황',field:'현장 점검',staff:'직원 회의실',guest:'오늘의 방문'}
+const roleNames={owner:'건물 운영 요약',desk:'관리실 현황',field:'현장 점검',staff:'입주사 직원 · 회의실',guest:'오늘의 방문'}
 const requested=new URLSearchParams(location.search).get('role')
 const mode=Object.hasOwn(roleNames,requested)?requested:''
 let inspection=null

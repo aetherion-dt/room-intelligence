@@ -3,7 +3,7 @@ const desk=new URLSearchParams(location.search).get('role')==='desk'
 const campus=createCampus()
 let only=!desk,limit=8,current,serial=0
 if(desk){
- $('mode').href='?role=staff';$('mode').textContent='직원 보기'
+ $('mode').href='?role=staff';$('mode').textContent='입주사 직원 보기'
  $('headline').textContent='단지 예약 현황'
  $('back').href='visitor.html?role=desk'
  $('book').remove()

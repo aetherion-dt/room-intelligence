@@ -37,7 +37,7 @@ function draw(extend=false){
  const q=query()
  const list=campus.search(q)
  const available=list.filter(x=>!x.error)
- const shown=only?available:list
+ let shown=only?available:list
  $('only').setAttribute('aria-pressed',only)
  $('summary').textContent='예약 가능 '+available.length+' / '+list.length+'실'
  $('order').textContent=clock(q.start)+'–'+clock(q.start+q.duration)+' · '+q.n+'명'
@@ -48,6 +48,10 @@ function draw(extend=false){
   return `<div><b>${t}동 ${total?free+'/'+total:'—'}</b><progress aria-label="${t}동 예약 가능" aria-valuetext="${total}실 중 ${free}실" max="${total||1}" value="${free}"></progress></div>`
  }).join('')
  renderBoard(q,list,available)
+ if(desk&&list.length){
+  const here=x=>x.room.id.startsWith(focusFloor)
+  shown=[...shown.filter(here),...shown.filter(x=>!here(x))]
+ }
  $('reservations').hidden=!campus.mine.length
  $('count').textContent='내 예약 '+campus.mine.length+'건'
  $('mine').innerHTML=campus.mine.map((b,i)=>'<p>예약 완료 · '+campus.inventory[b.room].id+'　'+clock(b.start)+'–'+clock(b.end)+' · '+b.people+'명 <button data-cancel="'+i+'">'+(pendingCancel===b?'취소 확정':'예약 취소')+'</button></p>').join('')
@@ -165,6 +169,12 @@ function renderBoard(q,list,available){
   jump.onclick=()=>{focusFloor=target.id.slice(0,4);draw();$('plan').querySelector('[data-room="'+target.index+'"]').focus()}
   alternatives.append(jump)
  }
+ if(desk){
+  const paths=document.createElement('div')
+  paths.id='floorPaths'
+  paths.innerHTML='<div class="line">'+'<a href="https://labs.atrn.ai/demo/building-gym/campus/fleet.html?level='+focusFloor+'" target="_blank" rel="noopener">조명 전력 ↗</a>'+'<a href="https://labs.atrn.ai/demo/occupancy-engine/campus/scale.html?role=desk&amp;level='+focusFloor+'" target="_blank" rel="noopener">재실 범위 ↗</a>'+'</div><small>같은 층 열기 · 시각과 모의 데이터는 별도입니다.</small>'
+  alternatives.append(paths)
+ }
  const next=counts.findIndex((n,i)=>i>selected&&n)
  $('quick').hidden=!best&&next<0
  $('quick').textContent=best?(desk?'예약표 열기':best.room.name+' · '+(best.room.size-q.n)+'석 여유 ›'):clock(540+next*15)+'로 이동'
@@ -210,6 +220,13 @@ fold(desk)
 
 $('trend').open=desk||matchMedia('(min-width:800px)').matches
 reset()
+const requestedLevel=new URLSearchParams(location.search).get('level')||''
+const validLevel=/^[ABC]-[0-9]{2}$/.test(requestedLevel)&&+requestedLevel.slice(2)>0&&+requestedLevel.slice(2)<=({A:20,B:32,C:48})[requestedLevel[0]]
+if(validLevel){
+ focusFloor=requestedLevel
+ draw()
+ requestAnimationFrame(()=>$('board').scrollIntoView())
+}
 
 const wide=matchMedia('(min-width:800px)')
 function adjustPanel(){ $('advanced').open=wide.matches }

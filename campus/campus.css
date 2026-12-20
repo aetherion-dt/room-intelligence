@@ -107,3 +107,6 @@ html{scroll-padding-bottom:0}
  header .line{gap:1px}
  header h1{max-width:48%}
 }
+
+#floorPaths .line{justify-content:flex-start;gap:16px}
+#floorPaths a{display:inline-flex;min-height:44px;align-items:center;color:#005c54;text-decoration:underline;text-underline-offset:4px}

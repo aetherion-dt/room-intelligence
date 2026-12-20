@@ -18,6 +18,12 @@ The simulation follows each mistaken release through seat allocation and shortes
 
 **Reading the map.** At minute 10, B is four minutes away and C is already occupied but offline. Releasing both rooms sends nine people walking a combined 569 m. Holding rooms with failed sensors spares C’s team 163 m of walking, but also keeps the empty room D reserved.
 
+## [BLE lighting receivers](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
+
+Choose a no-show, then interrupt the ceiling receiver reports. A missing report blocks the release suggestion even when the separate occupancy sensor reads zero. Restore the link and compare with a device left behind.
+
+The [shared adapter](https://github.com/aetherion-dt/building-gym/blob/main/lighting/ble.js) runs offline. This demo does not scan phones, connect to live equipment or send commands. Receiver observations are independent of person counts. Run `node campus/twin/ble-test.js` to check reporting gaps, duplicate records and conflicting observations.
+
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
 
 Rotate four floors, isolate a level and select one of 12 simulated meeting spaces within 115 mapped spaces. Compare a meeting, a no-show, crowding, a device left behind and a sensor outage. A ten-minute vacancy requires corroboration before a user can release the simulated booking. Device count is never treated as headcount.

@@ -39,7 +39,12 @@ function draw(){
 function render(){
  const t=+$('minute').value,mode=$('mode').value
  const signals=sample(mode,t,selected.area,+$('ble').value,hourlyCO2[10])
- const result=decide(signals)
+ const network=FixtureBLE.simulate('R'+selected.id,['L1','L2','L3','L4'],signals.people,signals.ble,$('link').value)
+ $('health').textContent=network.online+'/4 정상'
+ const result=decide({...signals,ble:network.heard})
+ if(network.hold&&network.online<4&&!signals.people){
+  result.candidate=false;result.light=null;result.status='신호 누락'
+ }
  $('room').value=selected.id
  $('tag').textContent=label(selected)+' · '+Math.round(selected.area)+' m²'
  $('status').textContent=release?'예약 해제됨':result.status
@@ -57,6 +62,7 @@ function render(){
  '입실 대기':'시작 후 10분간 입실을 기다립니다. 재생하거나 시간을 옮겨 보세요.',
  '신호 누락':'재실과 공기질을 확인할 수 없어 예약과 조명 상태를 유지합니다.'
  })[result.status]
+ if(network.online<4&&!signals.people)$('why').textContent='조명 수신기 보고가 누락돼 예약 해제와 자동 감광을 보류합니다.'
  tone=release?'#b6bdc7':result.candidate?'#ffb23d':result.vent==='환기 강화'?'#ff866e':'#51b5fc'
  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===level))
  draw()
@@ -82,13 +88,13 @@ $('mode').onchange=()=>{
  $('ble').disabled=mode==='empty'
  $('minute').value=mode==='crowd'?35:12;render()
 }
-$('minute').oninput=$('ble').onchange=()=>{stop();release=false;render()}
+$('link').onchange=$('minute').oninput=$('ble').onchange=()=>{stop();release=false;render()}
 $('play').onclick=()=>{if(timer)return stop()
  release=false;if(+$('minute').value>=59)$('minute').value=0
  $('play').textContent='정지 Ⅱ'
  timer=setInterval(()=>{$('minute').stepUp();render();if(+$('minute').value>=59)stop()},500)}
 $('release').onclick=()=>{stop();release=true;render()}
-$('reset').onclick=()=>{$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
+$('reset').onclick=()=>{$('link').value='normal';$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
 const imports=new Map()
 $('csv').onchange=async e=>{
  const file=e.target.files[0],day=$('day').selectedIndex

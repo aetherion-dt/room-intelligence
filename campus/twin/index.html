@@ -13,7 +13,7 @@
 <div class="row"><button id="play">재생 ▷</button><input type="range" min="0" max="59" value="12" id="minute" aria-label="회의 시작 후 경과 시간"></div>
 <div class="metrics"><div>재실 추정<b id="people"></b></div><div>CO₂ · ppm<b id="co2"></b></div><div>조명 출력<b id="light"></b></div></div>
 <div class="row"><label for="ble">BLE 감지 기기</label><select id="ble"></select><b id="vent"></b></div>
-<p id="why"></p><button id="release">모의 예약 해제</button><button id="reset">초기화</button></div>
+<div class="row"><label for="link">조명 수신망</label><select id="link"><option value="normal">정상</option><option value="stale">일부 지연</option><option value="offline">전체 단절</option></select><small id="health"></small></div><p id="why"></p><button id="release">모의 예약 해제</button><button id="reset">초기화</button></div>
 <div id="forecast" hidden><label>다음 주 요일 <select id="day"><option>월요일</option><option>화요일</option><option>수요일</option><option>목요일</option><option>금요일</option></select></label>
 <h2 id="peak"></h2><div id="bars"></div><p id="pred"></p><small id="dataLabel" role="status"></small><br><small> 최근일에 더 큰 가중치를 줍니다. 막대를 누르면 해당 시간의 대비책을 볼 수 있습니다.</small>
 <details id="import"><summary>내 예약 건수로 예측하기</summary><p>선택한 요일의 과거 5주를 오래된 순으로 입력하세요. 12실 중 매 정시 예약된 방 수만 사용합니다. 파일은 이 탭에서만 읽으며 새로고침 시 삭제됩니다.</p>
@@ -22,4 +22,4 @@
 <p>예약 10:00–11:00. 10분간 연속 공실, 입실·체크인·BLE 신호 없음이 모두 성립하면 관리자에게 해제를 제안합니다. 결측·상충 시 해제하지 않습니다. 기기 수는 사람 수와 별개입니다. 예약 해제는 이 화면에만 적용됩니다.</p>
 <p>보관된 CO₂ 7개 시계열의 10시 평균 <span id="ref"></span> ppm을 기준으로 면적·인원·시간을 적용한 단순 예시입니다. 950 ppm은 모의 전환값입니다. 환기·조명 명령은 전송하지 않습니다. 예측 오차는 앞선 4일로 5번째 날을 추정한 평균 절대 오차입니다.</p>
 <a href="NOTICE.md">SmartlivingEPC · 출처와 저자</a> · <a href="https://doi.org/10.5281/zenodo.15782433">Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details></footer>
-<script src="building.js"></script><script src="model.js"></script><script src="app.js"></script></html>
+<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="app.js"></script></html>

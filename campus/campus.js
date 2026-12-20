@@ -146,6 +146,25 @@ function renderBoard(q,list,available){
   return '<button data-time="'+at+'" aria-label="'+clock(540+15*at)+' 시작 가능 '+n+'실" aria-pressed="'+(at===selected)+'"><b>'+n+'</b><progress value="'+n+'" max="'+eligible.length+'"></progress><span>'+clock(540+15*at).replace(':','<br>')+'</span></button>'
  }).join('')
  $('guide').textContent=clock(q.start)+' · '+q.duration+'분　'+counts[selected]+'/'+eligible.length+'실 가능'
+ let alternatives=$('alternatives')
+ if(!alternatives){
+  alternatives=document.createElement('div')
+  alternatives.id='alternatives'
+  $('usage').after(alternatives)
+ }
+ const distance=r=>Math.abs(r.floor-Number(focusFloor.slice(2)))
+ const nearby=available.map(x=>x.room).filter(r=>r.id[0]===focusFloor[0]&&!r.id.startsWith(focusFloor))
+  .sort((a,b)=>distance(a)-distance(b)||a.size-b.size)
+ const target=nearby[0]
+ alternatives.replaceChildren()
+ if(target){
+  const jump=document.createElement('button')
+  jump.id='nearby'
+  jump.style.cssText='width:100%;min-height:44px;margin:8px 0;color:#07554c;background:#e4f5ef'
+  jump.textContent=(best?'같은 시각 다른 층':'같은 시각 대안')+' · '+target.id.slice(0,4)+' '+target.name+' '+target.size+'인 ›'
+  jump.onclick=()=>{focusFloor=target.id.slice(0,4);draw();$('plan').querySelector('[data-room="'+target.index+'"]').focus()}
+  alternatives.append(jump)
+ }
  const next=counts.findIndex((n,i)=>i>selected&&n)
  $('quick').hidden=!best&&next<0
  $('quick').textContent=best?(desk?'예약표 열기':best.room.name+' · '+(best.room.size-q.n)+'석 여유 ›'):clock(540+next*15)+'로 이동'

@@ -60,10 +60,12 @@ body{font-size:14px}
 aside{font-size:13px}
 }
 @media(max-width:450px){main{grid-template-columns:repeat(2,1fr)}}
+ .roomLinks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0}
+.roomLinks a{margin:0!important;padding:6px 10px!important;font-size:14px!important;text-decoration:none;min-height:44px;display:flex;align-items:center;border-radius:10px}
+.bookLink{color:#135749;background:#def2ea}
 </style>
-<a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>회의실 600개 검색 · Search 600 meeting rooms</span><span aria-hidden="true">→</span></a><header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header>
-<a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>탈린공대 3D 운영실 · Meeting room twin</span><span aria-hidden="true">→</span></a><header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header>
-<p><a href="visitor.html">이용자 예약 체험 ↗</a></p>
+<header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header><div class="roomLinks"><a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>600실 예약표</span><span aria-hidden="true">→</span></a>
+<a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>3D 운영실</span><span aria-hidden="true">→</span></a><a class="bookLink" href="visitor.html">이용자 예약 체험 ↗</a></div>
 <h1>빈 회의실을 언제 열까요?</h1>
 <p>09:00–10:00 · 회의실 6개 · 합성 예약 데이터만 사용합니다.</p>
 <div class="workspace"><div class="panel"><h2>예약 조건</h2><section><div><label for="g">해제 유예 시간<strong id="gv"></strong></label><input type="range" min="5" max="25" value="10" id="g"></div>

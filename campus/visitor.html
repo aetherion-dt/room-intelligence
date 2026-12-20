@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
+<title>오늘의 회의실 · Aetherion</title><link rel="stylesheet" href="visitor.css">
+<header><div class="line"><strong>◈ AETHERION</strong><button id="role">관리자 보기</button></div>
+<div class="line"><h1 id="title">오늘의 회의실</h1><b id="time"></b></div>
+<div class="line"><small>합성 데이터 · 가상 시각</small><div><button data-min="5">+5분</button> <button data-min="15">+15분</button> <button id="reset">초기화</button></div></div></header>
+<nav id="tabs"></nav><output id="message" role="status"></output>
+<main id="view"></main>
+<footer>역할별 모의 화면 · 실제 접근권한 검증 및 예약·장치 연동 없음 · 합성 예약 · 가상 센서 · 09:00–18:00<br>이 탭 안에서만 동작합니다. 새로고침하면 기록이 초기화됩니다.</footer>
+<dialog id="confirm"><h2>빈 회의실 확인</h2><p id="question"></p><form method="dialog"><button value="no" autofocus>돌아가기</button> <button value="yes" class="primary">빈 방 확인 후 해제</button></form></dialog>
+<script src="routes.js"></script><script src="visitor-state.js"></script><script src="visitor-roles.js"></script><script src="visitor-ui.js"></script></html>

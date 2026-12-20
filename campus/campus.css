@@ -1,0 +1,69 @@
+input[type=search]{display:block;width:100%;padding:12px;font-size:16px;border:1px solid #a6bec6;border-radius:8px;margin:5px 0 12px}
+select{font-size:16px}
+#tools .line{margin-top:14px}
+#results{border-top:2px solid #143c45}
+#results button{display:grid;width:100%;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:4px;border:0;border-radius:0;border-bottom:1px solid #cbd9dc;padding:14px 10px}
+#results button:hover{background:#e7f5f2}
+#results small{grid-column:1/3}
+#results b{font-size:16px}
+#more{width:100%;margin-top:12px}
+#choices button{margin-bottom:8px;width:100%}
+#detail{width:440px}
+#detail .actions button{flex:1}
+a{color:#006956;padding:10px}
+#mine p{background:#ddf4ec;padding:10px;border-radius:8px}
+@media(min-width:800px){main{display:grid;grid-template-columns:310px 1fr;align-items:start;gap:24px}#tools{position:sticky;top:10px}#tools .filters{grid-template-columns:1fr 1fr}}
+.quickFilters,#chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quickFilters select{padding-inline:4px}
+#advanced{margin-top:10px;border-block:1px solid #d4e2e2}
+#advanced summary,#reservations summary{min-height:46px;color:#075e54;font-weight:600}
+#advanced .filters{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:10px;gap:6px}
+#advanced select{padding-inline:3px}
+#activeFilters{font-size:13px;font-weight:400}
+#chart{background:#e8f3f0;padding:14px;margin:4px 0 14px;border-radius:10px;gap:14px}
+#chart b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+#chart progress{display:block;height:14px;margin-top:5px;accent-color:#006956}
+#results button:first-child{background:#eff8f5}
+#content{min-width:0}
+#detail{max-height:90dvh;overflow:auto}
+#detail .actions{background:white;position:sticky;bottom:0;padding-block:4px}
+#reservations{background:#e5f4f0;padding-inline:12px}
+button,select,input{min-height:46px}
+@media(min-width:800px){
+ #tools{max-height:calc(100dvh - 24px);overflow:auto}
+ #tools #advanced .filters{grid-template-columns:1fr 1fr}
+ #advanced label:last-child{grid-column:1/-1}
+}
+@media(max-width:799px){
+ header{padding:3px 0 10px}
+ h1{font-size:22px;margin:0}
+ #tools{padding:10px;margin-bottom:4px}
+ #tools .line{margin-top:8px}
+ #tools .line button{flex:1}
+ #chart{gap:8px;padding:9px;margin:0 0 6px}
+ #chart b{font-size:13px}
+ #results button{padding:10px}
+ #text{margin-bottom:7px}
+}
+@media(max-width:799px) and (max-height:720px){
+ header .line{position:absolute;right:12px;top:0}header .line strong{display:none}
+ header{padding:4px 0}
+ #chart progress{margin-top:0}
+ #advanced{margin-top:3px}
+}
+@media(max-width:799px) and (max-height:540px){
+ body:has(#text:focus) header,body:has(#text:focus) #tools>:not(label){display:none}
+ #tools{padding:4px}
+}
+@media(max-width:799px) and (max-height:620px){
+ header h1{font-size:18px}
+ header small{font-size:11px}
+ #tools{padding:4px 7px}
+ #tools .line{margin-top:3px}
+ #text{margin-block:0 2px}
+ #summary{font-size:16px;margin:4px 0}
+ #chart{padding:4px}
+ #results button{padding:7px}
+ #advanced .filters{padding-bottom:3px}
+}
+html{scroll-padding-bottom:0}

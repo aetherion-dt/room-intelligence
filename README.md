@@ -18,6 +18,14 @@ The simulation follows each mistaken release through seat allocation and shortes
 
 **Reading the map.** At minute 10, B is four minutes away and C is already occupied but offline. Releasing both rooms sends nine people walking a combined 569 m. Holding rooms with failed sensors spares C’s team 163 m of walking, but also keeps the empty room D reserved.
 
+## [Search 600 meeting rooms](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=staff)
+
+Filter by tower, time and group size. Check availability across 600 simulated meeting rooms. A selection does not reserve a real space.
+
+This interactive example uses simulated operations. It sends no commands to building equipment. · 회의실 600개 검색
+
+[![Search 600 meeting rooms](docs/campus.jpg)](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=staff)
+
 ## Quick start
 
 1. Open [the interactive demo](index.html) from your local copy in a browser with JavaScript enabled. Keep `settings.js`, `routes.js`, `editor.js`, `model.js` and `floor.js` beside it. No installation or server is required. All reservations are synthetic. The demo works offline and does not read or modify calendars.

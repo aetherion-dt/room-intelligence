@@ -1,30 +1,114 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Room Intelligence · Aetherion</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;background:#101922;color:#eff5fa;font:15px/1.55 system-ui;max-width:1120px;padding:4vw}header,label,section,article,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header{letter-spacing:2px;font-size:12px;border-bottom:1px solid #354350;padding-bottom:20px}em,strong,input{color:#6ce9c4;accent-color:#6ce9c4;font-style:normal}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:34px 0 0}p,small{color:#b0bfcd}section,article,button{background:#192632;border:1px solid #31414f;border-radius:16px;padding:20px}section{margin:28px 0;flex-wrap:wrap}section div{flex:1;min-width:205px}input{width:100%;margin:14px 0 0}input[type=checkbox]{width:20px;height:20px;margin:0}nav{align-items:stretch}button{flex:1;text-align:left;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{border-color:#6ce9c4;background:#183636}b{display:block;font-size:32px}i{display:block;background:#354350;border-radius:5px;margin:14px 0;height:6px}u{display:block;background:#6ce9c4;height:100%;border-radius:5px}article{margin-top:20px;display:block}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}aside{padding:16px;background:#101b25;border-radius:10px;border-top:3px solid currentColor}aside b{float:right;font-size:22px}aside small{display:block;margin-top:10px}footer{margin:24px 0;color:#adbdca;font-size:14px}summary{cursor:pointer}
-@media(max-width:680px){nav{flex-direction:column;gap:7px}button{padding:12px}button b{float:right;font-size:20px}main{grid-template-columns:1fr 1fr}aside,article{padding:11px}section{align-items:start;flex-direction:column}section div{width:100%}aside small{font-size:12px}header{letter-spacing:1px}}
-svg{display:block;width:100%;max-width:640px;margin:14px auto;background:#101b25;border-radius:12px;font:bold 2.25px system-ui}
-details{padding:10px 0;border-top:1px solid #354350}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1360px;padding:0 3vw 40px;color:#183348;background:#fafbf9;font:15px/1.5 system-ui;word-break:keep-all}
+header,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:18px 0;border-bottom:1px solid #b7c8cc;font-size:12px;letter-spacing:1.5px}
+strong,em{color:#00665c;font-style:normal}
+h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em;margin:22px 0 0}
+p,small,footer{color:#465e6c}
+p{margin:6px 0 18px}
+h2{font-size:16px;margin:0 0 10px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:32px}
+.panel{grid-area:1/2;border-left:1px solid #c5d3d7;padding-left:22px}
+.sheet{grid-area:1/1;min-width:0}
+section,article,footer{border-top:1px solid #b7c8cc;padding:15px 0}
+section{margin-top:14px}
+section div{margin-bottom:10px}
+input{margin:0;accent-color:#006c64;min-width:0}
+input[type=range]{width:100%;height:30px}
+input[type=checkbox]{width:20px;height:20px}
+section>label{justify-content:start;min-height:38px}
+button,input,select{font:inherit;cursor:pointer}
+button,select,.tools input{color:inherit;background:white;border:1px solid #a2b7bf;border-radius:5px;padding:9px;max-width:100%;min-height:44px}
+nav button{display:block;width:100%;background:none;font-size:13px;text-align:left;border:none;border-radius:0;border-top:1px solid #cfdbde;padding:10px}
+nav b{float:right;font-size:17px}
+nav button[aria-pressed=true]{background:#def2ec;box-shadow:inset 4px 0 #007766;color:#005a51}
+i,u{display:block;height:3px}
+i{margin:10px 0 6px;background:#d2dddf}
+u{background:#008374}
+button:hover,summary:hover{background:#e6f1f4}
+summary{cursor:pointer;padding:10px 0}
+details{border-top:1px solid #cbd7da}
+svg,#board{display:block;width:100%;margin:14px 0;background:#fff;border:1px solid #bdcdd3}
+#board{cursor:crosshair;touch-action:manipulation;border:none;outline:1px solid #bdcdd3}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tools>*{flex:auto}
+.tools input[type=number]{width:95px}
+#notice,#feedback,#hint{display:block;margin:8px 0}
+#result{margin:14px 0;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0}
+aside{border-top:2px solid currentColor;padding:10px 4px}
+aside b{margin-right:8px}
+aside small{display:block;margin-top:5px}
+footer{font-size:14px}
+#review{background:white;color:inherit;border:1px solid #b7c8cc;border-radius:10px;width:min(94vw,490px);padding:16px;max-height:90dvh}
+#review::backdrop{background:#12273388}
+#review table{width:100%;font-size:14px;border-collapse:collapse}
+#review td,#review th{padding:5px;text-align:left;border-bottom:1px solid #cddadc;overflow-wrap:anywhere}
+#review form{position:sticky;bottom:0;background:white;margin-bottom:0}
+#review #applySettings{background:#00685d;color:white}
+@media(max-width:850px){
+.workspace{display:flex;flex-direction:column;gap:12px}
+.panel{order:2;border:0;padding:0}
+main{grid-template-columns:repeat(3,1fr)}
+header{letter-spacing:0;font-size:10px}
+body{font-size:14px}
+.tools>*{min-width:0;max-width:100%}
+aside{font-size:13px}
+}
+@media(max-width:450px){main{grid-template-columns:repeat(2,1fr)}}
 </style>
 <header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header>
+<p><a href="visitor.html">이용자 예약 체험 ↗</a></p>
 <h1>빈 회의실을 언제 열까요?</h1>
 <p>09:00–10:00 · 회의실 6개 · 합성 예약 데이터만 사용합니다.</p>
-<section><div><label for="g">해제 유예 시간<strong id="gv"></strong></label><input type="range" min="5" max="25" value="10" id="g"></div>
+<div class="workspace"><div class="panel"><h2>예약 조건</h2><section><div><label for="g">해제 유예 시간<strong id="gv"></strong></label><input type="range" min="5" max="25" value="10" id="g"></div>
 <div><label for="l">B실 도착 지연<strong id="lv"></strong></label><input type="range" min="0" max="30" value="14" id="l"></div>
 <label><input type="checkbox" checked id="f">C·D실 센서 장애</label></section>
 <h2>정책별 재사용 시간</h2>
-<p>정책을 선택하면 아래에서 각 회의실의 판정 근거를 볼 수 있습니다.</p>
+
 <nav></nav>
 <section>
 <div><label for="limit">개방 좌석<strong id="lv2"></strong></label><input id="limit" type="range" min="0" max="12" value="12"></div>
 <div><label for="speed">보행 속도<strong id="sv"></strong></label><input id="speed" type="range" min="0.6" max="1.8" step="0.1" value="1.2"></div>
 <label><input type="checkbox" id="closed">중앙 통로 폐쇄</label></section>
-<article id="map" aria-live="polite"></article><article id="rooms"></article>
-<footer>해제 즉시 대기 팀이 입실한다고 가정합니다. 노쇼 방의 남은 시간만 재사용으로 인정하며, 참석 예정인 팀의 방을 열면 오해제입니다. 이동 시간은 합성 도면에서 각 출입구부터 좌석까지 통로 거리의 합을 보행 속도로 나눈 값입니다. 먼저 도착한 팀부터 같은 줄에 배정하며 미배정자는 합계에서 제외합니다.
+</div><div class="sheet"><article id="map" aria-live="polite"></article><article>
+<strong>평면도 실험</strong>
+<div class="tools"><input id="file" type="file" accept="image/png,image/jpeg" aria-label="로컬 도면 열기"><button id="sample">연습 도면</button><button id="reset">도면 지우기 · 기본 배치</button></div>
+<small>PNG / JPEG · 이 탭에서만 처리합니다. 도면 교체나 새로고침 시 편집 내용이 사라집니다.</small>
+<em id="notice" role="status">기본 합성 배치</em>
+<div id="editing" hidden>
+<div class="tools"><button id="savePlan">설정 JSON 저장</button><button id="openPlan">설정 JSON 불러오기</button><input hidden type="file" id="jsonFile" accept=".json,application/json"></div>
+<small>도면 이미지는 제외합니다. 좌표와 실험 조건이 포함되므로 파일을 안전하게 보관하세요. 같은 원본 도면에서 불러오면 현재 설정을 대체합니다.</small>
+<em id="feedback" role="status"></em>
+<dialog id="review" aria-labelledby="reviewTitle">
+<strong id="reviewTitle">복원 전 설정 비교</strong>
+<p id="match"></p>
+<table><thead><tr><th>항목</th><th>현재</th><th>불러올 값</th></tr></thead><tbody id="comparison"></tbody></table>
+<p id="differences"></p>
+<small>적용하면 현재 편집 내용과 실행 취소 기록이 사라집니다.</small>
+<form method="dialog" class="tools"><button autofocus value="cancel">취소</button><button value="apply" id="applySettings">적용</button></form>
+</dialog>
+<p>① 축척 설정　② 출입구·좌석·분기점 배치　③ 통로 연결</p>
+<div class="tools"><select id="tool" aria-label="배치 도구">
+<option value="scale">축척 기준점</option><option value="junction">통로 분기점</option><option value="seat">좌석</option>
+<option value="A">A실 출입구</option><option value="B">B실 출입구</option><option value="C">C실 출입구</option><option value="D">D실 출입구</option><option value="E">E실 출입구</option><option value="F">F실 출입구</option>
+<option value="edge">통로 연결 / 차단</option></select>
+<label>기준 거리(m)<input id="meters" type="number" min="0.01" step="any"></label><button id="undo">실행 취소</button></div>
+<small id="hint"></small>
+<canvas id="board" aria-label="도면 편집 및 이동 경로"></canvas>
+<small>파랑은 통로, 빨간 점선은 폐쇄, 황토색 점선은 축척입니다. 통로가 교차할 때는 공통 분기점을 찍으세요. 좌석과 출입구는 경유할 수 없습니다.</small>
+<div id="result" aria-live="polite"></div></div></article>
+</div></div><article id="rooms"></article>
+<footer>해제 즉시 대기 팀이 입실한다고 가정합니다. 노쇼 방의 남은 시간만 재사용으로 인정하며, 참석 예정인 팀의 방을 열면 오해제입니다. 이동 시간은 합성 도면에서 각 출입구부터 좌석까지 통로 거리의 합을 보행 속도로 나눈 값입니다. 기본 배치에서는 먼저 도착한 팀부터 같은 줄에 배정하며 미배정자는 합계에서 제외합니다.
 <details><summary>정책과 센서 판정 방식</summary>예약 유지는 항상 방을 보존합니다. 시간 기준은 유예 종료 시 감지 기록이 없으면 장애 중에도 해제합니다. 장애 시 보류는 센서가 정상인 방만 판정합니다. 판정 시각에 도착하면 참석으로 처리합니다.</details></footer>
-<script src="floor.js"></script><script src="model.js"></script>
+<script src="settings.js"></script><script src="routes.js"></script><script src="floor.js"></script><script src="model.js"></script>
 <script>
 const get=id=>document.getElementById(id)
+</script><script src="editor.js"></script><script>
 let selected=2
 function draw(){
  const g=+get('g').value,l=+get('l').value
@@ -33,8 +117,9 @@ function draw(){
  const closed=get('closed').checked,limit=+get('limit').value,speed=+get('speed').value
  get('lv2').textContent=limit+'석'
  get('sv').textContent=speed+' m/s'
- const data=simulate(g,l,get('f').checked,closed,limit,speed)
- floor(data[selected],closed,speed)
+ const data=simulate(g,l,get('f').checked,closed,limit,speed,plan)
+ if(plan)paintPlan(data[selected],speed)
+ else floor(data[selected],closed,speed)
  const nav=document.querySelector('nav')
  if(!nav.children.length)data.forEach((_,i)=>{
   const btn=document.createElement('button')
@@ -48,8 +133,8 @@ function draw(){
  })
  const p=data[selected]
  get('rooms').innerHTML='<label><strong>'+p.name+'</strong>09:'+String(g).padStart(2,'0')+' 판정</label><main>'+p.rows.map(r=>
- '<aside style="color:'+(r.error?'#ff9b80':r.release?'#6ce9c4':'#b8c7dd')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동 대상입니다.':'오해제된 방이 없습니다.')
+ '<aside style="color:'+(r.error?'#b23d23':r.release?'#006958':'#415c72')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동 대상입니다.':'오해제된 방이 없습니다.')
 }
-document.querySelectorAll('input').forEach(el=>el.oninput=draw)
+document.querySelectorAll('section input').forEach(el=>el.oninput=draw)
 draw()
 </script></html>

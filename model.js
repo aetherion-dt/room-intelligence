@@ -1,5 +1,6 @@
+const planAllocator=typeof module==='undefined'?routePlan:require('./routes').routePlan
 const policies=['예약 유지','시간 기준','장애 시 보류']
-function simulate(grace,late,fault,closed=false,limit=12,speed=1.2){
+function simulate(grace,late,fault,closed=false,limit=12,speed=1.2,plan=null){
  const inputs=[
  ['A','노쇼',null,false,4],['B','지연',late,false,6],
  ['C','정시',0,fault,3],['D','노쇼',null,fault,5],
@@ -13,7 +14,7 @@ function simulate(grace,late,fault,closed=false,limit=12,speed=1.2){
     minutes:release&&!error?60-grace:0,moved:error?people:0}
   })
   const sum=k=>rows.reduce((s,r)=>s+Number(r[k]),0)
-  return {...allocate(rows,closed,limit,speed),name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
+  return {...(plan?planAllocator(rows,plan,limit,speed):allocate(rows,closed,limit,speed)),name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
  })
 }
 if(typeof module!=='undefined')module.exports=simulate

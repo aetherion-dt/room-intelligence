@@ -34,3 +34,78 @@ for(const closed of [true,false])for(let n=0;n<=12;n++){
  }
 }
 console.log('Passed route, speed and capacity checks')
+
+const {routePlan,samplePlan}=require('./routes')
+const plan=samplePlan()
+const single=[{room:'B',error:true,people:1,arrival:14}]
+const route=()=>routePlan(single,plan,2,1)
+assert.equal(route().distance,9.5) // 3 + 4 + hypot(1.5, 2)
+plan.edges[0].closed=true
+assert.equal(route().distance,9.5)
+assert.equal(route().paths[0].points[1].index,3)
+plan.edges[2].closed=true
+assert.equal(route().missing,1)
+plan.edges[0].closed=false
+plan.meters=8
+assert.equal(route().distance,19)
+plan.meters=0
+assert.equal(route().missing,1)
+const custom=(late,fault)=>run(10,late,fault,false,6,1,samplePlan())
+assert.equal(custom(14,true)[2].paths.length,6)
+assert.equal(custom(10,true)[2].paths.length,0)
+assert.equal(custom(14,true)[1].missing,6)
+assert.equal(custom(14,false)[1].missing,0)
+console.log('Passed calibrated routing, closures and policy integration')
+
+const readSettings=require('./settings')
+const snapshot={version:1,source:'sample-1',plan:samplePlan(),
+ controls:{limit:6,speed:1.2,grace:10,late:14,fault:true,policy:2}}
+snapshot.plan.edges.forEach((edge,i)=>{edge.closed=i===0})
+const encoded=JSON.stringify(snapshot)
+const decode=(text,key='sample-1')=>readSettings(text,key,900,760)
+assert.deepEqual(decode(encoded),snapshot)
+assert.deepEqual(run(10,14,true,false,6,1.2,decode(encoded).plan),
+ run(10,14,true,false,6,1.2,snapshot.plan))
+assert.throws(()=>decode(encoded,'other'))
+assert.throws(()=>decode('{'))
+for(const corrupt of [
+ d=>d.version++,d=>d.plan.scale.pop(),d=>d.plan.meters=0,d=>d.plan.nodes[1].x=901,
+ d=>d.plan.nodes[0].kind='unknown',d=>d.plan.nodes[0].index=2,
+ d=>d.plan.edges[0].b=999,d=>d.plan.edges.push({a:1,b:0,closed:false}),
+ d=>d.plan.edges[0].closed='false',d=>d.controls.limit=7,d=>d.controls.speed=0,
+ d=>d.controls.policy=-1,d=>d.image='unexpected'
+]){
+ const bad=JSON.parse(encoded)
+ corrupt(bad)
+ assert.throws(()=>decode(JSON.stringify(bad)))
+}
+console.log('Passed settings round trip and invalid input checks')
+
+const {geometryChanges}=readSettings
+const original=samplePlan()
+const edited=structuredClone(original)
+assert.deepEqual(geometryChanges(original,edited),[])
+edited.nodes[6].x+=10
+edited.edges[0].closed=true
+edited.scale[1].x+=100
+assert.deepEqual(geometryChanges(original,edited),['축척','좌석 위치·순서','통로 연결·폐쇄'])
+assert.throws(()=>decode(encoded,'another-source'),/Source mismatch/)
+console.log('Passed restore comparison and source mismatch checks')
+
+const closurePlan=samplePlan()
+const withClosure=()=>run(10,14,true,false,6,1.2,closurePlan)
+closurePlan.edges[8].closed=true // Junction to seat 3
+const [,alternate,short]=withClosure()
+assert.deepEqual(alternate.closures,[{room:'C',blocked:[3],replacements:[5]}])
+assert.deepEqual(short.closures,[{room:'B',blocked:[3],replacements:[]}])
+assert.equal(short.missing,6)
+assert.match(short.issues[0],/5석 .*6석/)
+const restored=decode(JSON.stringify({...snapshot,plan:{...closurePlan,
+ edges:closurePlan.edges.map(e=>({closed:false,...e}))}}))
+assert.deepEqual(run(10,14,true,false,6,1.2,restored.plan)[1],alternate)
+closurePlan.edges[8].closed=false
+assert.deepEqual(withClosure()[2].closures,[])
+assert.equal(withClosure()[2].paths.length,6)
+closurePlan.edges[0].closed=true
+assert.deepEqual(withClosure()[2].closures,[]) // Other branch still reaches every seat.
+console.log('Passed seat isolation, substitution, restore and reopening checks')

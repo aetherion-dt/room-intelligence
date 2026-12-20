@@ -1,12 +1,34 @@
 # Room Intelligence
 
-Open `index.html` locally. Select a policy, adjust the grace period and B’s arrival, then toggle outages. All reservations are synthetic. No network, calendar access or writes are involved.
+[Find a room](https://labs.atrn.ai/demo/room-intelligence/visitor.html) · [Policy simulator](https://labs.atrn.ai/demo/room-intelligence/) · [한국어](https://labs.atrn.ai/ko/room-intelligence/) · [日本語](https://labs.atrn.ai/ja/room-intelligence/)
+
+![Interactive room schedule and suggested meeting space](docs/guided.png)
+
+Open [visitor.html](visitor.html) and press **자동 시연** to replay a search for a meeting room. Adjust party size, equipment or start time, then select a row to inspect a conflict. The recommendation minimizes spare seats among eligible rooms. Confirmation rechecks availability against the current tab. Bookings, check-in, route guidance and operator actions are simulations. Reloading clears the session.
+
+To inspect public UK committee schedules separately, run `python3 reference.py` with Python 3.10+ and time zone data, open the printed loopback URL and choose **공개 일정 조회**. This optional read-only tool caches results for 15 minutes. It requests up to 100 oral evidence events from the past 14 through the next 30 days. Times use London local time. A missing event does not imply an available room. These records do not alter the simulated schedule.
+
+Contains Parliamentary information licensed under the [Open Parliament Licence v3.0](https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/). [Committees API](https://committees-api.parliament.uk/). The software is MIT licensed. Run `node visitor-test.js` to exercise reservations and occupancy checks.
+
+**When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This private research preview helps facilities managers and workplace planners compare three room release policies.
+
+The simulation follows each mistaken release through seat allocation and shortest-path routing. Compare recovered room time with the number of people left without seats and the time everyone spends walking. Use the synthetic layouts or trace corridors on a local floor plan.
+
+![Synthetic office floor plan showing six people from B routed to seats 7–12 in green and three from C to seats 2–4 in orange around two blocked areas.](docs/room-routes.png)
+
+**Reading the map.** At minute 10, B is four minutes away and C is already occupied but offline. Releasing both rooms sends nine people walking a combined 569 m. Holding rooms with failed sensors spares C’s team 163 m of walking, but also keeps the empty room D reserved.
+
+## Quick start
+
+1. Open [the interactive demo](index.html) from your local copy in a browser with JavaScript enabled. Keep `settings.js`, `routes.js`, `editor.js`, `model.js` and `floor.js` beside it. No installation or server is required. All reservations are synthetic. The demo works offline and does not read or modify calendars.
+2. The Korean interface starts on **장애 시 보류** (hold on outage). Select **시간 기준** (release on silence) to reproduce the screenshot. Expand B or C below the map to inspect individual walking times.
+3. Switch back to **장애 시 보류** and raise **해제 유예 시간** (grace period) to 14 minutes. Watch B’s routes disappear as the team arrives exactly at the cutoff. Reset the grace period to 10 minutes for the comparison below.
 
 ## Reproduce the comparison
 
-Run `node test.js`. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.
+From the repository root, run `node test.js` with a recent Node.js runtime. No package installation is needed. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.
 
-Six one-hour bookings start together. A and D never arrive. B arrives at minute 14 by default, E at minute 7, C and F at minute 0. C and D initially have no sensor feed. Healthy feeds detect arrivals through the cutoff inclusive.
+Start with 12 seats open, the middle connector open and the outage toggle on. Six one-hour bookings start together. A and D never arrive. B arrives at minute 14 by default, E at minute 7, C and F at minute 0. C and D initially have no sensor feed. Healthy feeds detect arrivals through the cutoff inclusive.
 
 With a 10-minute grace period and immediate standby demand, each correctly released no-show yields 50 room-minutes. Releasing an eventual attendee’s room earns zero and displaces the whole group. Walking time sums the assigned routes at 1.2 m/s.
 
@@ -18,12 +40,67 @@ With a 10-minute grace period and immediate standby demand, each correctly relea
 
 Holding offline rooms protects C but misses D. Moving the cutoff to minute 14 protects B too and leaves 46 minutes in A. These examples assume perfect outage detection and unlimited demand. They cannot estimate real utilization.
 
-## Seating and routes
+## Default seating and routes
 
 This synthetic floor uses metres. Each attendee walks 6 m from the room, follows the upper corridor to a connector at x = 0, 30 or 60, crosses 30 m, follows the lower corridor and walks 5 m to a seat. Closing the middle connector removes it from the search. The shortest of these routes minimizes distance on this floor. Expand a team to isolate its routes and inspect individual times.
 
 Teams are processed by arrival time, breaking ties by room letter. Each takes the lowest total distance available within one row of six. Seats open in numerical order. The allocation is greedy and can leave a group without seats even when enough places remain across rows. Unassigned people are reported separately and excluded from walking totals. No congestion, waiting or measured building data is included.
 
-## Browser checks
+## Verification results
 
-With default settings B covers 406 m across six routes. Close the centre to get 496 m. Select the time policy to get 729 m, then expand C to dim B. Set speed to 0.6 m/s for 20.25 person-minutes. Close all seats to see nine unassigned people. Repeat at a narrow viewport with touch controls.
+The local test suite passed. It compared policy outcomes for all 651 grace-period and arrival pairs with outages enabled and disabled. A separate stress case checked seat uniqueness, route lengths and displaced headcounts at every capacity from 0 to 12 with both connector states.
+
+The offline browser checks below passed at 1440 × 850 on desktop and at 390 × 850 and 320 × 850 with mobile touch emulation. The map rendered without horizontal page overflow or script errors. Physical phones were not tested.
+
+| Step, in sequence | Observed result |
+| --- | --- |
+| Open the default view | B receives six seats, totalling 406 m |
+| Close the middle connector | B takes a detour, totalling 496 m |
+| Select the second policy | B and C together travel 729 m |
+| Expand C below the map | B’s routes dim |
+| Reduce walking speed to 0.6 m/s | Total walking time reaches 20.25 person-minutes |
+| Reduce open seats to zero | All nine displaced people remain unassigned |
+
+## Interpretation limits
+
+Walking cost measures cumulative person-time. A zero total with nine unassigned people means no route could be assigned. Always compare the unassigned count alongside distance and time. The model does not price lost meetings, account for accessibility requirements or optimize across all teams. A single cutoff cannot distinguish a late arrival from a no-show when both rooms are empty.
+
+## Local floor plan experiment
+
+The image supplies geometry only. All bookings, group sizes, sensor failures and arrival times remain synthetic. No actual office plan has been validated.
+
+1. Open the local file picker under the policy controls. Select a flat, uniformly scaled PNG or JPEG up to 20 MB and 24 megapixels. Alternatively, the first button after the picker opens a calibrated practice layout. The second clears the editor and restores the default layout.
+2. In the first tool, enter a known distance in metres and tap its endpoints. Use a long reference segment to reduce rounding error. A third tap starts a new calibration.
+3. Use the room tools to mark entrances. B needs six seats when late, C needs three when incorrectly released during an outage, and E needs two if the cutoff precedes minute seven. Repeating a room moves its entrance. The second tool adds junctions and the third adds individual seats.
+4. Choose the last tool. Tap a pair of points for each walkable segment. Place junctions at turns and shared crossings. Repeat a pair to close or reopen it. A red dashed segment is closed. Undo cancels a pending connection or reverses the latest geometry edit.
+5. Change the policy, delay, outage, speed or open seat count. Check each route, total person-time and unassigned count. Seats open in placement order. Adding a seat opens all seats. The practice layout has six seats. With the default delay and outage, the second policy seats C first and leaves B unassigned. Disabling the outage lets B use all six.
+
+### Save and replay an experiment
+
+After calibrating a local drawing or opening the practice layout, select **설정 JSON 저장** to download a settings file. Reopen the same original file or practice layout, then select **설정 JSON 불러오기**. The preview confirms the drawing match and compares room, seat, corridor, closure and junction counts alongside calibration and simulation controls. It flags layout changes even when counts stay the same. Choose **취소** or press Escape to keep the current experiment and undo history. Only **적용** replaces the editor state and clears undo history. Invalid files and mismatched drawings cannot be applied. No automatic saving or transmission occurs. Reloading discards unsaved edits.
+
+The JSON includes scale points and distance, entrances, numbered seats, junctions, corridor closures, seat availability, walking speed, policy, timing and sensor settings. Routes are recomputed. It omits image pixels and filenames. Keep both files private and outside the project because coordinates can reveal the layout.
+
+Local images require browser support for a SHA-256 file fingerprint. A renamed byte-identical image works. Re-encoding the same drawing changes the fingerprint. Matching prevents accidental mix-ups but does not authenticate settings. Version 1 accepts up to 2 MB, 1,500 nodes and 10,000 connections.
+
+To check replay, set the practice reference distance to 8 m, save, reopen the practice layout and load the JSON. Check that the reference distance changes from 4 m to 8 m in the preview. Cancel and confirm that 4 m remains, then reopen the file and apply it. The six B routes should again total 115.05 m under the default policy. The settings tests in `node test.js` cover round trips, mismatched sources and malformed records.
+
+### Routing assumptions
+
+The editor weights each bidirectional segment by pixel length times metres per pixel. Dijkstra’s algorithm finds shortest paths through junctions. Doors and seats are endpoints only. Lines crossing without a shared junction do not connect. Walls and stairs are not inferred from the image. Check every segment manually. A single scale cannot correct perspective or model multiple floors.
+
+Unlike the default two-row layout, the editor uses the closest reachable free seats for each whole team, without a same-row constraint. A team may be spread across the floor. Missing calibration, absent entrances, insufficient seats and disconnected paths leave people unassigned. Zero walking time can therefore indicate failed placement.
+
+### Reproduce the distance checks
+
+Run `node test.js`. On the practice layout, the first two seats are eligible for the single-person test. The nearest route measures 3 + 4 + 2.5 = 9.5 m. Closing one entrance branch selects the equal-length alternative. Closing both leaves the person unassigned. Doubling the calibration distance doubles the route to 19 m. These checks and the policy tests passed.
+
+For a separate browser check, use a synthetic 1000 × 800 PNG. Coordinates below are pixels from the top left. Calibrate (100,730) to (500,730) as 4 m. Connect B at (100,100) to a junction at (100,400). Connect that junction to six seats at x = 500 and y = 100 through 600 in steps of 100. With the second policy, outages off and B arriving at minute 14, the exact total rounds to 44.19 m.
+
+| Offline viewport | Observed total | Person-minutes at 1.2 m/s |
+| --- | ---: | ---: |
+| Desktop 1440 × 850 | 44.15 m | 0.61 |
+| Touch emulation 390 × 850 | 44.09 m | 0.61 |
+| Touch emulation 320 × 850 | 44.19 m | 0.61 |
+
+Pointer placement rounds to screen coordinates. The largest observed difference was about 0.10 m across six routes. All three runs exercised import, calibration, placement, sensor changes, closure, undo, arrival changes and reset. No non-file requests, page errors or horizontal overflow were observed. These results cover synthetic geometry and emulated mobile input only.

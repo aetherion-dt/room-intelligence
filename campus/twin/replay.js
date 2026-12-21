@@ -1,20 +1,42 @@
 'use strict'
 class ArchiveError extends Error {}
+function checkArchive(points){
+ if(!Array.isArray(points))throw new ArchiveError('관측 목록 형식 오류')
+ const slots=Array.from({length:96},()=>[])
+ const issues=new Map()
+ const label=i=>String(Math.floor(i/4)).padStart(2,'0')+':'+String(i%4*15).padStart(2,'0')
+ function flag(reason,where){
+  if(!issues.has(reason))issues.set(reason,[])
+  issues.get(reason).push(where)
+ }
+ let previous=-1
+ points.forEach((row,i)=>{
+  const pos=(i+1)+'행'
+  if(!Array.isArray(row)||row.length!==2)return flag('행 형식 오류',pos)
+  const [time,value]=row
+  if(typeof time!=='string'||time.length!==19||
+     !/^2025-03-22T([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(time))return flag('날짜·시각 오류',pos)
+  const slot=Number(time.slice(11,13))*4+Math.floor(Number(time.slice(14,16))/15)
+  slots[slot].push(i+1)
+  if(slot<previous)flag('시각 역순',pos+' '+label(slot))
+  previous=slot
+  if(!Number.isFinite(value)||value<=0)flag('농도 오류',pos+' '+label(slot))
+ })
+ slots.forEach((rows,i)=>{
+  if(!rows.length)flag('누락 구간',label(i))
+  if(rows.length>1)flag('중복 구간',label(i)+' ('+rows.slice(0,3).join(', ')+'행)')
+ })
+ if(points.length!==96)flag('관측 수 불일치',points.length+'건 / 96건')
+ if(issues.size){
+  const summary=Array.from(issues,([reason,items])=>
+   reason+' '+items.slice(0,3).join(' · ')+(items.length>3?' 외 '+(items.length-3)+'건':''))
+  throw new ArchiveError(summary.join('\n'))
+ }
+}
 function hourlyReadings(points){
- if(!Array.isArray(points)||points.length!==96)throw new ArchiveError('하루 관측 96건 필요')
+ checkArchive(points)
  return Array.from({length:24},(_,hour)=>{
   const group=points.slice(hour*4,hour*4+4)
-  const stamp='2025-03-22T'+String(hour).padStart(2,'0')
-  for(let slot=0;slot<4;slot++){
-   const row=group[slot]
-   const error=new ArchiveError(stamp.slice(11)+':'+String(slot*15).padStart(2,'0')+' 구간 관측 오류')
-   if(!Array.isArray(row)||row.length!==2)throw error
-   const [time,value]=row
-   if(typeof time!=='string'||time.length!==19||!time.startsWith(stamp+':')||
-      !/^[0-5][0-9]:[0-5][0-9]$/.test(time.slice(14))||
-      Math.floor(Number(time.slice(14,16))/15)!==slot||
-      !Number.isFinite(value)||value<=0)throw error
-  }
   const mean=group.reduce((total,row)=>total+row[1],0)/4
   return {mean,first:group[0][0].slice(11),last:group[3][0].slice(11),
    boost:decide({co2:mean,people:0}).vent==='환기 강화'}
@@ -163,6 +185,6 @@ else {
   update()
  }catch(error){
   byId('reader').hidden=true
-  byId('recordState').textContent=error instanceof ArchiveError?error.message+' · 저장본 판단 보류':'저장본 불러오기 실패 · 실시간 연결 없음 · 측정 판단 보류'
+  byId('recordState').textContent=error instanceof ArchiveError?'저장본 판단 보류 · 원본 행과 15분 구간을 확인하세요.\n'+error.message:'저장본 불러오기 실패 · 실시간 연결 없음 · 측정 판단 보류'
  }
 }

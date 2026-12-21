@@ -28,7 +28,7 @@ The [shared adapter](https://github.com/aetherion-dt/building-gym/blob/main/ligh
 
 Open [the local room twin](campus/twin/index.html), choose **실측 재생**, then **08시 비교**. Select **지연 가정** and expand **판단 근거 · 관측 4건 보기**. The table separates recorded timestamps from assumed arrival times.
 
-Before playback, the demo checks for one positive, finite reading in each of the 96 quarter-hour intervals on 2025-03-22. A missing or repeated interval stops the replay. This structural check does not verify sensor accuracy. Simulated delivery faults are applied only after validation.
+Before playback, the demo checks for one positive, finite reading in each of the 96 quarter-hour intervals on 2025-03-22. If validation fails, playback stops and the panel groups missing or repeated intervals, out-of-order timestamps, malformed rows and invalid concentrations. Row numbers start at 1 in the archived sample list. Each category shows up to three examples and the number of additional issues. This structural check does not verify sensor accuracy. Simulated delivery faults are applied only after validation.
 
 The four original observations average 1,062 ppm. With a simulated 30-minute delay, only 699 and 997 ppm arrive before 09:00. Their mean is 848 ppm, below the demo’s 950 ppm switch point. Choose **10시 복구** to inspect the return to four readings. Missing observations do not establish cleaner air.
 

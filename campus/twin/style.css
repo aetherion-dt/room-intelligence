@@ -25,3 +25,5 @@ nav button{padding-inline:3px}
 #audit summary{padding:12px 0;color:#005d55;font-weight:700}
 #audit table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}
 #audit td,#audit th{padding:5px 1px;border-bottom:1px solid #bed8d4}
+#recordState{white-space:pre-line;overflow-wrap:anywhere}
+#archive:has(#reader[hidden]) #recordState{display:block;padding:12px;background:#fff1db;color:#813614}

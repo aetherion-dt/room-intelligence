@@ -67,3 +67,19 @@ assert.equal(aggregate.compareDelivery(edge)[8].delay.count,2)
 delete edge[33]
 assert.throws(()=>aggregate(edge),/08:15/)
 console.log('Quarter-hour coverage and timestamp checks passed')
+
+const faults=structuredClone(points)
+faults[33][0]='2025-03-22T08:14:59'
+faults[48][1]=NaN
+faults[52][0]='invalid'
+assert.throws(()=>aggregate(faults),e=>{
+ for(const text of ['중복 구간 08:00 (33, 34행)','누락 구간 08:15 · 13:00','농도 오류 49행 12:00','날짜·시각 오류 53행']){
+  assert.ok(e.message.includes(text),e.message)
+ }
+ return true
+})
+const reversed=structuredClone(points)
+;[reversed[4],reversed[5]]=[reversed[5],reversed[4]]
+assert.throws(()=>aggregate(reversed),/시각 역순 6행 01:00/)
+assert.throws(()=>aggregate([]),/외 93건/)
+console.log('Combined archive fault localization passed')

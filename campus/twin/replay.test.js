@@ -110,3 +110,11 @@ assert.equal(sensitivity(8,'missing').length,0)
 assert.ok(sensitivity(10,'full').every(t=>!t.changed))
 assert.equal(JSON.stringify(points),before)
 console.log('Single late reading sensitivity checks passed')
+
+const watch=aggregate.dailySensitivity(points)
+assert.deepEqual(watch.map(w=>[w.hour,w.key,w.count,w.total,w.outcomes[0]]),[
+ [8,'delay',2,2,'보류'],[9,'delay',2,2,'보류'],[21,'full',2,4,'대기']
+])
+assert.equal(aggregate.dailySensitivity(equal).some(w=>w.key==='full'),false)
+assert.equal(JSON.stringify(points),before)
+console.log('Daily sensitivity scan and observation deduplication passed')

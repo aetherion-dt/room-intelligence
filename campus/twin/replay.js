@@ -70,6 +70,23 @@ function oneLate(rows){
   return {time:r.observed,value:r.ppm,mean:result.mean,status:result.status,changed:result.status!==base.status}
  })
 }
+function dailySensitivity(points){
+ const items=[]
+ for(let hour=0;hour<24;hour++){
+  const seen=new Set()
+  for(const key of ['full','missing','delay']){
+   const rows=deliveryRows(points,hour,key)
+   const signature=rows.map(r=>Number(r.included)).join('')
+   if(seen.has(signature))continue
+   seen.add(signature)
+   const trials=oneLate(rows)
+   const changes=trials.filter(t=>t.changed)
+   if(changes.length)items.push({hour,key,count:changes.length,total:trials.length,
+    outcomes:[...new Set(changes.map(t=>t.status))]})
+  }
+ }
+ return items
+}
 function compareDelivery(points){
  const baseline=hourlyReadings(points)
  return baseline.map((row,h)=>{
@@ -117,7 +134,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -138,7 +155,11 @@ else {
    const link=document.createElement('button')
    link.textContent=String(hour).padStart(2,'0')+'시 · '+(key==='delay'?'지연':'누락')+' · '+
     (same?actual+' 유지 · '+row.count+'/4건 수신':expected+' → '+actual)
-   link.onclick=()=>{
+   link.onclick=()=>inspectHour(hour,key)
+   const target=same?byId('partialReview'):review
+   target.append(link)
+  }
+  function inspectHour(hour,key){
     pauseArchive()
     seek.value=hour
     byId('case').value=key
@@ -148,8 +169,17 @@ else {
     audit.querySelector('summary').focus({preventScroll:true})
     byId('guide').scrollIntoView({block:'start',behavior:'instant'})
    }
-   const target=same?byId('partialReview'):review
-   target.append(link)
+  const watch=dailySensitivity(archivedCO2)
+  byId('watchTitle').textContent='추가 지연에 민감한 시간 · '+new Set(watch.map(w=>w.hour)).size+'개 시간대'
+  if(!watch.length)byId('watchItems').textContent='판단이 바뀌는 추가 지연 사례가 없습니다.'
+  for(const item of watch){
+   const link=document.createElement('button')
+   const scenario={full:'원본',delay:'지연',missing:'누락'}[item.key]
+   const from=comparison[item.hour][item.key].status
+   link.textContent=String(item.hour).padStart(2,'0')+'시 · '+scenario+' · '+from+' → '+item.outcomes.join('/')+
+    ' ('+item.count+'/'+item.total+'건)'
+   link.onclick=()=>inspectHour(item.hour,item.key)
+   byId('watchItems').append(link)
   }
   byId('reader').hidden=false
   function update(){

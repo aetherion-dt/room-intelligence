@@ -38,6 +38,8 @@ Open **판단 동일 · 수신 부족** to inspect a decision that relies on few
 
 To check sensitivity to one more late reading, select **실측 원본**, move to 21:00 and expand **판단 근거 · 관측 4건 보기**. The mean is 952 ppm. Omitting either 974 or 959 ppm drops the mean below 950 ppm and changes the simulated decision. Each row excludes only one on-time reading. The count of changed outcomes is not a probability estimate.
 
+Open **추가 지연에 민감한 시간** for a daily shortlist. With simulated delays at 08:00 and 09:00, losing either remaining reading puts the decision on hold. At 21:00, two of four single-reading omissions change the original decision to standby. Identical sets of on-time observations appear once per hour. Select an entry to see the underlying readings and calculations.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

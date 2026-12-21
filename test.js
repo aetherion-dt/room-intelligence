@@ -175,3 +175,18 @@ assert.equal(queueFor(0).filter(r=>r.missed).length,2)
 assert.equal(queueFor(1,10,14,true,6)[0].missing,6)
 assert.equal(queueFor(1).filter(r=>r.room==='C').length,1)
 console.log('Room triage and whole-policy previews passed')
+
+for(const layout of [null,samplePlan()])for(const capacity of [0,6,12]){
+ const args=[true,capacity,0.9,layout]
+ for(const policy of [1,2]){
+  const preview=queueFor(policy).find(r=>r.room==='C').preview
+  const repaired=run.assignSeats(preview,...args)
+  assert.deepEqual(repaired,run(10,14,false,...args)[policy])
+  assert.equal(repaired.missing,capacity===0?6:0)
+ }
+}
+const protectedB=run.assignSeats(queueFor(2)[0].preview)
+assert.deepEqual(protectedB,run(14,14,true)[2])
+assert.equal(recoveryCost(protectedB,1,5,15).net,46)
+assert.equal(recoveryCost(run(10,14,true,false,0)[2],1,5,15).cost,120)
+console.log('Intervention seating and costs passed')

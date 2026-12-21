@@ -98,6 +98,8 @@ The **우선 점검** list uses the selected policy and known synthetic arrivals
 
 Expand a room to inspect the effect on all six rooms without applying changes. With the default settings, extending the grace period to 14 minutes protects B and reduces recovery from 50 to 46 room-minutes. The sensor repair preview restores both C and D together. Each preview is independent and does not predict actual arrivals or change reservations.
 
+Each preview reruns seat allocation and walking routes with the current layout, closures, capacity and speed. Compare unassigned people, total false-release cost and net points before and after the action. The signed change uses unrounded scores. At default weights the B adjustment eliminates one false release and cuts cost from 35.64 to 0 points, raising net value from 14.36 to 46 despite recovering four fewer room-minutes. These are synthetic scores for comparing scenarios.
+
 ### Compare individual rooms
 
 In **회의실별 정책 비교**, select **결과가 다른 방만** to hide rooms with identical outcomes across the three policies. Under the default outage, releasing on silence recovers 50 room-minutes in D but displaces three people in C (−17.26 points). Holding offline rooms preserves both reservations. Costs follow the displaced team’s original room, including any unassigned people. Totals use unrounded values, so displayed scores may differ slightly due to rounding.

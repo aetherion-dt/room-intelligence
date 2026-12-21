@@ -161,14 +161,22 @@ const get=id=>document.getElementById(id)
 let selected=2
 let previousPolicy=null
 get('diffOnly').onchange=()=>draw()
-function showPriorities(scores,current,g){
+function showPriorities(scores,current,g,weights){
+ const before=recoveryCost(current,...weights)
+ function comparison(preview){
+  const next=assignSeats(preview,get('closed').checked,+get('limit').value,+get('speed').value,plan)
+  const after=recoveryCost(next,...weights)
+  const delta=+(after.net-before.net).toFixed(2)
+  return '<br>미배정 '+current.missing+' → '+next.missing+'명 · 오해제 비용 '+before.cost.toFixed(2)+' → '+after.cost.toFixed(2)+'점'+
+   '<br><strong>순효과 '+before.net.toFixed(2)+' → '+after.net.toFixed(2)+'점 ('+(delta>0?'+':'')+delta.toFixed(2)+'점)</strong>'
+ }
  const items=roomPriorities(scores,selected,g,+get('l').value,get('f').checked)
  get('queueTitle').textContent=current.name+' · 우선 점검 '+items.length+'실'
  get('queue').innerHTML=items.map((r,i)=>{
   const flags=[r.missing?'미배정 '+r.missing+'명':'',r.error?'오해제 '+r.moved+'명':'',
    r.offline?'센서 장애':'',r.missed?'미회수 '+(60-g)+'분':''].filter(Boolean)
   const preview=r.preview
-  const effect=preview?'전체 6실 예상 · 회수 '+current.minutes+' → '+preview.minutes+'실·분 / 오해제 '+current.errors+' → '+preview.errors+'건':''
+  const effect=preview?'전체 6실 예상 · 회수 '+current.minutes+' → '+preview.minutes+'실·분 / 오해제 '+current.errors+' → '+preview.errors+'건'+comparison(preview):''
   return `<details ${i===0?'open':''}><summary>${i+1}. ${r.room}실 · ${flags.join(' · ')}</summary>
   <p>${r.missing?'대체 좌석과 접근 경로를 먼저 확인하세요. ':''}오해제 비용 ${r.cost.toFixed(2)}점</p>
   <p><strong>${r.action}</strong>${r.offline?' (C·D실 동시 복구 가정)':''}<br>${effect}</p></details>`
@@ -176,7 +184,7 @@ function showPriorities(scores,current,g){
 }
 function compareRooms(data,g,weights){
  const columns=data.map(p=>roomScores(p,+get('speed').value,...weights))
- showPriorities(columns[selected],data[selected],g)
+ showPriorities(columns[selected],data[selected],g,weights)
  const highlight=i=>i===selected?'chosen':''
  get('compareTime').textContent='유예 '+g+'분 · 합성 6실'
  get('compareHead').innerHTML='<tr><th>공간</th>'+data.map((p,i)=>

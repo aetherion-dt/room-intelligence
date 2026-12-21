@@ -18,9 +18,10 @@ function policyScores(grace,late,fault){
  })
 }
 function simulate(grace,late,fault,closed=false,limit=12,speed=1.2,plan=null){
- return policyScores(grace,late,fault).map(score=>({
-  ...score,...(plan?planAllocator(score.rows,plan,limit,speed):allocate(score.rows,closed,limit,speed))
- }))
+ return policyScores(grace,late,fault).map(score=>assignSeats(score,closed,limit,speed,plan))
+}
+function assignSeats(score,closed=false,limit=12,speed=1.2,plan=null){
+ return {...score,...(plan?planAllocator(score.rows,plan,limit,speed):allocate(score.rows,closed,limit,speed))}
 }
 
 // Compare policy outcomes before computing any seat paths.
@@ -78,7 +79,7 @@ function roomPriorities(scores,policy,grace,late,fault){
  return checks.sort((a,b)=>a.rank-b.rank||b.missing-a.missing||b.cost-a.cost||
   b.moved-a.moved||a.room.localeCompare(b.room))
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost,roomScores,roomPriorities})
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{assignSeats,recommendPolicy,recoveryCost,roomScores,roomPriorities})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

@@ -24,8 +24,8 @@ for(const key of ['full','missing','delay']){
  assert.equal(boosts,{full:14,missing:12,delay:13}[key])
 }
 const boundary=structuredClone(points)
-boundary[33][0]='2025-03-22T08:30:00'
-assert.equal(aggregate.compareDelivery(boundary)[8].delay.status,'보류')
+boundary[34][0]='2025-03-22T08:30:00'
+assert.equal(aggregate.compareDelivery(boundary)[8].delay.count,2)
 console.log('Missing, delayed, exact cutoff and recovery checks passed')
 const {totals}=aggregate
 for(const [key,first,excess,unknown] of [['full',8,795,0],['missing',10,690,120],['delay',9,735,60]]){
@@ -51,7 +51,19 @@ const {deliveryRows}=aggregate
 const audit=deliveryRows(points,8,'delay')
 assert.deepEqual(Array.from(audit,r=>r.included),[true,true,false,false])
 assert.equal(audit[2].arrival,'09:00:20')
-assert.equal(deliveryRows(boundary,8,'delay')[1].included,false)
+assert.equal(deliveryRows(boundary,8,'delay')[2].included,false)
 assert.ok(deliveryRows(points,9,'missing').every(r=>r.arrival===null))
 assert.ok(deliveryRows(points,10,'delay').every(r=>r.arrival===r.observed))
 console.log('Observation inclusion and modeled arrival checks passed')
+
+for(const time of ['08:14:59','08:15:60','08:30:00','08:15:2x','08:15:21Z']){
+ const invalid=structuredClone(points)
+ invalid[33][0]='2025-03-22T'+time
+ assert.throws(()=>aggregate.compareDelivery(invalid),/08:15/)
+}
+const edge=structuredClone(points)
+edge[33][0]='2025-03-22T08:29:59'
+assert.equal(aggregate.compareDelivery(edge)[8].delay.count,2)
+delete edge[33]
+assert.throws(()=>aggregate(edge),/08:15/)
+console.log('Quarter-hour coverage and timestamp checks passed')

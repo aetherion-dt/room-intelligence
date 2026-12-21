@@ -1,10 +1,20 @@
 'use strict'
+class ArchiveError extends Error {}
 function hourlyReadings(points){
- if(points.length!==96)throw Error()
+ if(!Array.isArray(points)||points.length!==96)throw new ArchiveError('하루 관측 96건 필요')
  return Array.from({length:24},(_,hour)=>{
   const group=points.slice(hour*4,hour*4+4)
   const stamp='2025-03-22T'+String(hour).padStart(2,'0')
-  if(group.some(([t,v],i)=>!t.startsWith(stamp+':')||!Number.isFinite(v)||v<=0||i&&t<=group[i-1][0]))throw Error()
+  for(let slot=0;slot<4;slot++){
+   const row=group[slot]
+   const error=new ArchiveError(stamp.slice(11)+':'+String(slot*15).padStart(2,'0')+' 구간 관측 오류')
+   if(!Array.isArray(row)||row.length!==2)throw error
+   const [time,value]=row
+   if(typeof time!=='string'||time.length!==19||!time.startsWith(stamp+':')||
+      !/^[0-5][0-9]:[0-5][0-9]$/.test(time.slice(14))||
+      Math.floor(Number(time.slice(14,16))/15)!==slot||
+      !Number.isFinite(value)||value<=0)throw error
+  }
   const mean=group.reduce((total,row)=>total+row[1],0)/4
   return {mean,first:group[0][0].slice(11),last:group[3][0].slice(11),
    boost:decide({co2:mean,people:0}).vent==='환기 강화'}
@@ -23,7 +33,8 @@ function deliveryRows(points,h,key){
   return {observed,ppm,arrival,included:!missed&&minutes<(h+1)*60}
  })
 }
-function compareDelivery(points,baseline=hourlyReadings(points)){
+function compareDelivery(points){
+ const baseline=hourlyReadings(points)
  return baseline.map((row,h)=>{
   function decision(received){
    const count=received.length
@@ -74,7 +85,7 @@ else {
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
  try{
   const data=hourlyReadings(archivedCO2)
-  const comparison=compareDelivery(archivedCO2,data)
+  const comparison=compareDelivery(archivedCO2)
   byId('reader').hidden=false
   function update(){
    const i=Number(seek.value),row=data[i]
@@ -126,7 +137,7 @@ else {
   function preference(){
    pauseArchive()
    byId('run').hidden=motion.matches
-   byId('recordState').textContent='2025-03-22 · 실측 저장본 · 실시간 아님'+(motion.matches?' · 수동 탐색':'')
+   byId('recordState').textContent='2025-03-22 · 실측 저장본 · 96개 구간 확인 · 실시간 아님'+(motion.matches?' · 수동 탐색':'')
   }
   function tick(){
    seek.value=(Number(seek.value)+1)%24
@@ -150,8 +161,8 @@ else {
   document.addEventListener('visibilitychange',pauseArchive)
   preference()
   update()
- }catch{
+ }catch(error){
   byId('reader').hidden=true
-  byId('recordState').textContent='저장본 불러오기 실패 · 실시간 연결 없음 · 측정 판단 보류'
+  byId('recordState').textContent=error instanceof ArchiveError?error.message+' · 저장본 판단 보류':'저장본 불러오기 실패 · 실시간 연결 없음 · 측정 판단 보류'
  }
 }

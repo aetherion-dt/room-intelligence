@@ -28,6 +28,8 @@ The [shared adapter](https://github.com/aetherion-dt/building-gym/blob/main/ligh
 
 Open [the local room twin](campus/twin/index.html), choose **실측 재생**, then **08시 비교**. Select **지연 가정** and expand **판단 근거 · 관측 4건 보기**. The table separates recorded timestamps from assumed arrival times.
 
+Before playback, the demo checks for one positive, finite reading in each of the 96 quarter-hour intervals on 2025-03-22. A missing or repeated interval stops the replay. This structural check does not verify sensor accuracy. Simulated delivery faults are applied only after validation.
+
 The four original observations average 1,062 ppm. With a simulated 30-minute delay, only 699 and 997 ppm arrive before 09:00. Their mean is 848 ppm, below the demo’s 950 ppm switch point. Choose **10시 복구** to inspect the return to four readings. Missing observations do not establish cleaner air.
 
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.

@@ -92,6 +92,8 @@ The **회수 가치와 오해제 비용** table compares all policies at the cur
 
 At the default 10-minute cutoff, releasing on silence recovers 100 room-minutes and displaces nine people. With one point per room-minute, five minutes of disruption per person and 7.90 total walking minutes, the net score is 47.10. Raising disruption to 15 minutes makes it −42.90. These illustrative weights are local to the session and do not change the time-based recommendation or saved settings.
 
+The selected policy’s break-even rate divides total displacement cost by recovered room-minutes. The panel checks the false-release limit first, then finds the lowest available rate that covers costs using unrounded values. With default settings one false release exceeds the zero-error limit. Allowing one makes 1 point per room-minute the lowest qualifying option. Zero recovered time has no defined rate. The separate recommendation still maximizes recovered time within the limit.
+
 ### Prioritize room reviews
 
 The **우선 점검** list uses the selected policy and known synthetic arrivals. It puts displaced teams without seats first, followed by other false releases, offline sensors and unused bookings that were kept. Within each tier, larger unassigned groups and higher modeled costs come first. A room appears once even if it has several issues.

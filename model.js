@@ -36,6 +36,12 @@ function recommendPolicy(late,fault,budget,currentGrace){
   a.moved-b.moved||b.index-a.index)[0]
 }
 // Scenario weights in points, independent of grace-period recommendations.
+function releaseThreshold(policy,cost,budget,rates){
+ const excess=Math.max(0,policy.errors-budget)
+ const threshold=policy.minutes>0?cost/policy.minutes:null
+ const minimum=threshold===null||excess?null:rates.find(rate=>rate*policy.minutes>=cost)??null
+ return {threshold,excess,minimum}
+}
 function recoveryCost(score,roomRate,interruption,unseated){
  const benefit=score.minutes*roomRate
  const disruption=score.moved*interruption
@@ -79,7 +85,7 @@ function roomPriorities(scores,policy,grace,late,fault){
  return checks.sort((a,b)=>a.rank-b.rank||b.missing-a.missing||b.cost-a.cost||
   b.moved-a.moved||a.room.localeCompare(b.room))
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{assignSeats,recommendPolicy,recoveryCost,roomScores,roomPriorities})
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{releaseThreshold,assignSeats,recommendPolicy,recoveryCost,roomScores,roomPriorities})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

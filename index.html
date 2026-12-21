@@ -106,6 +106,7 @@ aside{font-size:13px}
 <label>오해제 허용 한도<select id="budget">
 <option value="0">0건</option><option value="1">1건</option><option value="2">2건</option><option value="3">3건</option>
 </select></label>
+<p id="threshold" role="status"></p>
 <p id="advice" role="status"></p>
 <button id="applyPolicy">추천 적용</button> <button id="rollback" hidden>되돌리기</button>
 <details><summary>추천 기준과 한계</summary>합성 예약 6건의 도착 결과를 알고 비교한 실험입니다. 유예 5~25분과 세 정책 중 한도 안에서 재사용 시간이 가장 긴 조합을 찾습니다. 동률이면 오해제와 이동 인원이 적은 순이며, 그래도 같으면 장애 시 보류를 우선합니다. 좌석과 이동 거리는 적용 후 확인하세요.</details>
@@ -213,6 +214,13 @@ function showCosts(data,g){
  get('costRows').innerHTML=scores.map((v,i)=>
   `<tr class="${i===selected?'active':''}"><th scope="row">${data[i].name}</th><td>${fmt(v.benefit)}</td><td>${fmt(v.cost)}</td><td>${fmt(v.net)}</td></tr>`).join('')
  const v=scores[selected],p=data[selected]
+ const rates=Array.from(get('roomRate').options,o=>Number(o.value))
+ const {threshold,excess,minimum}=releaseThreshold(p,v.cost,+get('budget').value,rates)
+ const basis=threshold===null?'회수 시간 없음 · 손익분기 산정 불가':'손익분기 약 '+threshold.toFixed(3)+'점/실·분'
+ const check=excess?'오해제 한도 '+excess+'건 초과 · 점수와 무관하게 제외':
+  minimum===null?'선택 가능한 손익분기 점수 없음':
+  '한도 충족 · 비용을 충당하는 최소 선택값 '+minimum+'점/실·분 · 현재 '+(v.net<0?'손실':v.net===0?'손익 균형':'이익')
+ get('threshold').textContent='현재 선택 · '+p.name+' · '+basis+' / '+check
  get('costBreakdown').textContent=p.name+' · '+p.minutes+'실·분 회수 / 오해제 '+p.errors+'건 · '+p.moved+'명 영향. 비용은 중단 '+fmt(v.disruption)+'점, 보행 '+fmt(v.walking)+'점, 미배정 '+fmt(v.shortage)+'점입니다.'
 }
 for(const input of document.querySelectorAll('#costs select'))input.onchange=()=>draw()

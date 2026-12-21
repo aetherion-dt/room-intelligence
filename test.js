@@ -190,3 +190,13 @@ assert.deepEqual(protectedB,run(14,14,true)[2])
 assert.equal(recoveryCost(protectedB,1,5,15).net,46)
 assert.equal(recoveryCost(run(10,14,true,false,0)[2],1,5,15).cost,120)
 console.log('Intervention seating and costs passed')
+
+const thresholdFor=(minutes,errors,cost,budget)=>
+ run.releaseThreshold({minutes,errors},cost,budget,[0.5,1,2])
+assert.deepEqual(thresholdFor(50,1,25,0),{threshold:0.5,excess:1,minimum:null})
+assert.equal(thresholdFor(50,1,25,1).minimum,0.5)
+assert.equal(thresholdFor(50,1,25.001,1).minimum,1)
+assert.equal(thresholdFor(50,1,120,1).minimum,null)
+assert.deepEqual(thresholdFor(0,0,0,0),{threshold:null,excess:0,minimum:null})
+assert.equal(thresholdFor(46,0,0,0).minimum,0.5)
+console.log('Break-even and false-release limits passed')

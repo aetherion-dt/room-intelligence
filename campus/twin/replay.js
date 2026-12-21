@@ -158,13 +158,21 @@ function recoveryGuide(series,key,hour){
   change?'직전 유효 판단에서 '+sample.status+' 상태로 바뀌었습니다.':'관측값과 환기 판단을 따로 비교하세요.'
  return {delta,note}
 }
+// Conservative review rule, independent of the two-reading comparison model.
+function reviewAdvice(sample){
+ if(sample.count===0)return '판단 보류 · 전량 미수신입니다. 센서 연결과 현장 상태를 확인하세요.'
+ if(sample.count<3||!Number.isFinite(sample.mean)){
+  return '판단 보류 · '+sample.count+'/4건 수신. 다른 시점의 관측값을 확보한 뒤 재확인하세요.'
+ }
+ return '모의 판단 · '+sample.status+(sample.count<4?' (1건 미수신)':'')
+}
 let archiveTimer
 function pauseArchive(){
  clearInterval(archiveTimer)
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -253,9 +261,8 @@ else {
     update()
    }
    const caution=byId('coverageNote')
-   caution.hidden=chosen.status!==comparison[i].full.status||chosen.count===4
-   caution.textContent=caution.hidden?'':'원본과 판단은 같지만 '+chosen.count+'건만 반영했습니다. '+
-    (chosen.count===2?'한 건 더 늦으면 판단이 보류됩니다. ':'')+'마감 후 도착한 기록을 확인하세요.'
+   caution.hidden=chosen.count===4
+   caution.textContent=reviewAdvice(chosen)
    const rows=deliveryRows(archivedCO2,i,key)
    const review=lateReview(rows)
    byId('lateReview').hidden=!review.steps.length

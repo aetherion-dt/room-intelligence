@@ -144,3 +144,15 @@ assert.equal(biasReview(series,'full',0).sensitive.length,0)
 assert.throws(()=>biasReview(series,'full',-1))
 assert.equal(JSON.stringify(points),before)
 console.log('Common sensor offset, threshold equality and missing data checks passed')
+
+const advice=aggregate.reviewAdvice
+for(const h of [8,9]){
+ assert.match(advice(series[h].delay),/판단 보류/)
+ assert.match(advice(series[h].missing),/전량 미수신/)
+}
+assert.match(advice({count:1,mean:null}),/보류/)
+assert.match(advice({count:3,mean:950,status:'환기 강화'}),/환기 강화.*1건 미수신/)
+assert.match(advice(series[10].delay),/모의 판단 · 환기 강화/)
+assert.equal(series[8].delay.status,'대기')
+assert.equal(series[9].delay.status,'환기 강화')
+console.log('Sparse data review guard and recovery passed')

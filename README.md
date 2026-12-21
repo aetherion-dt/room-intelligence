@@ -44,6 +44,8 @@ In the 08:00 delay example, **마감 후 수신 · 사후 재계산** adds late 
 
 Open **측정 오차에 따른 환기 판단** and select a hypothetical sensor offset. For the original series at ±25 ppm, the 21:00 mean of 952 ppm spans 927–977 ppm. The daily simulated boost count ranges from 13 to 14 hours. Use the button to cycle through hours where the decision could change. The same offset applies across the day. These are scenario bounds, not a measured sensor specification or confidence interval. Hours without enough readings stay on hold.
 
+The operator review uses a conservative demo policy requiring readings from at least three distinct quarter-hour intervals. With fewer readings, it holds the recommendation and distinguishes a complete outage from partial delivery. The comparison table still models decisions using two or more readings. At 08:00 and 09:00 under simulated delay, the table shows different decisions but the operator review holds both. The three-reading rule is a scenario assumption.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

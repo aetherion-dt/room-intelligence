@@ -55,15 +55,24 @@ function deliveryRows(points,h,key){
   return {observed,ppm,arrival,included:!missed&&minutes<(h+1)*60}
  })
 }
+function decision(received){
+ const count=received.length
+ const mean=count>=2?received.reduce((sum,x)=>sum+x,0)/count:null
+ const status=mean===null?'보류':decide({co2:mean,people:0}).vent
+ return {count,mean,status,excess:received.filter(ppm=>ppm>950).length*15}
+}
+function oneLate(rows){
+ const timely=rows.filter(r=>r.included)
+ const base=decision(timely.map(r=>r.ppm))
+ if(base.mean===null)return []
+ return timely.map(r=>{
+  const result=decision(timely.filter(other=>other!==r).map(x=>x.ppm))
+  return {time:r.observed,value:r.ppm,mean:result.mean,status:result.status,changed:result.status!==base.status}
+ })
+}
 function compareDelivery(points){
  const baseline=hourlyReadings(points)
  return baseline.map((row,h)=>{
-  function decision(received){
-   const count=received.length
-   const mean=count>=2?received.reduce((sum,x)=>sum+x,0)/count:null
-   const status=mean===null?'보류':decide({co2:mean,people:0}).vent
-   return {count,mean,status,excess:received.filter(ppm=>ppm>950).length*15}
-  }
   return Object.fromEntries(['full','missing','delay'].map(key=>{
    const values=deliveryRows(points,h,key).filter(x=>x.included).map(x=>x.ppm)
    return [key,decision(values)]
@@ -108,7 +117,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -179,6 +188,14 @@ else {
    byId('evidence').innerHTML=rows.map(r=>
     `<tr><td>${r.observed}</td><td>${r.ppm}</td><td>${r.arrival??'—'}</td><td>${r.included?'포함':r.arrival?'마감 후':'누락'}</td></tr>`
    ).join('')
+   const trials=oneLate(rows)
+   const changed=trials.filter(t=>t.changed)
+   byId('sensitivity').textContent=trials.length?
+    '한 건 더 늦으면 · '+trials.length+'가지 중 '+changed.length+'가지 판단 변경':
+    '이미 판단 보류 중 · 추가 지연 비교 불가'
+   byId('trialRows').innerHTML=trials.map(t=>
+    `<tr class="${t.changed?'changed':''}"><td>${t.time}</td><td>${t.value}</td><td>${t.mean===null?'—':t.mean.toFixed(1)}</td><td>${t.status}${t.changed?' *':''}</td></tr>`).join('')
+   byId('trials').hidden=!trials.length
    const picked=rows.filter(r=>r.included)
    byId('formula').textContent=picked.length>=2?
     '('+picked.map(r=>r.ppm).join(' + ')+') ÷ '+picked.length+' = '+comparison[i][key].mean+' ppm':

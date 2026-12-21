@@ -31,3 +31,4 @@ nav button{padding-inline:3px}
 #gapList summary,#partialList summary{padding:12px 0;cursor:pointer;font-weight:700;color:#005d55}
 #gapReview button,#partialReview button{display:block;width:100%;margin:6px 0;text-align:left}
 #coverageNote{padding:9px;color:#7f3804;background:#fff2d6;border-left:3px solid #ad5007}
+#trialRows .changed{background:#fff1db;color:#803409;font-weight:700}

@@ -36,6 +36,8 @@ Open **하루 판단 차이** to find every hour where a simulated delivery faul
 
 Open **판단 동일 · 수신 부족** to inspect a decision that relies on fewer readings. At 09:00 the 30-minute delay leaves two of four readings before the cutoff. The simulated boost still matches the full record, but one more late observation would put the decision on hold. This review is separate from the three changed decisions above.
 
+To check sensitivity to one more late reading, select **실측 원본**, move to 21:00 and expand **판단 근거 · 관측 4건 보기**. The mean is 952 ppm. Omitting either 974 or 959 ppm drops the mean below 950 ppm and changes the simulated decision. Each row excludes only one on-time reading. The count of changed outcomes is not a probability estimate.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

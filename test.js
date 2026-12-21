@@ -142,3 +142,20 @@ assert.equal(compareCost([10,14,true],15)[1].net<0,true)
 assert.ok(compareCost([10,14,true,true])[2].cost>standard[2].cost)
 assert.equal(recoveryCost(run(10,14,true)[2],2,5,15).benefit,100)
 console.log('Passed recovery value, displacement and unassigned cost checks')
+
+const {roomScores}=run
+for(const layout of [null,samplePlan()])for(const closed of [true,false]){
+ for(const limit of [0,4,12])for(const speed of [0.6,1.2,1.8]){
+  for(const policy of run(5,14,true,closed,limit,speed,layout)){
+   const parts=roomScores(policy,speed,2,10,15)
+   const sum=key=>parts.reduce((total,r)=>total+r[key],0)
+   assert.equal(sum('missing'),policy.missing)
+   assert.equal(sum('minutes'),policy.minutes)
+   assert.ok(Math.abs(sum('net')-recoveryCost(policy,2,10,15).net)<1e-8)
+  }
+ }
+}
+const breakdown=roomScores(run(10,14,true)[1],1.2,1,5,15)
+assert.equal(breakdown[3].net,50)
+assert.equal(breakdown[2].net.toFixed(2),'-17.26')
+console.log('Room-level totals reconcile across layouts, speeds and seat limits')

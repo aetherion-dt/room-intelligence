@@ -69,6 +69,14 @@ aside{font-size:13px}
 #costs tr.active{background:#def2ec;color:#005a51}
 #costs select{min-width:78px}
 #costs #costBreakdown{margin:10px 0}
+#roomCompare table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:12px 0}
+#roomCompare :is(td,th){text-align:center;padding:9px 2px;border-bottom:1px solid #ccdadd;overflow-wrap:anywhere}
+#roomCompare th:first-child{width:16%}
+#roomCompare .chosen{background:#e2f3ee}
+#roomCompare .mistake{color:#9f3418;font-weight:650}
+#roomCompare small{display:block}
+#roomCompare label span:last-child{display:flex;align-items:center;gap:6px;min-height:44px}
+@media(max-width:480px){#roomCompare table{font-size:12px}#roomCompare small{font-size:12px}}
 </style>
 <header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header><div class="roomLinks"><a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>600실 예약표</span><span aria-hidden="true">→</span></a>
 <a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>3D 운영실</span><span aria-hidden="true">→</span></a><a class="bookLink" href="visitor.html">이용자 예약 체험 ↗</a></div>
@@ -130,7 +138,13 @@ aside{font-size:13px}
 <canvas id="board" aria-label="도면 편집 및 이동 경로"></canvas>
 <small>파랑은 통로, 빨간 점선은 폐쇄, 황토색 점선은 축척입니다. 통로가 교차할 때는 공통 분기점을 찍으세요. 좌석과 출입구는 경유할 수 없습니다.</small>
 <div id="result" aria-live="polite"></div></div></article>
-</div></div><article id="rooms"></article>
+</div></div><article id="roomCompare">
+<h2>회의실별 정책 비교</h2>
+<label><span id="compareTime"></span><span><input type="checkbox" id="diffOnly"> 결과가 다른 방만</span></label>
+<table aria-label="회의실별 회수 시간과 순점수"><thead id="compareHead"></thead><tbody id="compareBody"></tbody></table>
+<p id="compareSummary" role="status"></p>
+<small>방별 순점수는 회수 가치에서 중단·보행·미배정 비용을 뺀 값입니다. 비용은 이동 전 회의실에 귀속합니다. 같은 자리를 여러 팀이 신청하면 배정 순서에 따라 비용이 달라질 수 있습니다.</small>
+</article><article id="rooms"></article>
 <footer>해제 즉시 대기 팀이 입실한다고 가정합니다. 노쇼 방의 남은 시간만 재사용으로 인정하며, 참석 예정인 팀의 방을 열면 오해제입니다. 이동 시간은 합성 도면에서 각 출입구부터 좌석까지 통로 거리의 합을 보행 속도로 나눈 값입니다. 기본 배치에서는 먼저 도착한 팀부터 같은 줄에 배정하며 미배정자는 합계에서 제외합니다.
 <details><summary>정책과 센서 판정 방식</summary>예약 유지는 항상 방을 보존합니다. 시간 기준은 유예 종료 시 감지 기록이 없으면 장애 중에도 해제합니다. 장애 시 보류는 센서가 정상인 방만 판정합니다. 판정 시각에 도착하면 참석으로 처리합니다.</details></footer>
 <script src="settings.js"></script><script src="routes.js"></script><script src="floor.js"></script><script src="model.js"></script>
@@ -139,8 +153,32 @@ const get=id=>document.getElementById(id)
 </script><script src="editor.js"></script><script>
 let selected=2
 let previousPolicy=null
+get('diffOnly').onchange=()=>draw()
+function compareRooms(data,g,weights){
+ const columns=data.map(p=>roomScores(p,+get('speed').value,...weights))
+ const highlight=i=>i===selected?'chosen':''
+ get('compareTime').textContent='유예 '+g+'분 · 합성 6실'
+ get('compareHead').innerHTML='<tr><th>공간</th>'+data.map((p,i)=>
+  `<th scope="col" class="${highlight(i)}">${p.name}${i===selected?'<small>선택됨</small>':''}</th>`).join('')+'</tr>'
+ const rows=[]
+ const changed=[]
+ for(const [j,base] of columns[0].entries()){
+  const cells=columns.map(c=>c[j])
+  if(cells.some(c=>c.release!==base.release))changed.push(base.room)
+  else if(get('diffOnly').checked)continue
+  rows.push(`<tr><th scope="row">${base.room}${base.offline?'<small>장애</small>':''}</th>`+
+   cells.map((c,i)=>{
+    const result=c.error?'오해제 '+c.moved+'명':c.release?'회수 '+c.minutes+'분':'유지'
+    return `<td class="${highlight(i)}"><span class="${c.error?'mistake':''}">${result}</span><small>${c.net.toFixed(2)}점</small>${c.missing?'<small>미배정 '+c.missing+'명</small>':''}</td>`
+   }).join('')+'</tr>')
+ }
+ get('compareBody').innerHTML=rows.join('')
+ get('compareSummary').textContent=changed.length?'정책에 따라 판정이 달라지는 방 '+changed.length+'실 · '+changed.join(', '):'모든 정책에서 판정이 같습니다.'
+}
 function showCosts(data,g){
- const scores=data.map(p=>recoveryCost(p,+get('roomRate').value,+get('interrupt').value,+get('unseated').value))
+ const weights=[+get('roomRate').value,+get('interrupt').value,+get('unseated').value]
+ compareRooms(data,g,weights)
+ const scores=data.map(p=>recoveryCost(p,...weights))
  const fmt=n=>n.toFixed(2)
  get('costBasis').textContent='유예 '+g+'분 · 모의 점수 · 예약 유지 기준 0점'
  get('costRows').innerHTML=scores.map((v,i)=>

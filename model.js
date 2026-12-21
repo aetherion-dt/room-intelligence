@@ -43,7 +43,17 @@ function recoveryCost(score,roomRate,interruption,unseated){
  const cost=disruption+walking+shortage
  return {benefit,disruption,walking,shortage,cost,net:benefit-cost}
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost})
+// Attribute assignment costs to the displaced team's original room.
+function roomScores(policy,speed,...weights){
+ return policy.rows.map(row=>{
+  const paths=policy.paths.filter(path=>path.room===row.room)
+  const walk=paths.reduce((sum,path)=>sum+path.meters,0)/speed/60
+  const missing=row.moved-paths.length
+  const score=recoveryCost({...row,walk,missing},...weights)
+  return {...row,walk,missing,...score}
+ })
+}
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost,roomScores})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

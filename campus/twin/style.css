@@ -42,3 +42,7 @@ nav button{padding-inline:3px}
 #transitions table{width:100%;text-align:left;border-collapse:collapse}
 #transitions :is(th,td){padding:4px 2px;border-bottom:1px solid #bed8d4}
 #transitionRows button{min-width:46px;padding-inline:4px}
+
+#holdFocus{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:white;padding:8px;margin-bottom:6px}
+#holdFocus b{width:100%}
+#holdFocus button{flex:auto;padding-inline:5px;font-size:13px}

@@ -48,6 +48,8 @@ The operator review uses a conservative demo policy requiring readings from at l
 
 Select **지연 가정** and open **하루 상태 변화** to compare the two rules over time. Each row shows an hour when either rule changed from the previous hour. At 09:00 the model switches from standby to boost while operator review stays on hold. At 10:00 four readings restore the review recommendation. Select an hour to inspect the received count. Entering and leaving hold are review events, not equipment switches.
 
+The transition panel prioritizes an unresolved review hold at the end of the day. Otherwise it selects the longest hold, breaking ties by earliest start. Jump between the first held hour and the first recovered hour. In the delayed scenario, four of eight readings arrive on time across the two held hours starting at 08:00. Complete loss yields zero of eight. Both recover at 10:00. This summary uses the full archived day, including hours beyond the replay cursor.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

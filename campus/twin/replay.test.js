@@ -167,3 +167,14 @@ assert.deepEqual(transitionLog(series,'full').map(e=>e.hour),[8,22])
 assert.deepEqual(transitionLog(series,'missing').map(e=>e.hour),[8,10,22])
 assert.deepEqual(transitionLog(series.slice(0,8),'full'),[])
 console.log('Hourly review and model transition log passed')
+
+const {priorityHold}=aggregate
+assert.equal(priorityHold(series,'full'),null)
+assert.deepEqual(priorityHold(series,'delay'),{start:8,hours:2,received:4,recovered:10})
+assert.deepEqual(priorityHold(series,'missing'),{start:8,hours:2,received:0,recovered:10})
+const held=series[8],ready=series[10]
+assert.equal(priorityHold([held,held,ready,held],'delay').start,3)
+assert.equal(priorityHold([held,ready,held,held,ready],'delay').start,2)
+assert.equal(priorityHold([held,ready,held,ready],'delay').start,0)
+assert.equal(priorityHold([held],'delay').recovered,null)
+console.log('Review hold priority, ties and unresolved intervals passed')

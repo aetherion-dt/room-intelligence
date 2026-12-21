@@ -37,6 +37,8 @@
 <div id="watchItems"></div></details>
 <div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay">지연 가정</option><option value="full">실측 원본</option></select>
 <details id="transitions"><summary id="transitionTitle">하루 상태 변화</summary>
+<div id="holdFocus"></div>
+<small>하루 전체에서 미복구 구간을 먼저 표시하고, 모두 복구됐다면 가장 긴 보류 구간을 표시합니다.</small><br>
 <small>선택한 수신 조건에서 직전 시간과 달라진 행만 표시합니다. 보류 진입과 해제도 포함하며 실제 장치 전환 횟수와는 다릅니다.</small>
 <table><thead><tr><th>이동</th><th>모의 · 2건</th><th>운영 검토 · 3건</th></tr></thead><tbody id="transitionRows"></tbody></table>
 <p id="transitionNow"></p></details>

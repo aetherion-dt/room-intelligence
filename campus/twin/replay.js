@@ -162,6 +162,26 @@ function recoveryGuide(series,key,hour){
 function reviewState(sample){
  return sample.count<3||!Number.isFinite(sample.mean)?'보류':sample.status
 }
+function priorityHold(series,key){
+ const spans=[]
+ let open=null
+ series.forEach((row,h)=>{
+  const sample=row[key]
+  if(reviewState(sample)!=='보류'){
+   if(open)open.recovered=h
+   open=null
+   return
+  }
+  if(!open){
+   open={start:h,hours:0,received:0,recovered:null}
+   spans.push(open)
+  }
+  open.hours++
+  open.received+=sample.count
+ })
+ return spans.sort((a,b)=>Number(b.recovered===null)-Number(a.recovered===null)||
+  b.hours-a.hours||a.start-b.start)[0]??null
+}
 function transitionLog(series,key){
  const events=[]
  for(let hour=1;hour<series.length;hour++){
@@ -185,7 +205,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{transitionLog,reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{priorityHold,transitionLog,reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -237,6 +257,27 @@ else {
    if(log.dataset.key!==key){
     log.dataset.key=key
     log.replaceChildren()
+    const span=priorityHold(comparison,key)
+    const focus=byId('holdFocus')
+    focus.replaceChildren()
+    if(!span)focus.textContent='하루 기록에 운영 검토 보류 구간이 없습니다.'
+    else{
+     const {start,hours,received,recovered}=span
+     const label=h=>String(h).padStart(2,'0')+'시'
+     const summary=document.createElement('b')
+     summary.textContent='우선 점검 · '+hours+'시간 연속 보류 · '+received+'/'+(hours*4)+'건 수신'
+     focus.append(summary)
+     const jumpTo=(h,title)=>{
+      const btn=document.createElement('button')
+      btn.textContent=label(h)+' '+title
+      btn.dataset.jump=h
+      btn.onclick=()=>{pauseArchive();seek.value=h;update()}
+      focus.append(btn)
+     }
+     jumpTo(start,'보류 시작')
+     if(recovered===null)focus.append('기록 종료까지 미복구')
+     else jumpTo(recovered,'복구 · '+reviewState(comparison[recovered][key]))
+    }
     const describe=([a,b])=>a===b?a+' 유지':a+' → '+b
     for(const event of transitionLog(comparison,key)){
      const tr=log.insertRow()
@@ -249,6 +290,9 @@ else {
      tr.insertCell().textContent=describe(event.review)
     }
     byId('transitionTitle').textContent='하루 상태 변화 · '+log.rows.length+'개 시간대'
+   }
+   for(const btn of byId('holdFocus').querySelectorAll('button')){
+    btn.setAttribute('aria-pressed',Number(btn.dataset.jump)===i)
    }
    for(const jump of log.querySelectorAll('button')){
     jump.setAttribute('aria-pressed',Number(jump.dataset.hour)===i)

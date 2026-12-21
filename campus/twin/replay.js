@@ -61,6 +61,18 @@ function decision(received){
  const status=mean===null?'보류':decide({co2:mean,people:0}).vent
  return {count,mean,status,excess:received.filter(ppm=>ppm>950).length*15}
 }
+// Retrospective only. Never feed these decisions into the next hour.
+function lateReview(rows){
+ const values=rows.filter(r=>r.included).map(r=>r.ppm)
+ const initial=decision(values)
+ const steps=[]
+ for(const r of rows.filter(r=>!r.included&&r.arrival).sort((a,b)=>a.arrival.localeCompare(b.arrival))){
+  values.push(r.ppm)
+  const result=decision(values)
+  steps.push({arrival:r.arrival,ppm:r.ppm,mean:result.mean,status:result.status})
+ }
+ return {steps,firstChange:steps.find(step=>step.status!==initial.status)?.arrival??null}
+}
 function oneLate(rows){
  const timely=rows.filter(r=>r.included)
  const base=decision(timely.map(r=>r.ppm))
@@ -134,7 +146,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -215,6 +227,13 @@ else {
    caution.textContent=caution.hidden?'':'원본과 판단은 같지만 '+chosen.count+'건만 반영했습니다. '+
     (chosen.count===2?'한 건 더 늦으면 판단이 보류됩니다. ':'')+'마감 후 도착한 기록을 확인하세요.'
    const rows=deliveryRows(archivedCO2,i,key)
+   const review=lateReview(rows)
+   byId('lateReview').hidden=!review.steps.length
+   byId('lateVerdict').textContent=review.firstChange?
+    review.firstChange+' 수신 가정 시 마감 판단과 처음 달라집니다.':'늦은 값을 반영해도 마감 판단은 같습니다.'
+   byId('arrivalSteps').innerHTML=review.steps.map(step=>
+    `<tr><td>${step.arrival}</td><td>${step.ppm}</td><td>${step.mean===null?'—':step.mean.toFixed(1)}</td><td>${step.status}</td></tr>`
+   ).join('')
    byId('evidence').innerHTML=rows.map(r=>
     `<tr><td>${r.observed}</td><td>${r.ppm}</td><td>${r.arrival??'—'}</td><td>${r.included?'포함':r.arrival?'마감 후':'누락'}</td></tr>`
    ).join('')

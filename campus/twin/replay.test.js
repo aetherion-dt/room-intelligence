@@ -118,3 +118,14 @@ assert.deepEqual(watch.map(w=>[w.hour,w.key,w.count,w.total,w.outcomes[0]]),[
 assert.equal(aggregate.dailySensitivity(equal).some(w=>w.key==='full'),false)
 assert.equal(JSON.stringify(points),before)
 console.log('Daily sensitivity scan and observation deduplication passed')
+
+const {lateReview}=aggregate
+const after=lateReview(deliveryRows(points,8,'delay'))
+assert.equal(after.firstChange,'09:00:20')
+assert.deepEqual(after.steps.map(x=>x.mean),[982,1062])
+assert.equal(lateReview(deliveryRows(points,9,'delay')).firstChange,null)
+assert.equal(lateReview(deliveryRows(points,8,'missing')).steps.length,0)
+assert.equal(lateReview(deliveryRows(points,10,'delay')).steps.length,0)
+assert.equal(lateReview(deliveryRows(boundary,8,'delay')).firstChange,'09:00:00')
+assert.equal(aggregate.compareDelivery(points)[8].delay.mean,848)
+console.log('Late arrival reconstruction and cutoff isolation passed')

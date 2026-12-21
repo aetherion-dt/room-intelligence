@@ -40,6 +40,12 @@
 <small>수신 시각은 가정입니다. 다음 정시부터 도착한 값은 제외합니다.</small>
 <table><thead><tr><th>관측</th><th>ppm</th><th>수신 가정</th><th>집계</th></tr></thead><tbody id="evidence"></tbody></table>
 <p id="formula"></p>
+<div id="lateReview" hidden>
+<b>마감 후 수신 · 사후 재계산</b>
+<table><thead><tr><th>수신 가정</th><th>추가 ppm</th><th>평균 ppm</th><th>재판정</th></tr></thead><tbody id="arrivalSteps"></tbody></table>
+<p id="lateVerdict"></p>
+<small>선택한 시간의 늦은 값만 차례로 더합니다. 당시 판단과 다음 시간 집계는 유지됩니다.</small>
+</div>
 <b id="sensitivity"></b>
 <div id="trials"><small>마감 전 수신한 값을 한 건씩 빼고 다시 계산합니다. *는 판단 변경이며 비율은 발생 확률이 아닙니다.</small>
 <table><thead><tr><th>제외 시각</th><th>제외 ppm</th><th>평균 ppm</th><th>재판정</th></tr></thead><tbody id="trialRows"></tbody></table></div></details><div id="choice"></div></div>

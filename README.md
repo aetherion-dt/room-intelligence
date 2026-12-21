@@ -40,6 +40,8 @@ To check sensitivity to one more late reading, select **실측 원본**, move to
 
 Open **추가 지연에 민감한 시간** for a daily shortlist. With simulated delays at 08:00 and 09:00, losing either remaining reading puts the decision on hold. At 21:00, two of four single-reading omissions change the original decision to standby. Identical sets of on-time observations appear once per hour. Select an entry to see the underlying readings and calculations.
 
+In the 08:00 delay example, **마감 후 수신 · 사후 재계산** adds late readings in modeled arrival order. At 09:00:20 the 1,250 ppm reading raises the retrospective mean from 848 to 982 ppm, changing standby to boost. The final reading brings the mean to 1,062 ppm. This comparison leaves the original decision, cumulative totals and next hour untouched. The arrival times are hypothetical.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

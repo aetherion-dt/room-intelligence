@@ -46,6 +46,8 @@ Open **측정 오차에 따른 환기 판단** and select a hypothetical sensor 
 
 The operator review uses a conservative demo policy requiring readings from at least three distinct quarter-hour intervals. With fewer readings, it holds the recommendation and distinguishes a complete outage from partial delivery. The comparison table still models decisions using two or more readings. At 08:00 and 09:00 under simulated delay, the table shows different decisions but the operator review holds both. The three-reading rule is a scenario assumption.
 
+Select **지연 가정** and open **하루 상태 변화** to compare the two rules over time. Each row shows an hour when either rule changed from the previous hour. At 09:00 the model switches from standby to boost while operator review stays on hold. At 10:00 four readings restore the review recommendation. Select an hour to inspect the received count. Entering and leaving hold are review events, not equipment switches.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

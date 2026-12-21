@@ -159,9 +159,22 @@ function recoveryGuide(series,key,hour){
  return {delta,note}
 }
 // Conservative review rule, independent of the two-reading comparison model.
+function reviewState(sample){
+ return sample.count<3||!Number.isFinite(sample.mean)?'보류':sample.status
+}
+function transitionLog(series,key){
+ const events=[]
+ for(let hour=1;hour<series.length;hour++){
+  const previous=series[hour-1][key],current=series[hour][key]
+  const model=[previous.status,current.status]
+  const review=[reviewState(previous),reviewState(current)]
+  if(model[0]!==model[1]||review[0]!==review[1])events.push({hour,model,review})
+ }
+ return events
+}
 function reviewAdvice(sample){
  if(sample.count===0)return '판단 보류 · 전량 미수신입니다. 센서 연결과 현장 상태를 확인하세요.'
- if(sample.count<3||!Number.isFinite(sample.mean)){
+ if(reviewState(sample)==='보류'){
   return '판단 보류 · '+sample.count+'/4건 수신. 다른 시점의 관측값을 확보한 뒤 재확인하세요.'
  }
  return '모의 판단 · '+sample.status+(sample.count<4?' (1건 미수신)':'')
@@ -172,7 +185,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{transitionLog,reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -219,6 +232,31 @@ else {
    link.onclick=()=>inspectHour(item.hour,item.key)
    byId('watchItems').append(link)
   }
+  const log=byId('transitionRows')
+  function showTransitions(key,i){
+   if(log.dataset.key!==key){
+    log.dataset.key=key
+    log.replaceChildren()
+    const describe=([a,b])=>a===b?a+' 유지':a+' → '+b
+    for(const event of transitionLog(comparison,key)){
+     const tr=log.insertRow()
+     const jump=document.createElement('button')
+     jump.textContent=String(event.hour).padStart(2,'0')+'시'
+     jump.dataset.hour=event.hour
+     jump.onclick=()=>{pauseArchive();seek.value=event.hour;update()}
+     tr.insertCell().append(jump)
+     tr.insertCell().textContent=describe(event.model)
+     tr.insertCell().textContent=describe(event.review)
+    }
+    byId('transitionTitle').textContent='하루 상태 변화 · '+log.rows.length+'개 시간대'
+   }
+   for(const jump of log.querySelectorAll('button')){
+    jump.setAttribute('aria-pressed',Number(jump.dataset.hour)===i)
+   }
+   const sample=comparison[i][key]
+   byId('transitionNow').textContent=String(i).padStart(2,'0')+'시 · '+sample.count+'/4건 · 모의 '+sample.status+' / 검토 '+reviewState(sample)
+  }
+  byId('transitions').ontoggle=()=>{if(byId('transitions').open)pauseArchive()}
   byId('reader').hidden=false
   function update(){
    const i=Number(seek.value),row=data[i]
@@ -248,6 +286,7 @@ else {
    for(const btn of byId('windows').children)btn.setAttribute('aria-pressed',Number(btn.dataset.hour)===i)
    const key=byId('case').value
    const chosen=comparison[i][key]
+   showTransitions(key,i)
    const bias=biasReview(comparison,key,Number(byId('margin').value))
    const band=bias.hours[i]
    byId('band').textContent=String(i).padStart(2,'0')+'시 · '+(!band?'관측 부족 · 오차 범위와 판단 모두 보류':

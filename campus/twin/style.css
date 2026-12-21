@@ -37,3 +37,8 @@ nav button{padding-inline:3px}
 #bias summary{padding:12px 0;cursor:pointer;font-size:14px;font-weight:700}
 #bias{border-bottom:1px solid #b9d5ce;padding-bottom:6px}
 #jumpBias{display:block;width:100%;margin:6px 0;white-space:normal}
+
+#transitionTitle{padding:12px 0;cursor:pointer;color:#005d55;font-weight:700}
+#transitions table{width:100%;text-align:left;border-collapse:collapse}
+#transitions :is(th,td){padding:4px 2px;border-bottom:1px solid #bed8d4}
+#transitionRows button{min-width:46px;padding-inline:4px}

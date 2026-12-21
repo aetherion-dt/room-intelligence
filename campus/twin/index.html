@@ -36,6 +36,10 @@
 <small>한 건씩 더 늦는다고 가정해 판단이 달라지는 경우를 찾습니다. 괄호는 변경 건수 / 비교 건수입니다. 같은 관측 조합은 한 번만 표시하며 이미 보류 중인 경우는 제외합니다.</small>
 <div id="watchItems"></div></details>
 <div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay">지연 가정</option><option value="full">실측 원본</option></select>
+<details id="transitions"><summary id="transitionTitle">하루 상태 변화</summary>
+<small>선택한 수신 조건에서 직전 시간과 달라진 행만 표시합니다. 보류 진입과 해제도 포함하며 실제 장치 전환 횟수와는 다릅니다.</small>
+<table><thead><tr><th>이동</th><th>모의 · 2건</th><th>운영 검토 · 3건</th></tr></thead><tbody id="transitionRows"></tbody></table>
+<p id="transitionNow"></p></details>
 <p id="coverageNote" role="status" hidden></p>
 <small>운영 검토는 서로 다른 15분 구간에서 3건 이상 수신해야 판단합니다. 위 비교표는 기존 2건 기준의 모의 결과입니다.</small>
 <details id="bias"><summary>측정 오차에 따른 환기 판단</summary>

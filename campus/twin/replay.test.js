@@ -91,3 +91,10 @@ assert.deepEqual(decisionGaps(series).map(x=>[x.hour,x.key,x.actual]),[
 assert.deepEqual(decisionGaps([{full:series[9].full,missing:series[9].full,delay:series[9].delay}]),[])
 assert.equal(decisionGaps(series.slice(10)).length,0)
 console.log('Daily decision discrepancy checks passed')
+
+const partial=decisionGaps(series,true)
+assert.deepEqual(partial.map(x=>[x.hour,x.key]),[[9,'delay']])
+assert.equal(series[9].delay.count,2)
+assert.equal(decisionGaps(series.slice(10),true).length,0)
+assert.equal(decisionGaps(aggregate.compareDelivery(equal),true).length,2)
+console.log('Partial coverage without decision changes passed')

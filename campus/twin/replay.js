@@ -70,9 +70,11 @@ function compareDelivery(points){
   }))
  })
 }
-function decisionGaps(series){
+function decisionGaps(series,partialOnly=false){
  return series.flatMap((row,hour)=>['missing','delay']
-  .filter(key=>row[key].status!==row.full.status)
+  .filter(key=>partialOnly
+   ? row[key].status===row.full.status&&row[key].count<row.full.count
+   : row[key].status!==row.full.status)
   .map(key=>({hour,key,expected:row.full.status,actual:row[key].status})))
 }
 function totals(series,key,hour){
@@ -118,9 +120,15 @@ else {
   const hours=new Set(gaps.map(item=>item.hour)).size
   byId('gapTitle').textContent='하루 판단 차이 · '+hours+'개 시간대 · '+gaps.length+'건'
   if(!gaps.length)review.textContent='원본과 판단이 다른 시간대가 없습니다.'
-  for(const {hour,key,expected,actual} of gaps){
+  const partial=decisionGaps(comparison,true)
+  byId('partialTitle').textContent='판단 동일 · 수신 부족 '+partial.length+'건'
+  if(!partial.length)byId('partialReview').textContent='추가 점검할 시간대가 없습니다.'
+  for(const {hour,key,expected,actual} of [...gaps,...partial]){
+   const same=expected===actual
+   const row=comparison[hour][key]
    const link=document.createElement('button')
-   link.textContent=String(hour).padStart(2,'0')+'시 · '+(key==='delay'?'지연':'누락')+' · '+expected+' → '+actual
+   link.textContent=String(hour).padStart(2,'0')+'시 · '+(key==='delay'?'지연':'누락')+' · '+
+    (same?actual+' 유지 · '+row.count+'/4건 수신':expected+' → '+actual)
    link.onclick=()=>{
     pauseArchive()
     seek.value=hour
@@ -131,7 +139,8 @@ else {
     audit.querySelector('summary').focus({preventScroll:true})
     byId('guide').scrollIntoView({block:'start',behavior:'instant'})
    }
-   review.append(link)
+   const target=same?byId('partialReview'):review
+   target.append(link)
   }
   byId('reader').hidden=false
   function update(){
@@ -161,6 +170,11 @@ else {
    byId('through').textContent=i+'시대까지 누적'
    for(const btn of byId('windows').children)btn.setAttribute('aria-pressed',Number(btn.dataset.hour)===i)
    const key=byId('case').value
+   const chosen=comparison[i][key]
+   const caution=byId('coverageNote')
+   caution.hidden=chosen.status!==comparison[i].full.status||chosen.count===4
+   caution.textContent=caution.hidden?'':'원본과 판단은 같지만 '+chosen.count+'건만 반영했습니다. '+
+    (chosen.count===2?'한 건 더 늦으면 판단이 보류됩니다. ':'')+'마감 후 도착한 기록을 확인하세요.'
    const rows=deliveryRows(archivedCO2,i,key)
    byId('evidence').innerHTML=rows.map(r=>
     `<tr><td>${r.observed}</td><td>${r.ppm}</td><td>${r.arrival??'—'}</td><td>${r.included?'포함':r.arrival?'마감 후':'누락'}</td></tr>`

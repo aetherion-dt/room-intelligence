@@ -34,6 +34,8 @@ The four original observations average 1,062 ppm. With a simulated 30-minute del
 
 Open **하루 판단 차이** to find every hour where a simulated delivery fault changes the decision. The list counts two distinct hours and three comparisons. At 08:00, both missing and delayed delivery change the outcome. At 09:00, only missing delivery does. Select a comparison to pause playback and inspect the contributing readings. A different mean alone does not count as a decision change.
 
+Open **판단 동일 · 수신 부족** to inspect a decision that relies on fewer readings. At 09:00 the 30-minute delay leaves two of four readings before the cutoff. The simulated boost still matches the full record, but one more late observation would put the decision on hold. This review is separate from the three changed decisions above.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

@@ -55,6 +55,24 @@ function deliveryRows(points,h,key){
   return {observed,ppm,arrival,included:!missed&&minutes<(h+1)*60}
  })
 }
+// Apply one common offset to the received readings, without altering the archive.
+function biasReview(series,key,margin){
+ if(!Number.isFinite(margin)||margin<0)throw new RangeError('Invalid margin')
+ const hours=[],sensitive=[]
+ let minBoost=0,maxBoost=0,held=0
+ for(const row of series){
+  const mean=row[key].mean
+  if(mean===null){held++;hours.push(null);continue}
+  const low=mean-margin,high=mean+margin
+  const lower=decide({co2:low,people:0}).vent
+  const upper=decide({co2:high,people:0}).vent
+  if(lower==='환기 강화')minBoost++
+  if(upper==='환기 강화')maxBoost++
+  if(lower!==upper)sensitive.push(hours.length)
+  hours.push({low,high,lower,upper})
+ }
+ return {hours,sensitive,minBoost,maxBoost,held}
+}
 function decision(received){
  const count=received.length
  const mean=count>=2?received.reduce((sum,x)=>sum+x,0)/count:null
@@ -146,7 +164,7 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -222,6 +240,18 @@ else {
    for(const btn of byId('windows').children)btn.setAttribute('aria-pressed',Number(btn.dataset.hour)===i)
    const key=byId('case').value
    const chosen=comparison[i][key]
+   const bias=biasReview(comparison,key,Number(byId('margin').value))
+   const band=bias.hours[i]
+   byId('band').textContent=String(i).padStart(2,'0')+'시 · '+(!band?'관측 부족 · 오차 범위와 판단 모두 보류':
+    band.low+'–'+band.high+' ppm · '+(band.lower===band.upper?band.lower+' 유지':'대기와 강화 모두 가능 · 측정값 확인'))
+   byId('bounds').textContent='하루 강화 '+bias.minBoost+'–'+bias.maxBoost+'시간 · 보류 '+bias.held+'시간'
+   byId('jumpBias').disabled=!bias.sensitive.length
+   byId('jumpBias').textContent=bias.sensitive.length?'판단이 달라질 수 있는 시간 보기 ('+bias.sensitive.length+'개)':'판단 변경 가능 구간 없음'
+   byId('jumpBias').onclick=()=>{
+    pauseArchive()
+    seek.value=bias.sensitive.find(h=>h>i)??bias.sensitive[0]
+    update()
+   }
    const caution=byId('coverageNote')
    caution.hidden=chosen.status!==comparison[i].full.status||chosen.count===4
    caution.textContent=caution.hidden?'':'원본과 판단은 같지만 '+chosen.count+'건만 반영했습니다. '+
@@ -281,7 +311,7 @@ else {
    btn.onclick=()=>{pauseArchive();seek.value=btn.dataset.hour;update()}
   }
   byId('audit').ontoggle=()=>{if(byId('audit').open)pauseArchive()}
-  byId('case').onchange=()=>{pauseArchive();update()}
+  byId('margin').onchange=byId('case').onchange=()=>{pauseArchive();update()}
   seek.oninput=()=>{pauseArchive();update()}
   byId('next').onclick=()=>{pauseArchive();tick()}
   motion.addEventListener('change',preference)

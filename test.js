@@ -128,3 +128,17 @@ for(let late=0;late<=30;late++)for(const fault of [true,false]){
  }
 }
 console.log('Passed policy recommendations across 248 scenarios')
+
+const {recoveryCost}=run
+const compareCost=(args,delay=5)=>run(...args).map(p=>recoveryCost(p,1,delay,15))
+const standard=compareCost([10,14,true])
+assert.equal(standard[0].net,0)
+assert.equal(standard[1].net.toFixed(2),'47.10')
+assert.equal(standard[2].net.toFixed(2),'14.36')
+assert.equal(standard[2].disruption,30)
+assert.equal(compareCost([10,14,true,false,0])[2].net,-70)
+assert.equal(compareCost([14,14,true])[2].net,46)
+assert.equal(compareCost([10,14,true],15)[1].net<0,true)
+assert.ok(compareCost([10,14,true,true])[2].cost>standard[2].cost)
+assert.equal(recoveryCost(run(10,14,true)[2],2,5,15).benefit,100)
+console.log('Passed recovery value, displacement and unassigned cost checks')

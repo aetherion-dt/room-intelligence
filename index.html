@@ -63,6 +63,12 @@ aside{font-size:13px}
  .roomLinks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0}
 .roomLinks a{margin:0!important;padding:6px 10px!important;font-size:14px!important;text-decoration:none;min-height:44px;display:flex;align-items:center;border-radius:10px}
 .bookLink{color:#135749;background:#def2ea}
+#costs table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+#costs :is(th,td){padding:8px 2px;text-align:right;border-bottom:1px solid #cad8db}
+#costs th:first-child{text-align:left}
+#costs tr.active{background:#def2ec;color:#005a51}
+#costs select{min-width:78px}
+#costs #costBreakdown{margin:10px 0}
 </style>
 <header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header><div class="roomLinks"><a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>600실 예약표</span><span aria-hidden="true">→</span></a>
 <a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>3D 운영실</span><span aria-hidden="true">→</span></a><a class="bookLink" href="visitor.html">이용자 예약 체험 ↗</a></div>
@@ -74,6 +80,17 @@ aside{font-size:13px}
 <h2>정책별 재사용 시간</h2>
 
 <nav></nav>
+<section id="costs">
+<h2>회수 가치와 오해제 비용</h2>
+<small id="costBasis"></small>
+<table aria-label="동일 유예 시간의 정책별 모의 점수"><thead><tr><th>정책</th><th>가치</th><th>비용</th><th>순점수</th></tr></thead><tbody id="costRows"></tbody></table>
+<p id="costBreakdown" role="status"></p>
+<details><summary>비용 가정 조정</summary>
+<label>회수 1실·분당 점수<select id="roomRate"><option>0.5</option><option selected>1</option><option>2</option></select></label>
+<label>중단 시간 · 1인당 분<select id="interrupt"><option>0</option><option selected>5</option><option>10</option><option>15</option></select></label>
+<label>미배정 추가 · 1인당 분<select id="unseated"><option>5</option><option selected>15</option><option>30</option></select></label>
+<small>1인·분을 1점으로 환산합니다. 오해제된 팀 전원의 중단 시간에 배정자의 보행 시간과 미배정자의 추가 대기 시간을 더합니다. 순점수는 가치에서 비용을 뺀 값입니다. 실측 비용이 아니며 아래 회수 시간 추천과 저장 설정에는 반영되지 않습니다.</small>
+</details></section>
 <section id="balance">
 <label>오해제 허용 한도<select id="budget">
 <option value="0">0건</option><option value="1">1건</option><option value="2">2건</option><option value="3">3건</option>
@@ -122,6 +139,16 @@ const get=id=>document.getElementById(id)
 </script><script src="editor.js"></script><script>
 let selected=2
 let previousPolicy=null
+function showCosts(data,g){
+ const scores=data.map(p=>recoveryCost(p,+get('roomRate').value,+get('interrupt').value,+get('unseated').value))
+ const fmt=n=>n.toFixed(2)
+ get('costBasis').textContent='유예 '+g+'분 · 모의 점수 · 예약 유지 기준 0점'
+ get('costRows').innerHTML=scores.map((v,i)=>
+  `<tr class="${i===selected?'active':''}"><th scope="row">${data[i].name}</th><td>${fmt(v.benefit)}</td><td>${fmt(v.cost)}</td><td>${fmt(v.net)}</td></tr>`).join('')
+ const v=scores[selected],p=data[selected]
+ get('costBreakdown').textContent=p.name+' · '+p.minutes+'실·분 회수 / 오해제 '+p.errors+'건 · '+p.moved+'명 영향. 비용은 중단 '+fmt(v.disruption)+'점, 보행 '+fmt(v.walking)+'점, 미배정 '+fmt(v.shortage)+'점입니다.'
+}
+for(const input of document.querySelectorAll('#costs select'))input.onchange=()=>draw()
 function advise(current,g,l){
  const best=recommendPolicy(l,get('f').checked,+get('budget').value,g)
  const rooms=best.rows.filter(r=>r.error).map(r=>r.room).join(', ')
@@ -168,6 +195,7 @@ function draw(){
   btn.innerHTML=p.name+'<b>'+p.minutes+'분</b><i><u style="width:'+p.minutes/120*100+'%"></u></i>오해제 '+p.errors+'건 · 이동 '+p.walk.toFixed(2)+'분 · 미배정 '+p.missing+'명'
  })
  const p=data[selected]
+ showCosts(data,g)
  advise(p,g,l)
  get('rooms').innerHTML='<label><strong>'+p.name+'</strong>09:'+String(g).padStart(2,'0')+' 판정</label><main>'+p.rows.map(r=>
  '<aside style="color:'+(r.error?'#b23d23':r.release?'#006958':'#415c72')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동 대상입니다.':'오해제된 방이 없습니다.')

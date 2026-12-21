@@ -34,7 +34,16 @@ function recommendPolicy(late,fault,budget,currentGrace){
  return options.sort((a,b)=>b.minutes-a.minutes||a.errors-b.errors||
   a.moved-b.moved||b.index-a.index)[0]
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy})
+// Scenario weights in points, independent of grace-period recommendations.
+function recoveryCost(score,roomRate,interruption,unseated){
+ const benefit=score.minutes*roomRate
+ const disruption=score.moved*interruption
+ const walking=score.walk
+ const shortage=score.missing*unseated
+ const cost=disruption+walking+shortage
+ return {benefit,disruption,walking,shortage,cost,net:benefit-cost}
+}
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

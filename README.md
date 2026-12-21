@@ -86,6 +86,12 @@ In the [local policy simulator](index.html), set **오해제 허용 한도** to 
 
 With the default outage and 14-minute arrival, a zero-error limit recovers 46 room-minutes. Allowing one mistake recovers 92 room-minutes but displaces three people from C. These comparisons use known simulated arrivals. They cannot guarantee future performance.
 
+### Weigh recovered time against displacement
+
+The **회수 가치와 오해제 비용** table compares all policies at the current grace period. Open **비용 가정 조정** to change the value of a recovered room-minute, interruption time per displaced person and extra wait per unassigned person. One person-minute costs one point. Subtract interruption, assigned walking time and unassigned waiting costs from recovery value to get the net score.
+
+At the default 10-minute cutoff, releasing on silence recovers 100 room-minutes and displaces nine people. With one point per room-minute, five minutes of disruption per person and 7.90 total walking minutes, the net score is 47.10. Raising disruption to 15 minutes makes it −42.90. These illustrative weights are local to the session and do not change the time-based recommendation or saved settings.
+
 ## Reproduce the comparison
 
 From the repository root, run `node test.js` with a recent Node.js runtime. No package installation is needed. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.

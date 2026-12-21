@@ -77,6 +77,9 @@ aside{font-size:13px}
 #roomCompare small{display:block}
 #roomCompare label span:last-child{display:flex;align-items:center;gap:6px;min-height:44px}
 @media(max-width:480px){#roomCompare table{font-size:12px}#roomCompare small{font-size:12px}}
+#queue summary{padding:13px 4px;min-height:46px;font-weight:600}
+#queue details:first-child{margin-top:10px;border-top:2px solid #00695e}
+#queue p{margin:5px 8px 12px}
 </style>
 <header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header><div class="roomLinks"><a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>600실 예약표</span><span aria-hidden="true">→</span></a>
 <a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>3D 운영실</span><span aria-hidden="true">→</span></a><a class="bookLink" href="visitor.html">이용자 예약 체험 ↗</a></div>
@@ -138,7 +141,11 @@ aside{font-size:13px}
 <canvas id="board" aria-label="도면 편집 및 이동 경로"></canvas>
 <small>파랑은 통로, 빨간 점선은 폐쇄, 황토색 점선은 축척입니다. 통로가 교차할 때는 공통 분기점을 찍으세요. 좌석과 출입구는 경유할 수 없습니다.</small>
 <div id="result" aria-live="polite"></div></div></article>
-</div></div><article id="roomCompare">
+</div></div><article id="triage">
+<h2 id="queueTitle"></h2>
+<small>합성 예약 6건의 사후 점검입니다. 미배정 → 오해제 → 센서 장애 → 미회수 순이며 같은 단계에서는 미배정 인원과 모의 비용이 큰 방부터 표시합니다.</small>
+<div id="queue"></div>
+</article><article id="roomCompare">
 <h2>회의실별 정책 비교</h2>
 <label><span id="compareTime"></span><span><input type="checkbox" id="diffOnly"> 결과가 다른 방만</span></label>
 <table aria-label="회의실별 회수 시간과 순점수"><thead id="compareHead"></thead><tbody id="compareBody"></tbody></table>
@@ -154,8 +161,22 @@ const get=id=>document.getElementById(id)
 let selected=2
 let previousPolicy=null
 get('diffOnly').onchange=()=>draw()
+function showPriorities(scores,current,g){
+ const items=roomPriorities(scores,selected,g,+get('l').value,get('f').checked)
+ get('queueTitle').textContent=current.name+' · 우선 점검 '+items.length+'실'
+ get('queue').innerHTML=items.map((r,i)=>{
+  const flags=[r.missing?'미배정 '+r.missing+'명':'',r.error?'오해제 '+r.moved+'명':'',
+   r.offline?'센서 장애':'',r.missed?'미회수 '+(60-g)+'분':''].filter(Boolean)
+  const preview=r.preview
+  const effect=preview?'전체 6실 예상 · 회수 '+current.minutes+' → '+preview.minutes+'실·분 / 오해제 '+current.errors+' → '+preview.errors+'건':''
+  return `<details ${i===0?'open':''}><summary>${i+1}. ${r.room}실 · ${flags.join(' · ')}</summary>
+  <p>${r.missing?'대체 좌석과 접근 경로를 먼저 확인하세요. ':''}오해제 비용 ${r.cost.toFixed(2)}점</p>
+  <p><strong>${r.action}</strong>${r.offline?' (C·D실 동시 복구 가정)':''}<br>${effect}</p></details>`
+ }).join('')||'<p>현재 조건에서 점검할 이상이 없습니다.</p>'
+}
 function compareRooms(data,g,weights){
  const columns=data.map(p=>roomScores(p,+get('speed').value,...weights))
+ showPriorities(columns[selected],data[selected],g)
  const highlight=i=>i===selected?'chosen':''
  get('compareTime').textContent='유예 '+g+'분 · 합성 6실'
  get('compareHead').innerHTML='<tr><th>공간</th>'+data.map((p,i)=>

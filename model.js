@@ -53,7 +53,32 @@ function roomScores(policy,speed,...weights){
   return {...row,walk,missing,...score}
  })
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost,roomScores})
+// Rank observed consequences first. Suggestions change one scenario input at a time.
+function roomPriorities(scores,policy,grace,late,fault){
+ const checks=[]
+ for(const row of scores){
+  const missed=row.arrival===null&&!row.release
+  if(!row.error&&!row.offline&&!missed)continue
+  const rank=row.missing?0:row.error?1:row.offline?2:3
+  let action,preview=null
+  if(row.offline){
+   action='센서 복구 후 재판정'
+   preview=policyScores(grace,late,false)[policy]
+  }else if(row.error){
+   if(row.arrival<=25){
+    action='유예 '+row.arrival+'분으로 변경'
+    preview=policyScores(row.arrival,late,fault)[policy]
+   }else action='최대 유예 25분 초과 · 입실 의사 확인'
+  }else{
+   action='장애 시 보류 정책 검토'
+   preview=policyScores(grace,late,fault)[2]
+  }
+  checks.push({...row,rank,missed,action,preview})
+ }
+ return checks.sort((a,b)=>a.rank-b.rank||b.missing-a.missing||b.cost-a.cost||
+  b.moved-a.moved||a.room.localeCompare(b.room))
+}
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy,recoveryCost,roomScores,roomPriorities})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

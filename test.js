@@ -159,3 +159,19 @@ const breakdown=roomScores(run(10,14,true)[1],1.2,1,5,15)
 assert.equal(breakdown[3].net,50)
 assert.equal(breakdown[2].net.toFixed(2),'-17.26')
 console.log('Room-level totals reconcile across layouts, speeds and seat limits')
+
+const {roomPriorities}=run
+function queueFor(index,g=10,late=14,fault=true,limit=12){
+ const scores=roomScores(run(g,late,fault,false,limit)[index],1.2,1,5,15)
+ return roomPriorities(scores,index,g,late,fault)
+}
+assert.deepEqual(queueFor(2).map(r=>r.room),['B','C','D'])
+assert.equal(queueFor(2)[0].preview.minutes,46)
+assert.equal(queueFor(2)[0].preview.errors,0)
+assert.equal(queueFor(2)[1].preview.minutes,100)
+assert.deepEqual(queueFor(2,14,14,false),[])
+assert.equal(queueFor(2,10,30)[0].preview,null)
+assert.equal(queueFor(0).filter(r=>r.missed).length,2)
+assert.equal(queueFor(1,10,14,true,6)[0].missing,6)
+assert.equal(queueFor(1).filter(r=>r.room==='C').length,1)
+console.log('Room triage and whole-policy previews passed')

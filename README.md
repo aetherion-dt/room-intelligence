@@ -92,6 +92,12 @@ The **회수 가치와 오해제 비용** table compares all policies at the cur
 
 At the default 10-minute cutoff, releasing on silence recovers 100 room-minutes and displaces nine people. With one point per room-minute, five minutes of disruption per person and 7.90 total walking minutes, the net score is 47.10. Raising disruption to 15 minutes makes it −42.90. These illustrative weights are local to the session and do not change the time-based recommendation or saved settings.
 
+### Prioritize room reviews
+
+The **우선 점검** list uses the selected policy and known synthetic arrivals. It puts displaced teams without seats first, followed by other false releases, offline sensors and unused bookings that were kept. Within each tier, larger unassigned groups and higher modeled costs come first. A room appears once even if it has several issues.
+
+Expand a room to inspect the effect on all six rooms without applying changes. With the default settings, extending the grace period to 14 minutes protects B and reduces recovery from 50 to 46 room-minutes. The sensor repair preview restores both C and D together. Each preview is independent and does not predict actual arrivals or change reservations.
+
 ### Compare individual rooms
 
 In **회의실별 정책 비교**, select **결과가 다른 방만** to hide rooms with identical outcomes across the three policies. Under the default outage, releasing on silence recovers 50 room-minutes in D but displaces three people in C (−17.26 points). Holding offline rooms preserves both reservations. Costs follow the displaced team’s original room, including any unassigned people. Totals use unrounded values, so displayed scores may differ slightly due to rounding.

@@ -32,6 +32,8 @@ Before playback, the demo checks for one positive, finite reading in each of the
 
 The four original observations average 1,062 ppm. With a simulated 30-minute delay, only 699 and 997 ppm arrive before 09:00. Their mean is 848 ppm, below the demo’s 950 ppm switch point. Choose **10시 복구** to inspect the return to four readings. Missing observations do not establish cleaner air.
 
+Open **하루 판단 차이** to find every hour where a simulated delivery fault changes the decision. The list counts two distinct hours and three comparisons. At 08:00, both missing and delayed delivery change the outcome. At 09:00, only missing delivery does. Select a comparison to pause playback and inspect the contributing readings. A different mean alone does not count as a decision change.
+
 [View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)

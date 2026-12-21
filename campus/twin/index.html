@@ -26,6 +26,9 @@
 <tbody><tr id="fullStats"><th>원본</th><td></td><td></td><td></td></tr>
 <tr id="missingStats"><th>누락</th><td></td><td></td><td></td></tr>
 <tr id="delayStats"><th>지연</th><td></td><td></td><td></td></tr></tbody></table>
+<details id="gapList"><summary id="gapTitle">하루 판단 차이</summary>
+<small>원본과 모의 판단이 달라진 경우만 집계합니다. 항목을 누르면 해당 시간의 관측 근거가 열립니다.</small>
+<div id="gapReview"></div></details>
 <div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay">지연 가정</option><option value="full">실측 원본</option></select>
 <p id="change"></p><details id="audit"><summary>판단 근거 · 관측 4건 보기</summary>
 <small>수신 시각은 가정입니다. 다음 정시부터 도착한 값은 제외합니다.</small>

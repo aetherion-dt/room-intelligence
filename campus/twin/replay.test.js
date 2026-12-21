@@ -83,3 +83,11 @@ const reversed=structuredClone(points)
 assert.throws(()=>aggregate(reversed),/시각 역순 6행 01:00/)
 assert.throws(()=>aggregate([]),/외 93건/)
 console.log('Combined archive fault localization passed')
+
+const {decisionGaps}=aggregate
+assert.deepEqual(decisionGaps(series).map(x=>[x.hour,x.key,x.actual]),[
+ [8,'missing','보류'],[8,'delay','대기'],[9,'missing','보류']
+])
+assert.deepEqual(decisionGaps([{full:series[9].full,missing:series[9].full,delay:series[9].delay}]),[])
+assert.equal(decisionGaps(series.slice(10)).length,0)
+console.log('Daily decision discrepancy checks passed')

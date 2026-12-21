@@ -70,6 +70,11 @@ function compareDelivery(points){
   }))
  })
 }
+function decisionGaps(series){
+ return series.flatMap((row,hour)=>['missing','delay']
+  .filter(key=>row[key].status!==row.full.status)
+  .map(key=>({hour,key,expected:row.full.status,actual:row[key].status})))
+}
 function totals(series,key,hour){
  let previous=null,switches=0,excess=0,unknown=0,boosts=0
  for(const row of series.slice(0,hour+1)){
@@ -101,13 +106,33 @@ function pauseArchive(){
  archiveTimer=null
  document.getElementById('run').textContent='재생'
 }
-if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{compareDelivery,totals,recoveryGuide,deliveryRows})
+if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
  const byId=id=>document.getElementById(id)
  const seek=byId('seek'),motion=matchMedia('(prefers-reduced-motion: reduce)')
  try{
   const data=hourlyReadings(archivedCO2)
   const comparison=compareDelivery(archivedCO2)
+  const gaps=decisionGaps(comparison)
+  const review=byId('gapReview')
+  const hours=new Set(gaps.map(item=>item.hour)).size
+  byId('gapTitle').textContent='하루 판단 차이 · '+hours+'개 시간대 · '+gaps.length+'건'
+  if(!gaps.length)review.textContent='원본과 판단이 다른 시간대가 없습니다.'
+  for(const {hour,key,expected,actual} of gaps){
+   const link=document.createElement('button')
+   link.textContent=String(hour).padStart(2,'0')+'시 · '+(key==='delay'?'지연':'누락')+' · '+expected+' → '+actual
+   link.onclick=()=>{
+    pauseArchive()
+    seek.value=hour
+    byId('case').value=key
+    update()
+    const audit=byId('audit')
+    audit.open=true
+    audit.querySelector('summary').focus({preventScroll:true})
+    byId('guide').scrollIntoView({block:'start',behavior:'instant'})
+   }
+   review.append(link)
+  }
   byId('reader').hidden=false
   function update(){
    const i=Number(seek.value),row=data[i]

@@ -27,3 +27,6 @@ nav button{padding-inline:3px}
 #audit td,#audit th{padding:5px 1px;border-bottom:1px solid #bed8d4}
 #recordState{white-space:pre-line;overflow-wrap:anywhere}
 #archive:has(#reader[hidden]) #recordState{display:block;padding:12px;background:#fff1db;color:#813614}
+
+#gapList summary{padding:12px 0;cursor:pointer;font-weight:700;color:#005d55}
+#gapReview button{display:block;width:100%;margin:6px 0;text-align:left}

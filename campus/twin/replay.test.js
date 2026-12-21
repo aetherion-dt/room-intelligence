@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const read=file=>fs.readFileSync(__dirname+'/'+file,'utf8')
+const points=vm.runInNewContext(read('observations.js')+';archivedCO2')
+global.decide=require('./model').decide
+const aggregate=require('./replay')
+const hours=aggregate(points)
+assert.equal(hours[7].mean,427)
+assert.equal(hours[8].mean,1062)
+assert.equal(hours[12].mean,1742.75)
+assert.equal(hours.filter(x=>x.boost).length,14)
+assert.throws(()=>aggregate(points.slice(1)))
+console.log('96 observations, 24 hours, 14 simulated boost hours verified')
+const before=JSON.stringify(points)
+const series=aggregate.compareDelivery(points)
+assert.deepEqual(series[8].missing,{count:0,mean:null,status:'보류',excess:0})
+assert.deepEqual(series[8].delay,{count:2,mean:848,status:'대기',excess:15})
+assert.equal(series[9].delay.status,'환기 강화')
+assert.deepEqual(series[10].full,series[10].delay)
+assert.equal(JSON.stringify(points),before)
+for(const key of ['full','missing','delay']){
+ const boosts=series.filter(h=>h[key].status==='환기 강화').length
+ assert.equal(boosts,{full:14,missing:12,delay:13}[key])
+}
+const boundary=structuredClone(points)
+boundary[33][0]='2025-03-22T08:30:00'
+assert.equal(aggregate.compareDelivery(boundary)[8].delay.status,'보류')
+console.log('Missing, delayed, exact cutoff and recovery checks passed')
+const {totals}=aggregate
+for(const [key,first,excess,unknown] of [['full',8,795,0],['missing',10,690,120],['delay',9,735,60]]){
+ assert.equal(totals(series,key,first-1).switches,0)
+ assert.equal(totals(series,key,first).switches,1)
+ const day=totals(series,key,23)
+ assert.equal(day.switches,2)
+ assert.equal(day.excess,excess)
+ assert.equal(day.unknown,unknown)
+ assert.equal(totals(series,key,10).unknown,unknown)
+}
+const equal=structuredClone(points).map(([t])=>[t,950])
+assert.deepEqual(totals(aggregate.compareDelivery(equal),'missing',23),{switches:0,excess:0,unknown:120,boosts:22})
+console.log('Recovery, held state, threshold and cumulative exposure checks passed')
+const guide=aggregate.recoveryGuide
+assert.match(guide(series,'missing',9).note,/미수신 60분/)
+assert.equal(guide(series,'missing',10).delta,'전환 +1회 · 초과 추정 +60분')
+assert.equal(guide(series,'delay',10).delta,'전환 +0회 · 초과 추정 +60분')
+assert.equal(guide(series,'missing',11).delta,guide(series,'delay',11).delta)
+assert.equal(guide(series,'full',0).delta,'첫 시간 · 비교 기준')
+console.log('Recovery interval comparison passed')
+const {deliveryRows}=aggregate
+const audit=deliveryRows(points,8,'delay')
+assert.deepEqual(Array.from(audit,r=>r.included),[true,true,false,false])
+assert.equal(audit[2].arrival,'09:00:20')
+assert.equal(deliveryRows(boundary,8,'delay')[1].included,false)
+assert.ok(deliveryRows(points,9,'missing').every(r=>r.arrival===null))
+assert.ok(deliveryRows(points,10,'delay').every(r=>r.arrival===r.observed))
+console.log('Observation inclusion and modeled arrival checks passed')

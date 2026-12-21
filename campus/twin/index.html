@@ -6,7 +6,35 @@
 <div id="levels"><button data-f="-1">전체</button><button data-f="3">3F</button><button data-f="2">2F</button><button data-f="1">1F</button><button data-f="0">B1</button></div>
 <button id="rotate">회전 ↻</button><span id="tag"></span></div>
 <div class="row"><select id="room" aria-label="모의 회의실"></select><small>공간 선택 · 드래그 회전</small></div></section>
-<aside><nav><button id="ops" aria-pressed="true">모의 운영</button><button id="demand" aria-pressed="false">수요 예측</button></nav>
+<aside><nav><button id="ops" aria-pressed="true">모의 운영</button><button id="demand" aria-pressed="false">수요 예측</button><button id="records" aria-pressed="false">실측 재생</button></nav>
+<div id="archive" hidden>
+<small id="recordState" role="status">저장본 확인 중</small>
+<div id="reader" hidden>
+<div class="row"><h2 id="hour"></h2><b id="action"></b></div>
+<div class="metrics"><div>평균 ppm<b id="mean"></b></div><div>전 시간 대비<b id="delta"></b></div><div>누적 강화<b id="hours"></b></div></div>
+<svg id="trace" viewBox="0 0 312 103" role="img" aria-label="24시간 CO₂ 평균과 모의 환기 전환선"></svg>
+<div class="row"><button id="run">재생</button><input type="range" min="0" max="23" value="7" id="seek" aria-label="측정 시간대"><button id="next">다음</button></div>
+<b>수신 조건별 모의 판단</b>
+<table id="delivery"><thead><tr><th>조건</th><th>수신</th><th>ppm</th><th>판단</th><th>누적 강화</th></tr></thead>
+<tbody><tr id="fullRow"><th>실측 원본</th><td></td><td></td><td></td><td></td></tr>
+<tr id="missingRow"><th>누락 가정</th><td></td><td></td><td></td><td></td></tr>
+<tr id="delayRow"><th>지연 가정</th><td></td><td></td><td></td><td></td></tr></tbody></table>
+<div id="windows" role="group" aria-label="비교 구간 이동">
+<button data-hour="7">07시<br>직전</button><button id="compare8" data-hour="8">08시<br>비교</button><button data-hour="9">09시<br>지연</button><button id="recover" data-hour="10">10시<br>복구</button><button data-hour="11">11시<br>재확인</button><button data-hour="23">23시<br>마감</button></div>
+<b id="through"></b>
+<table id="recovery"><thead><tr><th>조건</th><th>환기 전환</th><th>초과 추정</th><th>미수신</th></tr></thead>
+<tbody><tr id="fullStats"><th>원본</th><td></td><td></td><td></td></tr>
+<tr id="missingStats"><th>누락</th><td></td><td></td><td></td></tr>
+<tr id="delayStats"><th>지연</th><td></td><td></td><td></td></tr></tbody></table>
+<div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay">지연 가정</option><option value="full">실측 원본</option></select>
+<p id="change"></p><details id="audit"><summary>판단 근거 · 관측 4건 보기</summary>
+<small>수신 시각은 가정입니다. 다음 정시부터 도착한 값은 제외합니다.</small>
+<table><thead><tr><th>관측</th><th>ppm</th><th>수신 가정</th><th>집계</th></tr></thead><tbody id="evidence"></tbody></table>
+<p id="formula"></p></details><div id="choice"></div></div>
+<small>950 ppm 초과 관측 1건을 15분으로 추정합니다. 미수신은 별도 집계하며 보류 중 직전 상태를 유지합니다. 전환은 대기↔강화 변경만 셉니다.</small><br>
+<b id="impact"></b><br><small>08–09시대에만 전량 누락 또는 30분 지연을 가정합니다. 매시 종료 전 도착한 해당 시간 관측값만 평균하며 2건 미만은 보류합니다. 늦은 값은 다음 시간에 섞지 않습니다.</small><br>
+<small id="samples"></small><br><small>원본 시각 · 시간대 미표기 · 단일 센서, 선택한 방과 무관합니다. 점선 950 ppm 이상은 모의 환기 강화입니다. <a href="NOTICE.md">출처</a></small>
+</div></div>
 <div id="controls">
 <select id="mode" aria-label="운영 시나리오"><option value="empty">예약 후 미입실</option><option value="meeting">정상 회의</option><option value="crowd">혼잡과 환기</option><option value="ble">빈 방에 남은 BLE 기기</option><option value="loss">센서 연결 끊김</option></select>
 <div class="row"><b id="status" role="status"></b><strong id="clock"></strong></div>
@@ -22,4 +50,4 @@
 <p>예약 10:00–11:00. 10분간 연속 공실, 입실·체크인·BLE 신호 없음이 모두 성립하면 관리자에게 해제를 제안합니다. 결측·상충 시 해제하지 않습니다. 기기 수는 사람 수와 별개입니다. 예약 해제는 이 화면에만 적용됩니다.</p>
 <p>보관된 CO₂ 7개 시계열의 10시 평균 <span id="ref"></span> ppm을 기준으로 면적·인원·시간을 적용한 단순 예시입니다. 950 ppm은 모의 전환값입니다. 환기·조명 명령은 전송하지 않습니다. 예측 오차는 앞선 4일로 5번째 날을 추정한 평균 절대 오차입니다.</p>
 <a href="NOTICE.md">SmartlivingEPC · 출처와 저자</a> · <a href="https://doi.org/10.5281/zenodo.15782433">Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details></footer>
-<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="app.js"></script></html>
+<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="observations.js"></script><script src="replay.js"></script><script src="app.js"></script></html>

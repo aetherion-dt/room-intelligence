@@ -123,9 +123,10 @@ function demand(){
  pick(peak)
 }
 $('day').onchange=demand
-for(const id of ['ops','demand'])$(id).onclick=()=>{
- stop();$('controls').hidden=id!=='ops';$('forecast').hidden=id==='ops'
- for(const k of ['ops','demand'])$(k).setAttribute('aria-pressed',k===id)
+for(const id of ['ops','demand','records'])$(id).onclick=()=>{
+ stop();pauseArchive()
+ $('controls').hidden=id!=='ops';$('forecast').hidden=id!=='demand';$('archive').hidden=id!=='records'
+ for(const k of ['ops','demand','records'])$(k).setAttribute('aria-pressed',k===id)
  if(id==='demand')demand()
 }
 $('ref').textContent=hourlyCO2[10]

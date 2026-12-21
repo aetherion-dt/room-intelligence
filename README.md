@@ -10,7 +10,7 @@ To inspect public UK committee schedules separately, run `python3 reference.py` 
 
 Contains Parliamentary information licensed under the [Open Parliament Licence v3.0](https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/). [Committees API](https://committees-api.parliament.uk/). The software is MIT licensed. Run `node visitor-test.js` to exercise reservations and occupancy checks.
 
-**When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This private research preview helps facilities managers and workplace planners compare three room release policies.
+**When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This research preview helps facilities managers and workplace planners compare three room release policies.
 
 The simulation follows each mistaken release through seat allocation and shortest-path routing. Compare recovered room time with the number of people left without seats and the time everyone spends walking. Use the synthetic layouts or trace corridors on a local floor plan.
 
@@ -23,6 +23,14 @@ The simulation follows each mistaken release through seat allocation and shortes
 Choose a no-show, then interrupt the ceiling receiver reports. A missing report blocks the release suggestion even when the separate occupancy sensor reads zero. Restore the link and compare with a device left behind.
 
 The [shared adapter](https://github.com/aetherion-dt/building-gym/blob/main/lighting/ble.js) runs offline. This demo does not scan phones, connect to live equipment or send commands. Receiver observations are independent of person counts. Run `node campus/twin/ble-test.js` to check reporting gaps, duplicate records and conflicting observations.
+
+## Inspect the CO₂ readings behind a ventilation decision
+
+Open [the local room twin](campus/twin/index.html), choose **실측 재생**, then **08시 비교**. Select **지연 가정** and expand **판단 근거 · 관측 4건 보기**. The table separates recorded timestamps from assumed arrival times.
+
+The four original observations average 1,062 ppm. With a simulated 30-minute delay, only 699 and 997 ppm arrive before 09:00. Their mean is 848 ppm, below the demo’s 950 ppm switch point. Choose **10시 복구** to inspect the return to four readings. Missing observations do not establish cleaner air.
+
+[View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
 

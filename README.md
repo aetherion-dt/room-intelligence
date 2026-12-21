@@ -80,6 +80,12 @@ In the staff view, select a room to reserve it. Expand your reservations to canc
 2. The Korean interface starts on **장애 시 보류** (hold on outage). Select **시간 기준** (release on silence) to reproduce the screenshot. Expand B or C below the map to inspect individual walking times.
 3. Switch back to **장애 시 보류** and raise **해제 유예 시간** (grace period) to 14 minutes. Watch B’s routes disappear as the team arrives exactly at the cutoff. Reset the grace period to 10 minutes for the comparison below.
 
+## Compare release policies under a false-release limit
+
+In the [local policy simulator](index.html), set **오해제 허용 한도** to the maximum number of mistaken releases among the six synthetic bookings. The preview compares the current result with the best eligible result across three policies and every whole-minute grace period from 5 to 25. Ties favor fewer mistakes, then fewer displaced people, then holding offline rooms. Seating and walking costs are evaluated separately. Select **추천 적용** to try the policy and **되돌리기** to restore the previous policy and grace period.
+
+With the default outage and 14-minute arrival, a zero-error limit recovers 46 room-minutes. Allowing one mistake recovers 92 room-minutes but displaces three people from C. These comparisons use known simulated arrivals. They cannot guarantee future performance.
+
 ## Reproduce the comparison
 
 From the repository root, run `node test.js` with a recent Node.js runtime. No package installation is needed. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.

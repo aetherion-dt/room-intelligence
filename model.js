@@ -1,6 +1,6 @@
 const planAllocator=typeof module==='undefined'?routePlan:require('./routes').routePlan
 const policies=['예약 유지','시간 기준','장애 시 보류']
-function simulate(grace,late,fault,closed=false,limit=12,speed=1.2,plan=null){
+function policyScores(grace,late,fault){
  const inputs=[
  ['A','노쇼',null,false,4],['B','지연',late,false,6],
  ['C','정시',0,fault,3],['D','노쇼',null,fault,5],
@@ -14,10 +14,27 @@ function simulate(grace,late,fault,closed=false,limit=12,speed=1.2,plan=null){
     minutes:release&&!error?60-grace:0,moved:error?people:0}
   })
   const sum=k=>rows.reduce((s,r)=>s+Number(r[k]),0)
-  return {...(plan?planAllocator(rows,plan,limit,speed):allocate(rows,closed,limit,speed)),name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
+  return {name,rows,minutes:sum('minutes'),errors:sum('error'),moved:sum('moved')}
  })
 }
-if(typeof module!=='undefined')module.exports=simulate
+function simulate(grace,late,fault,closed=false,limit=12,speed=1.2,plan=null){
+ return policyScores(grace,late,fault).map(score=>({
+  ...score,...(plan?planAllocator(score.rows,plan,limit,speed):allocate(score.rows,closed,limit,speed))
+ }))
+}
+
+// Compare policy outcomes before computing any seat paths.
+function recommendPolicy(late,fault,budget,currentGrace){
+ const options=[]
+ for(let grace=5;grace<=25;grace++){
+  policyScores(grace,late,fault).forEach((p,index)=>{
+   if(p.errors<=budget)options.push({...p,index,grace:index===0?currentGrace:grace})
+  })
+ }
+ return options.sort((a,b)=>b.minutes-a.minutes||a.errors-b.errors||
+  a.moved-b.moved||b.index-a.index)[0]
+}
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{recommendPolicy})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){

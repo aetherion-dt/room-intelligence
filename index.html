@@ -74,6 +74,14 @@ aside{font-size:13px}
 <h2>정책별 재사용 시간</h2>
 
 <nav></nav>
+<section id="balance">
+<label>오해제 허용 한도<select id="budget">
+<option value="0">0건</option><option value="1">1건</option><option value="2">2건</option><option value="3">3건</option>
+</select></label>
+<p id="advice" role="status"></p>
+<button id="applyPolicy">추천 적용</button> <button id="rollback" hidden>되돌리기</button>
+<details><summary>추천 기준과 한계</summary>합성 예약 6건의 도착 결과를 알고 비교한 실험입니다. 유예 5~25분과 세 정책 중 한도 안에서 재사용 시간이 가장 긴 조합을 찾습니다. 동률이면 오해제와 이동 인원이 적은 순이며, 그래도 같으면 장애 시 보류를 우선합니다. 좌석과 이동 거리는 적용 후 확인하세요.</details>
+</section>
 <section>
 <div><label for="limit">개방 좌석<strong id="lv2"></strong></label><input id="limit" type="range" min="0" max="12" value="12"></div>
 <div><label for="speed">보행 속도<strong id="sv"></strong></label><input id="speed" type="range" min="0.6" max="1.8" step="0.1" value="1.2"></div>
@@ -113,6 +121,31 @@ aside{font-size:13px}
 const get=id=>document.getElementById(id)
 </script><script src="editor.js"></script><script>
 let selected=2
+let previousPolicy=null
+function advise(current,g,l){
+ const best=recommendPolicy(l,get('f').checked,+get('budget').value,g)
+ const rooms=best.rows.filter(r=>r.error).map(r=>r.room).join(', ')
+ const title=best.index===0?'예약 유지 · 한도 내 회수 불가':best.name+' · 유예 '+best.grace+'분'
+ get('advice').textContent=title+' | 재사용 '+current.minutes+' → '+best.minutes+'분 · 오해제 '+current.errors+' → '+best.errors+'건'+
+  (rooms?' ('+rooms+'실, '+best.moved+'명 이동 대상)':'')
+ const same=selected===best.index&&g===best.grace
+ get('applyPolicy').disabled=same
+ get('applyPolicy').textContent=same?'추천과 일치':'추천 적용'
+ get('applyPolicy').onclick=()=>{
+  previousPolicy={selected,g}
+  selected=best.index
+  get('g').value=best.grace
+  get('rollback').hidden=false
+  draw()
+ }
+}
+get('budget').onchange=()=>draw()
+get('rollback').onclick=()=>{
+ selected=previousPolicy.selected
+ get('g').value=previousPolicy.g
+ get('rollback').hidden=true
+ draw()
+}
 function draw(){
  const g=+get('g').value,l=+get('l').value
  get('gv').textContent=g+'분'
@@ -135,6 +168,7 @@ function draw(){
   btn.innerHTML=p.name+'<b>'+p.minutes+'분</b><i><u style="width:'+p.minutes/120*100+'%"></u></i>오해제 '+p.errors+'건 · 이동 '+p.walk.toFixed(2)+'분 · 미배정 '+p.missing+'명'
  })
  const p=data[selected]
+ advise(p,g,l)
  get('rooms').innerHTML='<label><strong>'+p.name+'</strong>09:'+String(g).padStart(2,'0')+' 판정</label><main>'+p.rows.map(r=>
  '<aside style="color:'+(r.error?'#b23d23':r.release?'#006958':'#415c72')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동 대상입니다.':'오해제된 방이 없습니다.')
 }

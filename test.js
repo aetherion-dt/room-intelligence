@@ -109,3 +109,22 @@ assert.equal(withClosure()[2].paths.length,6)
 closurePlan.edges[0].closed=true
 assert.deepEqual(withClosure()[2].closures,[]) // Other branch still reaches every seat.
 console.log('Passed seat isolation, substitution, restore and reopening checks')
+
+const {recommendPolicy}=run
+const recommendation=(late,fault,budget)=>{
+ const p=recommendPolicy(late,fault,budget,10)
+ return [p.index,p.grace,p.minutes,p.errors]
+}
+assert.deepEqual(recommendation(14,true,0),[2,14,46,0])
+assert.deepEqual(recommendation(14,true,1),[1,14,92,1])
+assert.deepEqual(recommendation(30,true,0),[0,10,0,0])
+assert.deepEqual(recommendation(14,false,0),[2,14,92,0])
+for(let late=0;late<=30;late++)for(const fault of [true,false]){
+ const outcomes=Array.from({length:21},(_,i)=>run(i+5,late,fault)).flat()
+ for(let budget=0;budget<=3;budget++){
+  const p=recommendPolicy(late,fault,budget,10)
+  assert.ok(p.errors<=budget)
+  assert.equal(p.minutes,Math.max(...outcomes.filter(r=>r.errors<=budget).map(r=>r.minutes)))
+ }
+}
+console.log('Passed policy recommendations across 248 scenarios')

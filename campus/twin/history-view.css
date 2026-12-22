@@ -44,3 +44,11 @@ p,.axis,small{color:#516779;font-size:12px}a{color:#00675d}
 @container(max-width:390px){.pulse{padding-inline:6px;gap:4px}.pulse b{font-size:12px}.position{gap:4px}}
 @media(prefers-reduced-motion:reduce){.pulse *,.rail::after{transition:none;animation:none}}
 .rail:not([hidden])+b{min-width:5ch;text-align:end}
+
+#largestHour{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;min-height:44px;margin:3px 0 5px;font-size:12px;background:#f1f7fb;border-color:#cadce8;color:#20455e}
+#largestHour b{color:#124e73}
+#largestHour small{font-weight:500;color:#34536a;white-space:nowrap}
+#largestHour.atHour{box-shadow:inset 3px 0 #226891}
+#largestHour:disabled{cursor:default;background:#f5f7f9}
+@container(max-width:600px){#largestHour{display:grid;grid-template-columns:auto auto;gap:0 3px;text-align:left}#largestHour b{text-align:right}#largestHour small{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){#largestHour{transition:none;animation:none}}

@@ -157,6 +157,45 @@
   selectedTile=$('#cell'+date.value+Math.floor(slot/8))
   selectedTile.setAttribute('aria-current','true')
  }
+ // Compare endpoints only after confirming all five slots within the selected day.
+ function largestHour(values){
+  let best=null
+  for(let end=4;end<values.length;end++){
+   if(!values.slice(end-4,end+1).every(Number.isFinite))continue
+   const delta=Number((values[end]-values[end-4]).toFixed(2))
+   if(!best||Math.abs(delta)>Math.abs(best.delta))best={end,delta}
+  }
+  return best
+ }
+ const hourButton=document.createElement('button')
+ hourButton.id='largestHour'
+ hourButton.type='button'
+ hourButton.innerHTML='<span></span><b></b><small></small>'
+ const hourHelp=text('Selected date only. Five consecutive 15-minute readings required. Earliest tie wins. Changes alone do not identify faults, risks or causes.','선택일 안에서 15분 기록 5개가 연속된 구간만 비교합니다. 동률이면 첫 구간을 표시합니다. 변화만으로 장애·위험·원인을 판단할 수 없습니다.','選択日内で15分間隔の記録が5件連続する区間だけを比較します。同値なら最初の区間を表示します。変化だけでは故障・危険・原因を判断できません。')
+ hourButton.title=hourHelp
+ $('.axis').parentElement.querySelector('p:not(#pairNow)').append(' '+hourHelp)
+ $('svg').before(hourButton)
+ function markHour(values,x,y){
+  const best=largestHour(values)
+  const usable=!!best?.delta
+  const label=text('Largest 1 h change','1시간 최대 변화','1時間の最大変化')
+  const range=usable?stamp(best.end-4)+'–'+stamp(best.end):''
+  const unit=metric===2?text(' pp','%p','ポイント'):units[metric]
+  const amount=usable?(best.delta>0?'+':'')+best.delta+unit:
+   best?text('No net change','순변화 없음','差なし'):text('No complete hour','연속 기록 부족','連続記録不足')
+  const info=usable?values[best.end-4]+' → '+values[best.end]+units[metric]:
+   best?text('Equal endpoints','시작값과 끝값 동일','始点と終点が同値'):text('5 consecutive readings needed','연속 관측 5개 필요','連続5件が必要')
+  hourButton.disabled=!usable
+  hourButton.classList.toggle('atHour',usable&&slot===best.end)
+  hourButton.children[0].textContent=label
+  hourButton.children[1].textContent=amount
+  hourButton.children[2].textContent=date.value.slice(5)+' · '+(usable?range+' · '+info+' ↗':info)
+  hourButton.setAttribute('aria-label',[label,hourButton.children[2].textContent,amount,usable?text('Jump to end','끝 시점으로 이동','終了時刻へ'):'',hourHelp].join(' '))
+  if(!usable)return
+  const a=best.end-4,b=best.end
+  $('svg').insertAdjacentHTML('afterbegin','<rect id="hourBand" x="'+x(a)+'" width="'+(x(b)-x(a))+'" height="98" fill="#27769c" opacity=".16"/>')
+  for(const j of [a,b])$('svg').insertAdjacentHTML('beforeend','<circle cx="'+x(j)+'" cy="'+y(values[j])+'" r="5" fill="none" stroke="'+inks[metric]+'" stroke-width="1.6"/>')
+ }
  function display(){
   drawWeek()
   const rows=week[date.value],values=rows[metric],actual=values.filter(Number.isFinite)
@@ -170,6 +209,7 @@
   const samples=values.map((v,i)=>v!==null&&values[i-1]==null&&values[i+1]==null?'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.3" fill="'+inks[metric]+'"/>':'').join('')
   $('svg').innerHTML='<path d="M4 11H476M4 50H476M4 89H476" stroke="#d4e2eb"/>'+dots+'<path d="'+path+'" stroke="'+inks[metric]+'" fill="none" stroke-width="2.3"/><path d="M'+x(slot)+' 0v98" stroke="#152e46" stroke-dasharray="3 3"/>'+samples+(current===null?'':'<circle cx="'+x(slot)+'" cy="'+y(current)+'" r="4" stroke="white" fill="'+inks[metric]+'"/>')
   if(other)$('svg').insertAdjacentHTML('beforeend',compareTrace(values,other,x,y))
+  markHour(values,x,y)
   $('strong').textContent=stamp(slot)
   slider.value=slot
   slider.setAttribute('aria-valuetext',stamp(slot)+' · '+tidy(current,metric))
@@ -204,6 +244,12 @@
   if(slot===95){slot=0;display()}
   $('#playWeek').textContent=text('Pause','정지','停止')
   timer=setInterval(()=>{slot++;display();if(slot>=95)stop()},350)
+ }
+ hourButton.onclick=()=>{
+  const best=largestHour(week[date.value][metric])
+  if(!best?.delta)return
+  jump(best.end)
+  slider.focus({preventScroll:true})
  }
  $('#peak').onclick=()=>{const a=week[date.value][metric];jump(a.indexOf(Math.max(...a.filter(Number.isFinite))))}
  const svg=$('svg')

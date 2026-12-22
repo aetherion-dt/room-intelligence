@@ -4,6 +4,8 @@
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
+**Largest 1 h change** jumps to the end of the largest absolute net change within the selected date and highlights the hour. All five consecutive quarter-hour means must exist. The earliest tie wins. No jump is offered for flat or incomplete series. This does not diagnose a fault.
+
 The hourly change compares two quarter-hour averages exactly one hour apart, including across midnight when available. Daily range shows the observation between that day’s recorded minimum and maximum. Gaps stay missing. Humidity changes use percentage points.
 
 In **A week at a glance**, select any two-hour cell to jump to the highest observed quarter-hour mean. Color intensity uses the selected variable’s weekly range. Stripes indicate incomplete sampling. A cell with no samples is unavailable.

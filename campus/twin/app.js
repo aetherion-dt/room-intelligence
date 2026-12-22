@@ -1,4 +1,5 @@
 'use strict'
+function startTwin(){
 const $=id=>document.getElementById(id),names=['B1','1F','2F','3F']
 const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))
 const rooms=spaces.filter(r=>[1,4,7,52,59,60,75,78,90,94,106,109].includes(r.id))
@@ -147,3 +148,38 @@ for(const id of ['ops','demand','records'])$(id).onclick=()=>{
 $('ref').textContent=hourlyCO2[10]
 new ResizeObserver(draw).observe(canvas)
 $('mode').onchange()
+}
+
+function loadPlan(){
+ if(typeof floors!=='undefined'){startTwin();return}
+ const main=document.querySelector('main')
+ const message=document.createElement('section')
+ const en=document.documentElement.lang==='en',ja=document.documentElement.lang==='ja'
+ message.id='planStatus'
+ message.setAttribute('translate','no')
+ message.setAttribute('role','status')
+ main.before(message)
+ main.setAttribute('inert','')
+ const retry=document.createElement('button')
+ retry.textContent=en?'Retry':ja?'再試行':'다시 시도'
+ function failed(){
+  message.textContent=en?'Floor plan unavailable. Check your connection. ':ja?'図面を読み込めません。接続を確認してください。':'도면을 불러오지 못했습니다. 연결을 확인해 주세요. '
+  message.append(retry)
+ }
+ function request(){
+  message.textContent=en?'Reloading floor plan…':ja?'図面を再読み込みしています…':'도면을 다시 불러오고 있습니다…'
+  const source=document.createElement('script')
+  source.src='building.js?retry='+Date.now()
+  source.onerror=failed
+  source.onload=()=>{
+   if(typeof floors==='undefined'){failed();return}
+   main.removeAttribute('inert')
+   message.remove()
+   startTwin()
+  }
+  document.head.append(source)
+ }
+ retry.onclick=request
+ request()
+}
+loadPlan()

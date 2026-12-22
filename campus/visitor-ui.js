@@ -12,6 +12,57 @@ const roomName=r=>`<h2><span class="room">${rooms[r].id}</span> ${rooms[r].name}
 const access=r=>r===0&&state.closed?'<p class="note">'+(state.closed===2?'입구 차단 · 길 안내에서 대체 좌석 확인':'북쪽 통로 폐쇄 · 73 m 우회')+'</p>':''
 const air=r=>`<div class="air">합성 공기질　CO₂ ${rooms[r].co2} ppm · PM2.5 ${rooms[r].pm} µg/m³</div>`
 const spanTime=b=>clock(b.start)+'–'+clock(b.end)+' · '+b.people+'명'
+// Each column counts valid starts for the full requested duration.
+function bookingStrip(){
+ const lang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
+ const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
+ const {start,duration,n,gear}=filter
+ const count=t=>rooms.filter((_,r)=>!availability(state,r,t,duration,n,gear)).length
+ const bars=sequence(108,540,5).map((t,i)=>{
+  const h=count(t)*6
+  return h?`<rect x="${i*10}" y="${40-h}" width="9" height="${h}"/>`:''
+ }).join('')
+ const now=(state.now-540)*2
+ const html=`<div class="bookingStrip" data-unit="${tr('실 가능',' available','室利用可')}" translate="no">
+ <div class="line"><b>${tr('모의 · 시작별 가능 수','Simulated · Rooms by start time','模擬 · 開始別空室数')}</b>
+ <span class="stripNow">${tr('현재','Now','現在')} ${clock(state.now)}</span></div>
+ <div class="stripPlot">
+ <svg viewBox="0 0 1080 44" preserveAspectRatio="none" aria-hidden="true">
+ <rect width="1080" height="44" class="stripBase"/>
+ <rect width="${now}" height="44" class="stripPast"/>
+ ${bars}<rect class="stripSpan" y="1" height="42"/>
+ <path class="stripMark" d="M${now} 0v44"/></svg>
+ <input type="range" min="540" max="1080" step="5" value="${start}" aria-label="${tr('시작 시간 선택','Select start time','開始時刻を選択')}">
+ </div>
+ <div class="stripTicks" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+ <div class="line"><span>${tr('선택 구간','Selected interval','選択区間')}</span><b class="stripReadout"></b></div></div>`
+ return html
+}
+function bindBookingStrip(){
+ const root=el('view').querySelector('.bookingStrip')
+ if(!root)return
+ const slider=root.querySelector('input'),span=root.querySelector('.stripSpan')
+ function preview(){
+  const t=Math.max(state.now,+slider.value)
+  slider.value=t
+  const available=rooms.filter((_,r)=>!availability(state,r,t,filter.duration,filter.n,filter.gear)).length
+  const readout=root.querySelector('.stripReadout')
+  const value=clock(t)+'–'+clock(t+filter.duration)+' · '+available+root.dataset.unit
+  readout.textContent=value
+  slider.setAttribute('aria-valuetext',value)
+  span.setAttribute('x',(t-540)*2)
+  span.setAttribute('width',Math.min(1080-t,filter.duration)*2)
+ }
+ slider.oninput=preview
+ slider.onchange=()=>{
+  preview()
+  const start=el('view').querySelector('[data-key="start"]')
+  start.value=slider.value
+  start.dispatchEvent(new Event('change',{bubbles:true}))
+  el('view').querySelector('.bookingStrip input')?.focus({preventScroll:true})
+ }
+ preview()
+}
 function schedule(r,reason){
  const windows=freeWindows(state,r)
  const spans=windows.map(([a,b])=>clock(a)+'–'+clock(b)).join(' · ')
@@ -42,6 +93,7 @@ function search(){
   ${best.map(r=>rooms[r].id+'실 '+rooms[r].name).join(' · ')}<br><small>예약 가능한 방 중 남는 좌석이 가장 적습니다. 여유 ${smallest-n}석</small></p>`:
   '<p>선택한 시간과 조건에 예약 가능한 방이 없습니다.</p>'
  return `${mode==='staff'?staffRepeat():''}<div class="paper filters">${select('시작','start',times,start,clock)}${select('이용 시간','duration',[15,30,45,60,90],duration,v=>v+'분')}${select('인원','n',sequence(10),n,v=>v+'명')}${select('필수 설비','gear',['','화면','화상','보드'],gear,v=>v||'전체')}</div>
+ ${bookingStrip()}
  <div class="line quick"><button data-cmd="now" aria-pressed="${nowOnly}">지금 가능 · ${clock(state.now)}</button>
  ${nowOnly?button('전체 보기','all'):'<small>실제 예약 연동 없음</small>'}</div>
  ${nowOnly&&!available.length?'<p class="note">지금은 빈 방이 없습니다. 전체 보기에서 다른 시간이나 조건을 선택하세요.</p>':recommendation}<div class="grid">${matches.join('')}</div>`
@@ -129,6 +181,7 @@ function render(msg=''){
  if(mode==='desk')views.push(()=>report(false))
  const special={owner:()=>report(true),guest:guestView,field:fieldView}
  el('view').innerHTML=(special[mode]||views[page])()
+ bindBookingStrip()
  if(key)document.querySelector('[data-key="'+key+'"]')?.focus({preventScroll:true})
  else if(cmd)Array.from(document.querySelectorAll('[data-cmd]')).find(n=>n.dataset.cmd===cmd&&n.dataset.id===id&&n.textContent===focus.textContent)?.focus({preventScroll:true})
 }
@@ -137,6 +190,7 @@ el('reset').onclick=()=>location.reload()
 document.addEventListener('change',e=>{
  const {key}=e.target.dataset,v=e.target.value
  if(!key||key==='kind')return
+ if(key==='start'&&+v!==state.now)nowOnly=false
  if(key.startsWith('sensor')){
   const r=Number(key.slice(6))
   state.signals[r]=v

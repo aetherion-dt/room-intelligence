@@ -2,6 +2,8 @@
 
 [Find a room](https://labs.atrn.ai/demo/room-intelligence/visitor.html) · [Policy simulator](https://labs.atrn.ai/demo/room-intelligence/) · [한국어](https://labs.atrn.ai/ko/room-intelligence/) · [日本語](https://labs.atrn.ai/ja/room-intelligence/)
 
+Choose a meeting duration and move the time slider. Each bar counts the rooms available for the full meeting starting at that five-minute mark. The same comparison is available in the [campus room finder](https://labs.atrn.ai/demo/room-intelligence/campus/visitor.html). Both schedules are synthetic.
+
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
 [Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.

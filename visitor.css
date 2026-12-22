@@ -26,3 +26,20 @@ summary{cursor:pointer;padding:10px 0}
 @media(max-width:640px){.grid{grid-template-columns:1fr}body{padding-inline:12px}button,select{padding:7px 9px}.paper,article{padding:12px}}
 
 a[data-campus-entry]{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0}
+
+.bookingStrip{--bar:#148273;--base:#e1efec;--past:#c0cbd1;--pick:#2747ab;--now:#a6470b;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--past);border-radius:12px;font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#16364a;background:white}
+html[data-theme=dark] .bookingStrip{--bar:#53cebd;--base:#1d3e42;--past:#445263;--pick:#adc4ff;--now:#ffb678;background:#10232d;color:#eef7fa}
+.stripNow{color:var(--now);font-weight:700}
+.stripNow:before{content:"";border-left:3px solid;margin-right:6px}
+.stripPlot{position:relative;height:48px;margin:4px 0}
+.stripPlot svg{position:absolute;left:10px;top:2px;width:calc(100% - 20px);height:44px;fill:var(--bar);border-radius:4px}
+.stripPlot .stripBase{fill:var(--base)}
+.stripPlot .stripPast{fill:var(--past)}
+.stripSpan{fill:var(--pick);fill-opacity:.22;stroke:var(--pick);stroke-width:2;vector-effect:non-scaling-stroke}
+.stripMark{stroke:var(--now);stroke-width:4;vector-effect:non-scaling-stroke}
+.stripPlot input{position:absolute;inset:0;appearance:none;width:100%;height:100%;margin:0;padding:0;border:none;background:transparent;cursor:ew-resize}
+.stripPlot input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:3px solid white;border-radius:50%;background:var(--pick);box-shadow:0 0 0 1px #16364a}
+.stripPlot input::-moz-range-thumb{width:14px;height:14px;border:3px solid white;border-radius:50%;background:var(--pick)}
+.stripPlot input:focus-visible{outline:2px solid var(--pick);outline-offset:1px}
+.stripTicks{display:flex;justify-content:space-between;font-size:11px;margin:0 3px 5px}
+.stripReadout{color:var(--pick)}

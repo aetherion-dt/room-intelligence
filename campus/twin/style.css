@@ -46,3 +46,7 @@ nav button{padding-inline:3px}
 #holdFocus{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:white;padding:8px;margin-bottom:6px}
 #holdFocus b{width:100%}
 #holdFocus button{flex:auto;padding-inline:5px;font-size:13px}
+#reviewRooms{display:grid;gap:3px;margin:0 0 10px;font-size:13px;max-height:173px;overflow:auto;overscroll-behavior:contain}
+#reviewRooms strong{color:#355668;padding:2px 0}
+#reviewRooms button{font-size:13px;text-align:left;line-height:1.3;padding:5px 9px;min-height:44px}
+#reviewRooms button:focus-visible{outline:3px solid #a96500;outline-offset:-4px}

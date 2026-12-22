@@ -52,3 +52,17 @@ p,.axis,small{color:#516779;font-size:12px}a{color:#00675d}
 #largestHour:disabled{cursor:default;background:#f5f7f9}
 @container(max-width:600px){#largestHour{display:grid;grid-template-columns:auto auto;gap:0 3px;text-align:left}#largestHour b{text-align:right}#largestHour small{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#largestHour{transition:none;animation:none}}
+
+.peers{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;background:#f4f7fa;border-radius:8px;padding:7px 10px;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums}
+.peerHead,.peerStats{display:flex;justify-content:space-between;gap:3px;white-space:nowrap}
+.peers small{grid-column:1/-1;line-height:16px}
+.peerPlot{position:relative;margin:0 6px;height:20px;background:linear-gradient(#c4d2dc,#c4d2dc) center/100% 1px no-repeat}
+.peerPlot>*{position:absolute}
+.peerPlot i{top:7px;height:6px;background:#aecbd8;border-radius:4px}
+.peerPlot s{top:7px;width:6px;height:6px;background:#476779;border-radius:50%;margin-left:-3px}
+.peerPlot em{top:2px;height:16px;width:2px;margin-left:-1px;background:#142f45;z-index:1}
+.peerPlot u{top:5px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:#00766b;border:1.5px solid white;z-index:2}
+.peerRead{color:#075e58;font-weight:600;white-space:nowrap}
+@container(max-width:740px){.peers{grid-template-columns:1fr;gap:1px;padding:6px 8px}}
+@container(max-width:360px){.peerRead,.peerStats,.peerHead{font-size:11px}}
+@media(forced-colors:active){.peerPlot>*{border:1px solid CanvasText}.peerPlot u{background:Highlight}}

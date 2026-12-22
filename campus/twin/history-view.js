@@ -95,6 +95,51 @@
  const rangeLabel=text('Daily range','하루 범위 내 위치','日内範囲の位置')
  pulse.innerHTML='<div><small>'+changeLabel+'</small><b id="hourDelta"></b></div><div><small>'+rangeLabel+'</small><div class="position"><span class="rail" aria-hidden="true"></span><b id="dayPosition"></b></div></div>'
  weekly.before(pulse)
+ const peers=document.createElement('div')
+ peers.className='peers'
+ peers.setAttribute('role','group')
+ peers.setAttribute('aria-label',text('Same time on other days','다른 날 같은 시각','他の日の同時刻'))
+ peers.innerHTML='<div class="peerHead"><b></b><span></span></div><div class="peerStats"><span></span><b></b></div><div class="peerPlot" aria-hidden="true"><i></i><em></em><u></u></div><div class="peerRead"></div><small></small>'
+ pulse.after(peers)
+ $('.peers small').textContent=text('Dots: other days · Line: median · ◆ selected. One week cannot establish a sensor fault.','점은 다른 날, 선은 중앙값, ◆는 선택값입니다. 일주일 자료만으로 센서 이상을 판정할 수 없습니다.','点は他の日、線は中央値、◆は選択値です。1週間の記録だけでセンサー異常は判断できません。')
+ const plot=$('.peerPlot')
+ const points=Array.from({length:6},()=>plot.appendChild(document.createElement('s')))
+ function showPeers(value){
+  const values=days.filter(d=>d!==date.value).map(d=>week[d][metric][slot]).filter(Number.isFinite).sort((a,b)=>a-b)
+  const n=values.length,ready=n>=3
+  const fmt=v=>Number(v.toFixed(3))+units[metric]
+  const mid=ready?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2:null
+  const low=values[0],high=values[n-1]
+  const title=stamp(slot)+' · '+text('Other days','다른 날','他の日')
+  const count=text(n+'/6 valid · '+(6-n)+' missing','유효 '+n+'/6일 · 누락 '+(6-n)+'일','有効 '+n+'/6日 · 欠測 '+(6-n)+'日')
+  const range=ready?Number(low.toFixed(3))+'–'+fmt(high):text('Need 3 valid days','유효 3일 필요','有効な3日分が必要')
+  const median=ready?text('Median ','중앙값 ','中央値 ')+fmt(mid):text('Withheld','비교 유보','比較保留')
+  const where=value==null?missing:!ready?'':value<low?text('Below range','범위 미만','範囲未満'):
+   value>high?text('Above range','범위 초과','範囲超過'):value===mid?text('At median','중앙값과 같음','中央値と同じ'):
+   value<mid?text('In range, below median','범위 내 · 중앙값 미만','範囲内・中央値未満'):text('In range, above median','범위 내 · 중앙값 초과','範囲内・中央値超過')
+  const reading=text('Selected ','선택값 ','選択値 ')+(value==null?missing:fmt(value)+(where?' · '+where:''))
+  $('.peerHead b').textContent=title
+  $('.peerHead span').textContent=count
+  $('.peerStats span').textContent=range
+  $('.peerStats b').textContent=median
+  $('.peerRead').textContent=reading
+  plot.style.visibility=ready?'visible':'hidden'
+  if(ready){
+   const min=Math.min(low,value??low),max=Math.max(high,value??high)
+   const x=v=>(max===min?50:100*(v-min)/(max-min))+'%'
+   plot.querySelector('i').style.left=x(low)
+   plot.querySelector('i').style.right='calc(100% - '+x(high)+')'
+   plot.querySelector('em').style.left=x(mid)
+   const marker=plot.querySelector('u')
+   marker.hidden=value==null
+   if(value!=null)marker.style.left=x(value)
+   points.forEach((point,i)=>{
+    point.hidden=i>=n
+    if(i<n)point.style.left=x(values[i])
+   })
+  }
+  slider.setAttribute('aria-valuetext',slider.getAttribute('aria-valuetext')+' · '+[title,count,range,median,reading].join(' · '))
+ }
  function showPulse(values,actual){
   const value=values[slot]
   const previous=week[days[days.indexOf(date.value)-1]]
@@ -214,6 +259,7 @@
   slider.value=slot
   slider.setAttribute('aria-valuetext',stamp(slot)+' · '+tidy(current,metric))
   showPulse(values,actual)
+  showPeers(current)
   $('.stat small').textContent=series[metric]+'  '+tidy(Math.min(...actual),metric)+' – '+tidy(Math.max(...actual),metric)+' · '+actual.length+'/96'
   all('.cards button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(metric===i))

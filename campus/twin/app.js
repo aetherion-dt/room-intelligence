@@ -52,15 +52,73 @@ function draw(){
  g.fillText(label(selected),px,py);g.restore()
  g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.fillStyle='#172e42';g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke()
 }
-function render(){
- const t=+$('minute').value,mode=$('mode').value
- const signals=sample(mode,t,selected.area,+$('ble').value,hourlyCO2[10])
- const network=FixtureBLE.simulate('R'+selected.id,['L1','L2','L3','L4'],signals.people,signals.ble,$('link').value)
- $('health').textContent=network.online+'/4 정상'
+// Independent simulated bookings share the clock, never archive samples.
+const profiles=new Map(rooms.map(r=>{
+ const mode=r===selected?'empty':r.id===1?'loss':r.id===52?'ble':'meeting'
+ return [r.id,{mode,devices:{empty:0,loss:0,ble:1,meeting:3}[mode],link:'normal',release:false}]
+}))
+const queue=document.createElement('div')
+queue.id='reviewRooms'
+queue.setAttribute('translate','no')
+$('controls').prepend(queue)
+const lang=document.documentElement.lang.split('-')[0]
+const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
+function evaluateRoom(r,t,p){
+ const signals=sample(p.mode,t,r.area,p.devices,hourlyCO2[10])
+ const network=FixtureBLE.simulate('R'+r.id,['L1','L2','L3','L4'],signals.people,signals.ble,p.link)
  const result=decide({...signals,ble:network.heard})
  if(network.hold&&network.online<4&&!signals.people){
   result.candidate=false;result.light=null;result.status='신호 누락'
  }
+ return {signals,network,result}
+}
+function review(t){
+ const checks=[]
+ for(const r of rooms){
+  const p=profiles.get(r.id)
+  if(p.release)continue
+  const {signals,network,result}=evaluateRoom(r,t,p)
+  let rank,reason
+  if(signals.people==null){
+   rank=0;reason=tr('센서 단절 · 해제 보류','Sensor offline · Hold','センサー断 · 保留')
+  }else if(network.online<4){
+   rank=0;reason=tr('수신망 확인','Check receivers','受信確認')+' '+network.online+'/4'
+  }else if(result.status==='현장 확인'){
+   rank=1;reason=tr('공실·기기 신호 상충','Vacant but device detected','空室・機器信号矛盾')
+  }else if(result.candidate){
+   rank=2;reason=tr('공실 '+t+'분 · 현장 확인','Empty '+t+' min · Verify','空室'+t+'分 · 要確認')
+  }else continue
+  checks.push({r,rank,reason})
+ }
+ checks.sort((a,b)=>a.rank-b.rank||a.r.id-b.r.id)
+ const title=tr('모의 예약 점검','Simulated booking checks','模擬予約点検')+' · '+checks.length+'/'+rooms.length
+ const key=JSON.stringify([title,selected.id,checks.map(c=>[c.r.id,c.reason])])
+ if(queue.dataset.state===key)return
+ queue.dataset.state=key
+ const focus=queue.contains(document.activeElement)?document.activeElement.dataset.review:null
+ const heading=document.createElement('strong')
+ heading.textContent=title
+ queue.replaceChildren(heading)
+ checks.forEach(({r,reason},i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.dataset.review=r.id
+  b.setAttribute('aria-pressed',r.id===selected.id)
+  b.textContent=(i+1)+'. R'+r.id+' · '+reason
+  b.onclick=()=>{
+   select(r,r.f)
+   $('scene').scrollIntoView({block:'nearest'})
+  }
+  queue.append(b)
+  if(focus===String(r.id))b.focus({preventScroll:true})
+ })
+}
+function render(){
+ const t=+$('minute').value
+ const profile=profiles.get(selected.id)
+ Object.assign(profile,{mode:$('mode').value,devices:+$('ble').value,link:$('link').value,release})
+ const {signals,network,result}=evaluateRoom(selected,t,profile)
+ $('health').textContent=network.online+'/4 정상'
+ review(t)
  $('room').value=selected.id
  $('tag').textContent=label(selected)+' · '+Math.round(selected.area)+' m²'
  $('status').textContent=release?'예약 해제됨':result.status
@@ -84,7 +142,13 @@ function render(){
  draw()
 }
 function stop(){clearInterval(timer);timer=null;$('play').textContent='재생 ▷'}
-function select(r,f){selected=r;level=f;release=false;stop();render()}
+function select(r,f){
+ selected=r;level=f;stop()
+ const p=profiles.get(r.id)
+ $('mode').value=p.mode;$('link').value=p.link
+ $('ble').value=p.devices;$('ble').disabled=p.mode==='empty'
+ release=p.release;render()
+}
 $('room').onchange=e=>{const r=rooms.find(r=>r.id===+e.target.value);select(r,r.f)}
 $('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
  const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}

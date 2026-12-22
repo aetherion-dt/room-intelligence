@@ -4,6 +4,12 @@
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
+[Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.
+
+![Inspection queue with a 3D floor plan](docs/inspection.png)
+
+**Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.
+
 **Largest 1 h change** jumps to the end of the largest absolute net change within the selected date and highlights the hour. All five consecutive quarter-hour means must exist. The earliest tie wins. No jump is offered for flat or incomplete series. This does not diagnose a fault.
 
 The hourly change compares two quarter-hour averages exactly one hour apart, including across midnight when available. Daily range shows the observation between that day’s recorded minimum and maximum. Gaps stay missing. Humidity changes use percentage points.

@@ -15,3 +15,12 @@ p,.axis,small{color:#516779;font-size:12px}a{color:#00675d}
 #carry{display:inline-block;font-weight:650;padding:7px 0;text-decoration-thickness:1px;text-underline-offset:3px}
 :host{scroll-margin-top:12px}
 @media(max-width:600px){:host(:not([data-week="operations"])) p:last-child{padding-bottom:42px}}
+
+.comparison{margin:9px 0 3px;font-size:13px}
+#otherDay{margin-top:8px;padding:10px;border-radius:10px;background:#edf4f7}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{padding:3px 1px;font-size:12px;min-width:0}
+.days button:disabled{opacity:.4;cursor:default}
+#pairNow{font-weight:650;color:#1c3e56}
+#maxGap{font-size:12px;margin:4px 6px;color:#00665e}
+@container(max-width:430px){.days{grid-template-columns:repeat(4,1fr)}}

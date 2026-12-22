@@ -44,19 +44,63 @@
   $('#apply').append(more)
  }
  function stop(){clearInterval(timer);timer=null;$('#playWeek').textContent=play}
+ const compare=document.createElement('div')
+ compare.className='comparison'
+ compare.innerHTML='<button id="anchor" aria-pressed="false">'+text('Compare dates','날짜 비교','日別比較')+'</button><div id="otherDay" hidden><div class="days"></div><p id="pairNow"></p><span id="pairMean"></span><button id="maxGap"></button></div>'
+ $('.axis').after(compare)
+ let referenceDay
+ const anchor=$('#anchor')
+ const diffUnit=i=>i===2?text(' percentage points','%p','ポイント'):units[i]
+ const signed=v=>(v>0?'+':'')+Number(v.toFixed(metric===0?0:1))+diffUnit(metric)
+ function compareTrace(values,other,x,y){
+  const pairs=values.flatMap((v,i)=>v==null||other[i]==null?[]:[{i,d:v-other[i]}])
+  const delta=values[slot]!=null&&other[slot]!=null?values[slot]-other[slot]:null
+  $('#pairNow').textContent=text('Reference','비교일','比較日')+' '+referenceDay.slice(5)+' · '+stamp(slot)+' · '+tidy(other[slot],metric)+'  /  '+text('Selected − reference','선택일 − 비교일','選択日 − 比較日')+' '+(delta===null?'—':signed(delta))
+  $('#pairMean').textContent=pairs.length?text('Mean difference over matched intervals','같은 시각에 기록된 구간의 평균 차이','同時刻に記録のある区間の平均差')+' ('+pairs.length+'/96) '+signed(pairs.reduce((s,v)=>s+v.d,0)/pairs.length):text('No matching readings','비교 가능한 구간이 없습니다.','比較可能な記録がありません。')
+  const largest=pairs.reduce((a,b)=>!a||Math.abs(b.d)>Math.abs(a.d)?b:a,null)
+  $('#maxGap').hidden=!largest
+  if(largest){
+   $('#maxGap').textContent=text('Largest gap','최대 차이','最大差')+' · '+stamp(largest.i)+' →'
+   $('#maxGap').onclick=()=>jump(largest.i)
+  }
+  const trace=other.map((v,i)=>v===null?'':(other[i-1]==null?'M':'L')+x(i)+' '+y(v)).join(' ')
+  const sparse=other.map((v,i)=>v!==null&&other[i-1]==null&&other[i+1]==null?'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.9" fill="none" stroke="#233547"/>':'').join('')
+  return '<path d="'+trace+'" stroke="#233547" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>'+sparse
+ }
+ function setReference(day){
+  referenceDay=day
+  anchor.setAttribute('aria-pressed',String(!!day))
+  $('#otherDay').hidden=!day
+  for(const b of all('.days button')){
+   b.disabled=b.value===date.value
+   b.setAttribute('aria-pressed',String(b.value===day))
+  }
+  jump(slot)
+ }
+ for(const day of days){
+  const b=document.createElement('button')
+  b.value=day;b.textContent=day.slice(5).replace('-','/')
+  b.onclick=()=>setReference(day)
+  $('.days').append(b)
+ }
+ const adjacent=()=>days[days.indexOf(date.value)-1]||days[1]
+ anchor.onclick=()=>setReference(referenceDay?null:adjacent())
  function display(){
   const rows=week[date.value],values=rows[metric],actual=values.filter(Number.isFinite)
-  const top=Math.max(...actual),low=Math.min(...actual)
+  const other=referenceDay?week[referenceDay][metric]:null
+  const both=other?actual.concat(other.filter(Number.isFinite)):actual
+  const top=Math.max(...both),low=Math.min(...both)
   const x=i=>4+i*472/95,y=v=>89-(v-low)*78/(top-low||1)
   const path=values.map((v,i)=>v===null?'':(values[i-1]==null?'M':'L')+x(i)+' '+y(v)).join(' ')
   const current=values[slot]
   const dots=values.map((v,i)=>v===null?'<rect x="'+(x(i)-2)+'" width="4" height="98" fill="#adb8c6"/>':'').join('')
   const samples=values.map((v,i)=>v!==null&&values[i-1]==null&&values[i+1]==null?'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.3" fill="'+inks[metric]+'"/>':'').join('')
   $('svg').innerHTML='<path d="M4 11H476M4 50H476M4 89H476" stroke="#d4e2eb"/>'+dots+'<path d="'+path+'" stroke="'+inks[metric]+'" fill="none" stroke-width="2.3"/><path d="M'+x(slot)+' 0v98" stroke="#152e46" stroke-dasharray="3 3"/>'+samples+(current===null?'':'<circle cx="'+x(slot)+'" cy="'+y(current)+'" r="4" stroke="white" fill="'+inks[metric]+'"/>')
+  if(other)$('svg').insertAdjacentHTML('beforeend',compareTrace(values,other,x,y))
   $('strong').textContent=stamp(slot)
   slider.value=slot
   slider.setAttribute('aria-valuetext',stamp(slot)+' · '+tidy(current,metric))
-  $('.stat small').textContent=series[metric]+'  '+tidy(low,metric)+' – '+tidy(top,metric)+' · '+actual.length+'/96'
+  $('.stat small').textContent=series[metric]+'  '+tidy(Math.min(...actual),metric)+' – '+tidy(Math.max(...actual),metric)+' · '+actual.length+'/96'
   all('.cards button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(metric===i))
    b.lastChild.textContent=tidy(rows[i][slot],i)
@@ -79,7 +123,7 @@
  }
  const jump=i=>{stop();slot=Math.min(95,Math.max(0,i));display()}
  all('.cards button').forEach((b,i)=>b.onclick=()=>{metric=i;jump(slot)})
- date.onchange=()=>jump(slot)
+ date.onchange=()=>setReference(date.value===referenceDay?adjacent():referenceDay)
  slider.oninput=()=>jump(+slider.value)
  $('#playWeek').onclick=()=>{
   if(timer)return stop()

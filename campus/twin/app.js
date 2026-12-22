@@ -20,6 +20,16 @@ function draw(){
  function xy(p,z){const [x,y]=project(p,z);return [(w+24)/2+(x-(x0+x1)/2)*scale,h/2+(y-(y0+y1)/2)*scale]}
  const path=ps=>{let a=new Path2D();ps.forEach(([x,y])=>a.lineTo(x,y));a.closePath();return a}
  function fill(a,color,stroke,width=.65){g.fillStyle=color;g.fill(a);g.strokeStyle=stroke;g.lineWidth=width;g.stroke(a)}
+ const wash=g.createLinearGradient(0,0,0,h)
+ wash.addColorStop(0,'#eef5f7');wash.addColorStop(1,'#d8e6ec')
+ g.fillStyle=wash;g.fillRect(0,0,w,h)
+ g.save()
+ g.strokeStyle='#8bafbf30';g.lineWidth=.7
+ for(let n=-100;n<=100;n+=5){
+  g.beginPath();g.moveTo(...xy([n,-100],0));g.lineTo(...xy([n,100],0))
+  g.moveTo(...xy([-100,n],0));g.lineTo(...xy([100,n],0));g.stroke()
+ }
+ g.restore()
  paths=[]
  for(const r of list.sort((a,b)=>a.f-b.f||project(a.mid,0)[1]-project(b.mid,0)[1])){
   const z=multi?r.f*18:0,high=r.id===selected.id,active=rooms.some(v=>v.id===r.id)
@@ -28,12 +38,17 @@ function draw(){
   const face=path(top)
   fill(face,high?tone:active?'#81d7bf':'#f7fafc',high?'#163951':'#8ba7b6',high?1.8:.8)
   if(active)paths.push([face,r])
-  if(!multi&&active&&w>360){g.fillStyle='#132e43';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('R'+r.id,...xy(r.mid,z+1.6))}
+  if(!multi&&active&&!high&&w>360){g.fillStyle='#132e43';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('R'+r.id,...xy(r.mid,z+1.6))}
  }
  const [x,y]=xy(selected.mid,(multi?selected.f*18:0)+3)
  const glow=g.createRadialGradient(x,y,2,x,y,23)
  glow.addColorStop(0,tone);glow.addColorStop(1,'transparent')
  g.fillStyle=glow;g.fillRect(x-23,y-23,46,46)
+ const px=Math.max(46,Math.min(w-46,x+(x>w/2?-53:53))),py=y<46?y+30:y-30
+ g.save();g.lineWidth=1.6;g.strokeStyle='#0e3c50';g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke()
+ g.beginPath();g.roundRect(px-40,py-12,80,24,7);g.fillStyle='#0e3c50';g.fill()
+ g.fillStyle='white';g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle'
+ g.fillText(label(selected),px,py);g.restore()
  g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.fillStyle='#172e42';g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke()
 }
 function render(){

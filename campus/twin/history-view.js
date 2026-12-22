@@ -85,7 +85,51 @@
  }
  const adjacent=()=>days[days.indexOf(date.value)-1]||days[1]
  anchor.onclick=()=>setReference(referenceDay?null:adjacent())
+ const weekly=document.createElement('div')
+ weekly.className='weekly'
+ weekly.innerHTML='<b>'+text('A week at a glance','일주일 한눈에 보기','1週間の推移')+'</b><small id="key"></small><div id="matrix"></div><small id="coverage"></small>'
+ compare.after(weekly)
+ let tileMetric=-1,selectedTile
+ function drawWeek(){
+  if(tileMetric!==metric){
+   tileMetric=metric
+   const values=days.flatMap(d=>week[d][metric]).filter(Number.isFinite)
+   const min=Math.min(...values),max=Math.max(...values)
+   $('#key').textContent=series[metric]+' · '+tidy(min,metric)+' – '+tidy(max,metric)
+   const chart=$('#matrix')
+   chart.innerHTML='<span></span>'+Array.from({length:12},(_,i)=>'<span>'+String(i*2).padStart(2,'0')+'</span>').join('')
+   for(const day of days){
+    const row=week[day][metric]
+    const dayLabel=document.createElement('span')
+    dayLabel.textContent=day.slice(-5).replace('-','/')
+    chart.append(dayLabel)
+    for(let i=0;i<12;i++){
+     const part=row.slice(i*8,i*8+8)
+     const measured=part.filter(Number.isFinite)
+     const maxHere=measured.length?Math.max(...measured):null
+     const button=document.createElement('button')
+     button.disabled=maxHere===null
+     button.id='cell'+day+i
+     button.className=measured.length<8?'partial':''
+     button.style.setProperty('--level',maxHere===null?'#b7c3cc':inks[metric]+Math.round(36+(maxHere-min)*205/(max-min||1)).toString(16))
+     button.title=day+' · '+stamp(i*8)+' – '+stamp(i*8+7)+' · '+tidy(maxHere,metric)+' · '+measured.length+'/8'
+     button.setAttribute('aria-label',button.title)
+     button.onclick=()=>{
+      date.value=day
+      slot=i*8+part.indexOf(maxHere)
+      setReference(day===referenceDay?adjacent():referenceDay)
+     }
+     chart.append(button)
+    }
+   }
+   $('#coverage').textContent=text('Darker cells mark higher two-hour peaks. Stripes indicate gaps. Select a cell to jump to its peak.','색이 진할수록 2시간 내 최댓값이 높습니다. 빗금은 일부 누락입니다. 칸을 누르면 최고 시각으로 이동합니다.','濃い色は2時間内の最大値が高いことを示します。斜線は一部欠測。セルを選ぶとピークに移動します。')+' '+values.length+'/672'
+  }
+  if(selectedTile)selectedTile.removeAttribute('aria-current')
+  selectedTile=$('#cell'+date.value+Math.floor(slot/8))
+  selectedTile.setAttribute('aria-current','true')
+ }
  function display(){
+  drawWeek()
   const rows=week[date.value],values=rows[metric],actual=values.filter(Number.isFinite)
   const other=referenceDay?week[referenceDay][metric]:null
   const both=other?actual.concat(other.filter(Number.isFinite)):actual

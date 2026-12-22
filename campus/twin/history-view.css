@@ -24,3 +24,13 @@ p,.axis,small{color:#516779;font-size:12px}a{color:#00675d}
 #pairNow{font-weight:650;color:#1c3e56}
 #maxGap{font-size:12px;margin:4px 6px;color:#00665e}
 @container(max-width:430px){.days{grid-template-columns:repeat(4,1fr)}}
+
+.weekly{margin:9px 0;background:#f5f8fa;border-radius:10px;padding:10px}
+.weekly small{display:block;color:#476076;font-size:12px;line-height:1.4}
+#matrix{display:grid;align-items:center;grid-template-columns:42px repeat(12,minmax(0,1fr));gap:3px;margin:6px 0}
+#matrix span{text-align:center;font-size:11px;color:#405971;font-weight:570}
+#matrix button{background:var(--level);border-radius:4px;padding:0;border:none;min-height:25px}
+#matrix button.partial{background:repeating-linear-gradient(120deg,transparent 0 5px,#fff6 5px 7px),var(--level)}
+#matrix button[aria-current=true]{outline:2px solid #172d42;outline-offset:0;box-shadow:inset 0 0 0 1px white}
+#matrix button:focus-visible{outline:2px solid #ac6320}
+@container(max-width:390px){.weekly{padding:7px}#matrix{grid-template-columns:33px repeat(12,minmax(0,1fr));gap:2px}#matrix span{font-size:10px}}

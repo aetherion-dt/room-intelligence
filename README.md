@@ -4,6 +4,8 @@
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
+In **A week at a glance**, select any two-hour cell to jump to the highest observed quarter-hour mean. Color intensity uses the selected variable’s weekly range. Stripes indicate incomplete sampling. A cell with no samples is unavailable.
+
 Choose **Compare dates** in the sensor replay and set a reference day. The mean difference uses only 15-minute intervals where both dates have a reading. **Largest gap** jumps to the greatest absolute difference. A missing pair is excluded. The chart uses a dashed line or hollow points for the reference. Differences in relative humidity are in percentage points.
 
 [Explore the TalTech meeting room model](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) and open its records tab. **TalTech sensor replay** compares a week of temperature, humidity, CO₂ and particulate measurements in 15-minute steps. Follow the link below the chart to carry the selected interval into the 3D operations model. The [sensor data](campus/twin/SOURCES.md) has no verified match to an individual meeting room. The reservation model stays independent.

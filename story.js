@@ -69,6 +69,7 @@
  for(const ev of ['input','click','change'])document.addEventListener(ev,manual,true)
  window.refreshStory=update
  update()
+ window.bookingView?.()
 
  const dataPanel=get('stData')
  const link=get('stSensor')
@@ -105,11 +106,14 @@
   }
  }
 function create(){
- let selected=null,entries=[],moveAt=0,prev=540,now=540
+ const request=new URLSearchParams(location.search).get('room')
+ window.selectStoryRoom=i=>{selected=i;update()}
+ let selected=rooms.findIndex(r=>r.id===request),entries=[],moveAt=0,prev=540,now=540
  get('stControls').innerHTML='<input id="stStart" type="range" min="540" max="1080" step="5" aria-label="회의 시작 시간 조절">'
  get('stActions').innerHTML='<label>인원 <select id="stPeople"></select></label><label>설비 <select id="stGear"></select></label><div class="st-line" id="stRooms"></div><button id="stOpen" class="live">예약 조건 확인</button><button id="stLater">다음 빈 시간</button>'
  for(let i=1;i<=10;i++)get('stPeople').add(new Option(i+'명',i))
  for(const gear of ['','화상','보드','화면'])get('stGear').add(new Option(gear||'전체',gear))
+ if(selected<0)selected=null
  const reason=(i,a=filter.start)=>availability(state,i,a,filter.duration,filter.n,filter.gear)
  function pick(n,gear,start){
   selected=null
@@ -147,6 +151,8 @@ function create(){
   entries=rooms.map((r,i)=>reason(i))
   const choices=rooms.map((_,i)=>i).filter(i=>!entries[i]).sort((a,b)=>rooms[a].size-rooms[b].size)
   if(selected==null)selected=choices[0]??0
+  root.dataset.room=String(selected)
+  window.selectBookingRoom?.(selected)
   const room=rooms[selected],why=entries[selected]
   prev=now;now=filter.start;moveAt=frame
   get('stStart').min=state.now;get('stStart').value=filter.start

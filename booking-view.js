@@ -5,7 +5,9 @@
  const lang=['ko','en','ja'].includes(preferred)?preferred:'en'
  const tr=(ko,en,ja)=>lang==='ja'?ja:lang==='en'?en:ko
  const title=tr('3D 회의실 배치','3D room layout','3D会議室配置')
- const panel=document.createElement('details')
+ const preview=window!==window.parent&&new URLSearchParams(location.search).get('preview')==='rooms'
+ const panel=document.createElement(preview?'div':'details')
+ if(window!==window.parent&&document.getElementById('story'))document.documentElement.classList.add('embeddedBooking')
  panel.className='roomScene'
  panel.translate=false
  panel.innerHTML=`<summary>${title} · ${tr('합성 예시','Simulated','模擬図')}</summary>
@@ -14,7 +16,35 @@
  <div class="sceneInfo"><small>${tr('청록은 예약 가능 · 파랑은 선택 · 배치와 가구는 예시입니다.','Teal: available · Blue: selected · Illustrative layout and furniture.','青緑は予約可・青は選択中。配置と家具は例です。')}</small>
  <button type="button">${tr('시간표 보기','View schedule','空き時間を見る')}</button></div>`
  const host=panel.querySelector('.sceneMount'),picker=panel.querySelector('select')
- let view,route,chosen=-1,cards=new Map()
+ const story=document.getElementById('story')
+ const startLabel=document.createElement('label')
+ startLabel.htmlFor='stStart'
+ startLabel.translate=false
+ startLabel.className='sceneStart'
+ const flat=tr('2D 시간표','2D schedule','2D 時間表')
+ const toggle=document.createElement('div')
+ toggle.className='sceneTabs'
+ toggle.translate=false
+ const buttons=[title,flat].map((text,i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.textContent=text
+  b.onclick=()=>{panel.open=!i;choose(chosen)}
+  toggle.append(b)
+  return b
+ })
+ let view,route,chosen=-1,cards=new Map(),ready=false
+ function syncTabs(){
+  if(!story||preview)return
+  const chart=document.getElementById('stCanvas')
+  if(chart)chart.hidden=panel.open
+  startLabel.textContent=tr('시작','Start','開始')+' '+clock(filter.start)
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(!panel.open))))
+ }
+ function select(i){
+  if(story&&!preview&&window.selectStoryRoom)window.selectStoryRoom(i)
+  else choose(i)
+ }
+ window.selectBookingRoom=i=>{if(ready&&!preview)choose(i)}
  const reason=i=>availability(state,i,filter.start,filter.duration,filter.n,filter.gear)
  function status(i){
   return ({
@@ -25,6 +55,8 @@
   })[reason(i)]||tr('예약 가능','Available','予約可')
  }
  function choose(i){
+  if(i<0)return
+  syncTabs()
   chosen=i
   picker.value=i
   route=directions(i,state.closed,filter.n)
@@ -32,17 +64,30 @@
   panel.querySelector('button').disabled=!cards.has(i)
   for(const [r,card] of cards)card.classList.toggle('sceneSelected',panel.open&&r===chosen)
   if(!panel.open||!panel.isConnected)return
+  if(preview&&!view&&host.querySelector('canvas'))return
   if(!view){
    host.replaceChildren()
    view=window.createSpatial(host,{lang,title,target:[25,-20.5,0],yaw:-9,pitch:51,span:[74,55],distance:118,panLimit:26,aspect:1.52,mobileAspect:1.12})
    if(!view){
+    if(preview&&story){
+     const chart=document.getElementById('stCanvas')
+     const flat=document.createElement('canvas')
+     flat.width=chart.width;flat.height=chart.height
+     flat.getContext('2d').drawImage(chart,0,0)
+     flat.setAttribute('aria-label',chart.getAttribute('aria-label'))
+     host.append(flat)
+     return
+    }
+    if(story&&!preview){
+     panel.open=false;buttons[0].disabled=true;syncTabs()
+    }
     host.textContent=tr('3D를 사용할 수 없습니다. 아래 시간표를 이용하세요.','3D unavailable. Use the schedules below.','3Dを表示できません。下の時間表をご利用ください。')
     return
    }
    view.onPick((x,y)=>{
     const i=route.nodes.slice(7,13).findIndex((p,k)=>
      Math.abs(x-p.x)<=7&&Math.abs(y+p.y-(k<3?4:-4))<=4)
-    if(i>=0)choose(i)
+    if(i>=0)select(i)
    })
   }
   view.draw(draw)
@@ -89,11 +134,11 @@
     g.box(x+side*(count-.6)-.15,y-.72,.1,.3,1.44,.75,ink)
     for(let j=0;j<count;j++)chair(x-count+1+j*2,y+side*1.75,side,accent)
    }
-   if((i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,status(i),accent,()=>choose(i),active)
+   if((i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,status(i),accent,()=>select(i),active)
   })
  }
  panel.ontoggle=()=>choose(chosen)
- picker.onchange=()=>choose(+picker.value)
+ picker.onchange=()=>select(+picker.value)
  panel.querySelector('button').onclick=()=>{
   const card=cards.get(chosen)
   if(!card)return
@@ -101,9 +146,10 @@
   card.querySelector('[data-cmd="reserve"],[data-cmd="suggest"],[data-cmd="map"]')?.focus({preventScroll:true})
  }
  window.bookingView=()=>{
+  if(story&&!document.getElementById('stCanvas'))return
   const grid=document.querySelector('#view .bookingStrip ~ .grid')
   if(!grid||!window.createSpatial){
-   view?.destroy();view=null;panel.open=false;return
+   view?.destroy();view=null;ready=false;panel.open=false;return
   }
   cards=new Map()
   for(const card of grid.querySelectorAll('article')){
@@ -112,14 +158,28 @@
    const b=document.createElement('button')
    b.type='button';b.translate=false;b.textContent='3D'
    b.setAttribute('aria-label',title+' '+rooms[i].id)
-   b.onclick=()=>{panel.open=true;choose(i);panel.scrollIntoView({block:'nearest'});picker.focus({preventScroll:true})}
+   b.onclick=()=>{panel.open=true;select(i);panel.scrollIntoView({block:'nearest'});picker.focus({preventScroll:true})}
    card.querySelector('.actions:last-child').append(b)
   }
-  if(!cards.size){view?.destroy();view=null;panel.open=false;return}
+  if(!cards.size&&!story){view?.destroy();view=null;panel.open=false;return}
   const ids=[...cards.keys()]
-  if(!cards.has(chosen))chosen=ids.filter(i=>!reason(i)).sort((a,b)=>rooms[a].size-rooms[b].size)[0]??ids[0]
+  if(story&&!preview&&story.dataset.room)chosen=+story.dataset.room
+  else if(!cards.has(chosen))chosen=ids.filter(i=>!reason(i)).sort((a,b)=>rooms[a].size-rooms[b].size)[0]??ids[0]
   picker.replaceChildren(...rooms.map((r,i)=>new Option(r.id+' · '+r.size+tr('석',' seats','席')+' · '+status(i),i)))
-  grid.before(panel)
+  if(preview){
+   document.documentElement.classList.add('roomPreview')
+   if(!panel.isConnected)document.body.prepend(panel)
+   panel.open=true
+  }else if(story){
+   const chart=document.getElementById('stCanvas')
+   if(!panel.isConnected){
+    chart.before(toggle,panel)
+    document.getElementById('stStart').before(startLabel)
+   }
+   if(!ready)panel.open=true
+  }else grid.before(panel)
+  ready=true
   choose(chosen)
+  if(preview&&!view)document.documentElement.classList.add('flatPreview')
  }
 })()

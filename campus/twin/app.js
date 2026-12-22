@@ -66,6 +66,8 @@ const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
 function evaluateRoom(r,t,p){
  const signals=sample(p.mode,t,r.area,p.devices,hourlyCO2[10])
  const network=FixtureBLE.simulate('R'+r.id,['L1','L2','L3','L4'],signals.people,signals.ble,p.link)
+ // A repaired feed cannot backfill confirmed vacancy.
+ if(p.repair)signals.emptyMinutes=Math.min(signals.emptyMinutes,Math.max(0,t-p.repair.at))
  const result=decide({...signals,ble:network.heard})
  if(network.hold&&network.online<4&&!signals.people){
   result.candidate=false;result.light=null;result.status='신호 누락'
@@ -85,7 +87,10 @@ function review(t){
    rank=0;reason=tr('수신망 확인','Check receivers','受信確認')+' '+network.online+'/4'
   }else if(result.status==='현장 확인'){
    rank=1;reason=tr('공실·기기 신호 상충','Vacant but device detected','空室・機器信号矛盾')
+  }else if(p.repair&&signals.people===0&&!result.candidate){
+   rank=2;reason=tr('복구 후 공실','Vacant since recovery','復旧後の空室')+' '+signals.emptyMinutes+'/10 min'
   }else if(result.candidate){
+   const t=signals.emptyMinutes
    rank=2;reason=tr('공실 '+t+'분 · 현장 확인','Empty '+t+' min · Verify','空室'+t+'分 · 要確認')
   }else continue
   checks.push({r,rank,reason})
@@ -112,8 +117,75 @@ function review(t){
   if(focus===String(r.id))b.focus({preventScroll:true})
  })
 }
+const repairBox=document.createElement('div')
+repairBox.id='repairBox'
+repairBox.setAttribute('translate','no')
+repairBox.innerHTML='<strong></strong><div role="status"></div><button type="button" id="tryRepair"></button><button type="button" id="advanceCheck"></button>'
+queue.after(repairBox)
+const repairTitle=repairBox.querySelector('strong'),evidence=repairBox.querySelector('[role=status]')
+const stamp=t=>'10:'+String(t).padStart(2,'0')
+function repairView(p,t,signals,result){
+ const prior=p.repair
+ const lost=p.mode==='loss'&&signals.people===null
+ const conflict=p.mode==='ble'&&result.status==='현장 확인'
+ repairBox.hidden=!prior&&(!(lost||conflict)||p.link!=='normal'||release)
+ $('mode').disabled=$('link').disabled=!!prior
+ $('ble').disabled=!!prior||p.mode==='empty'
+ // Clearing the last conflicting device requires the explicit vacancy check.
+ $('ble').options[0].disabled=p.mode==='ble'&&p.devices>0
+ if(repairBox.hidden)return
+ const sensor=prior?prior.mode==='loss':lost
+ repairTitle.textContent='R'+selected.id+' · '+tr('모의 조치','Simulated action','模擬対応')+' · '+stamp(prior?prior.at:t)
+ const before=sensor?tr('재실 미상 · 해제 금지','Occupancy unknown · Blocked','在室不明 · 解除不可'):
+  tr('공실과 BLE 상충 · 해제 금지','Vacancy conflicts with BLE · Blocked','空室とBLEが矛盾 · 解除不可')
+ const action=sensor?tr('센서 복구 가정 · 4명 재실','Restore sensor · 4 present','センサー復旧 · 4人在室'):
+  tr('기기 회수·현장 공실 확인 가정','Simulate device removal and verify vacancy','機器回収・現地空室確認を仮定')
+ const wait=10-signals.emptyMinutes
+ const after=sensor?tr('4명 재실 · 해제 금지','4 present · Blocked','4人在室 · 解除不可'):
+  tr('공실 · BLE 없음','Vacant · No BLE','空室 · BLEなし')+' · '+signals.emptyMinutes+' min · '+
+  (release?tr('해제됨','Released','解除済み'):result.candidate?tr('수동 해제 가능','Manual release allowed','手動解除可'):
+   tr('연속 10분 필요','10 continuous minutes required','連続10分必要'))
+ evidence.textContent=before+(prior?' → '+after:'')
+ $('tryRepair').textContent=prior?tr('조치 취소','Undo action','対応を取り消す'):action
+ $('advanceCheck').hidden=!prior||sensor||wait<=0||t+wait>59
+ $('advanceCheck').textContent=tr('확인 시각','Check at','確認時刻')+' '+stamp(t+wait)
+ if(prior&&!release&&!sensor&&!result.candidate){
+  $('why').textContent=t+wait>59?tr('예약 종료 전 10분 확인 불가 · 해제 보류','Less than 10 minutes before booking ends · Hold','予約終了までに10分の確認不可 · 保留'):
+   tr('복구 전 시간은 제외합니다.','Time before recovery is excluded.','復旧前の時間は除きます。')
+ }
+}
+$('tryRepair').onclick=()=>{
+ stop()
+ const p=profiles.get(selected.id),t=+$('minute').value
+ if(p.repair){
+  p.mode=p.repair.mode;p.devices=p.repair.devices
+  delete p.repair
+ }else{
+  const sensor=p.mode==='loss'
+  p.repair={at:t,mode:p.mode,devices:p.devices}
+  p.mode=sensor?'meeting':'empty'
+  if(!sensor)p.devices=0
+ }
+ p.release=false
+ select(selected,selected.f)
+}
+$('advanceCheck').onclick=()=>{
+ const prior=profiles.get(selected.id).repair
+ if(!prior||prior.at+10>59)return
+ stop();$('minute').value=prior.at+10;render()
+}
 function render(){
  const t=+$('minute').value
+ // Rewinding across an action restores the preceding simulated signals.
+ for(const p of profiles.values()){
+  if(p.repair&&t<p.repair.at){
+   p.mode=p.repair.mode;p.devices=p.repair.devices;p.release=false
+   delete p.repair
+   if(p===profiles.get(selected.id)){
+    $('mode').value=p.mode;$('ble').value=p.devices;release=false
+   }
+  }
+ }
  const profile=profiles.get(selected.id)
  Object.assign(profile,{mode:$('mode').value,devices:+$('ble').value,link:$('link').value,release})
  const {signals,network,result}=evaluateRoom(selected,t,profile)
@@ -137,6 +209,7 @@ function render(){
  '신호 누락':'재실과 공기질을 확인할 수 없어 예약과 조명 상태를 유지합니다.'
  })[result.status]
  if(network.online<4&&!signals.people)$('why').textContent='조명 수신기 보고가 누락돼 예약 해제와 자동 감광을 보류합니다.'
+ repairView(profile,t,signals,result)
  tone=release?'#b6bdc7':result.candidate?'#ffb23d':result.vent==='환기 강화'?'#ff866e':'#51b5fc'
  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===level))
  draw()
@@ -174,7 +247,7 @@ $('play').onclick=()=>{if(timer)return stop()
  $('play').textContent='정지 Ⅱ'
  timer=setInterval(()=>{$('minute').stepUp();render();if(+$('minute').value>=59)stop()},500)}
 $('release').onclick=()=>{stop();release=true;render()}
-$('reset').onclick=()=>{$('link').value='normal';$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
+$('reset').onclick=()=>{delete profiles.get(selected.id).repair;$('link').value='normal';$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
 const imports=new Map()
 $('csv').onchange=async e=>{
  const file=e.target.files[0],day=$('day').selectedIndex

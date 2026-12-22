@@ -6,6 +6,8 @@
 
 [Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.
 
+Restore the simulated link in R1 and check whether the room remains occupied. In R52, confirm vacancy, advance to the ten-minute check and inspect whether the booking can be released. Undo the action to see why conflicting readings block release. The measurement replay separately compares two adjacent one-hour windows.
+
 ![Inspection queue with a 3D floor plan](docs/inspection.png)
 
 **Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.

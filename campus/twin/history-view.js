@@ -241,6 +241,40 @@
   $('svg').insertAdjacentHTML('afterbegin','<rect id="hourBand" x="'+x(a)+'" width="'+(x(b)-x(a))+'" height="98" fill="#27769c" opacity=".16"/>')
   for(const j of [a,b])$('svg').insertAdjacentHTML('beforeend','<circle cx="'+x(j)+'" cy="'+y(values[j])+'" r="5" fill="none" stroke="'+inks[metric]+'" stroke-width="1.6"/>')
  }
+ const windows=document.createElement('details')
+ windows.id='hourWindows'
+ const labels=[text('Prior mean','직전 평균','直前平均'),text('Next mean','이후 평균','以後平均'),text('Change','변화량','差')]
+ windows.innerHTML='<summary>'+text('Compare 1 h before and after','기준 시각 전후 1시간 비교','基準時刻の前後1時間を比較')+'</summary>'+
+  '<div class="windowBody"><b id="windowState"></b><div class="windowGrid">'+labels.map(label=>'<div><small>'+label+'</small><b></b><span></span></div>').join('')+'</div><small>'+
+  text('Selected day only. Compare four 15-minute slots before the reference with four starting at it. No intervention is recorded or implied.','선택일의 기준 시각 직전 4개와 해당 시각부터 4개를 비교합니다. 각 기록은 15분 단위이며 실제 조치 기록은 없습니다.','選択日の基準時刻直前の4件と、その時刻からの4件を比較します。各記録は15分単位で、実際の介入記録はありません。')+'</small></div>'
+ $('.axis').after(windows)
+ windows.ontoggle=()=>display()
+ function drawWindows(values,x){
+  if(!windows.open)return
+  const boundary=slot<4||slot>92
+  const samples=boundary?[]:values.slice(slot-4,slot+4)
+  const complete=!boundary&&samples.every(Number.isFinite)
+  const state=boundary?text('Day boundary','날짜 경계로 유보','日付境界のため保留'):
+   !complete?text('Missing data','결측으로 유보','欠測のため保留'):text('Reference','기준 시각','基準時刻')
+  $('#windowState').textContent=stamp(slot)+' · '+state
+  const means=[0,4].map(offset=>complete?samples.slice(offset,offset+4).reduce((a,b)=>a+b,0)/4:null)
+  const change=complete?Number((means[1]-means[0]).toFixed(4)):null
+  const describe=[]
+  all('.windowGrid div').forEach((cell,i)=>{
+   const start=slot-4+i*4
+   const range=i===2?text('After − prior','이후 − 직전','以後 − 直前'):boundary?'—':stamp(start)+'–'+stamp(start+4)
+   const value=!complete?'—':i===2?(change>0?'+':'')+change+(metric===2?text(' pp','%p','ポイント'):units[metric]):Number(means[i].toFixed(4))+units[metric]
+   cell.querySelector('b').textContent=value
+   cell.querySelector('span').textContent=range
+   describe.push(labels[i]+' '+value)
+   if(i<2&&complete){
+    const left=x(start-.5),width=x(start+3.5)-left
+    const color=i?'#007565':'#3854ae'
+    $('svg').insertAdjacentHTML('afterbegin','<g class="windowBand" fill="'+color+'"><rect x="'+left+'" width="'+width+'" height="98" opacity=".16"/><rect x="'+left+'" width="'+width+'" height="4"/></g>')
+   }
+  })
+  slider.setAttribute('aria-valuetext',slider.getAttribute('aria-valuetext')+' · '+$('#windowState').textContent+(complete?' · '+describe.join(' · '):''))
+ }
  function display(){
   drawWeek()
   const rows=week[date.value],values=rows[metric],actual=values.filter(Number.isFinite)
@@ -260,6 +294,7 @@
   slider.setAttribute('aria-valuetext',stamp(slot)+' · '+tidy(current,metric))
   showPulse(values,actual)
   showPeers(current)
+  drawWindows(values,x)
   $('.stat small').textContent=series[metric]+'  '+tidy(Math.min(...actual),metric)+' – '+tidy(Math.max(...actual),metric)+' · '+actual.length+'/96'
   all('.cards button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(metric===i))

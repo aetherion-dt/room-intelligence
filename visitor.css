@@ -24,3 +24,5 @@ footer{border-top:1px solid #cad9dc;margin-top:24px;padding-top:15px}
 summary{cursor:pointer;padding:10px 0}
 @media(min-width:760px){.filters{grid-template-columns:repeat(4,1fr)}.split{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}}
 @media(max-width:640px){.grid{grid-template-columns:1fr}body{padding-inline:12px}button,select{padding:7px 9px}.paper,article{padding:12px}}
+
+a[data-campus-entry]{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0}

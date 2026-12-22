@@ -6,6 +6,8 @@ Choose a meeting duration and move the time slider. Each bar counts the rooms av
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
+[Inspect the ten minutes before release](https://labs.atrn.ai/demo/room-intelligence/campus/twin/). Select a booking and advance the clock. Each segment shows whether that minute counts toward continuous vacancy. Disconnect and restore the simulated feed to see why earlier vacant minutes no longer count. The demo cannot alter a live reservation.
+
 [Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.
 
 At 10:12, inspect R1 for a lost sensor connection and R52 for conflicting signals. Select R78 to review a booking that appears unused. Move the clock back to 10:09, then forward to 10:10. The manual release control requires ten consecutive minutes of vacancy evidence and asks for an on-site check.

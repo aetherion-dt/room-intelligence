@@ -69,3 +69,15 @@ html[data-theme=dark] #reviewRooms strong,html[data-theme=dark] #repairBox stron
 html[data-theme=dark] #reviewRooms button:not([aria-pressed=true]),html[data-theme=dark] #repairBox,html[data-theme=dark] #repairBox button{background:#183345;color:#edf7fa}
 html[data-theme=dark] #reviewRooms button[aria-pressed=true]{color:white;background:#08685e}
 @media(max-width:380px){#reviewRooms button{font-size:12px;grid-template-columns:53px minmax(0,1fr) auto;padding-inline:5px}#controls .row{flex-wrap:wrap}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics div{overflow-wrap:anywhere}nav button{min-width:0;overflow-wrap:anywhere}}
+#vacancyTrace{font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;color:#234455;background:#f1f6f8;border-radius:9px;padding:7px 9px;margin:6px 0;overflow-wrap:anywhere}
+#vacancyTrace .traceHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 5px}
+#vacancyTrace .traceTicks{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:5px 0}
+.traceTicks span{height:11px;border-radius:2px;background:#cedae0}
+.traceTicks [data-kind=valid]{background:#07806c}
+.traceTicks :is([data-kind=gap],[data-kind=loss]){background:repeating-linear-gradient(125deg,#b94b30 0 3px,#ffdac6 3px 6px)}
+.traceTicks [data-kind=conflict]{background:#d18b0b}
+.traceTicks [data-kind=used]{background:#567da9}
+.traceTicks [data-kind=prior]{background:#93a6b4}
+.traceTicks [data-kind=none]{background:transparent;border:1px dashed #92a4ae}
+html[data-theme=dark] #vacancyTrace{background:#183345;color:#e1eff8}
+html[data-theme=dark] .traceTicks [data-kind=valid]{background:#40d4af}

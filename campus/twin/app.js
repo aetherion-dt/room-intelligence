@@ -88,7 +88,7 @@ function draw(){
 // Independent simulated bookings share the clock, never archive samples.
 const profiles=new Map(rooms.map(r=>{
  const mode=r===selected?'empty':r.id===1?'loss':r.id===52?'ble':'meeting'
- return [r.id,{mode,devices:{empty:0,loss:0,ble:1,meeting:3}[mode],link:'normal',release:false}]
+ return [r.id,{mode,devices:{empty:0,loss:0,ble:1,meeting:3}[mode],link:'normal',links:[],release:false}]
 }))
 const queue=document.createElement('div')
 queue.id='reviewRooms'
@@ -232,6 +232,65 @@ $('advanceCheck').onclick=()=>{
  if(!prior||prior.at+10>59)return
  stop();$('minute').value=prior.at+10;render()
 }
+// Show completed minute intervals only. Derive evidence from simulation inputs.
+const trace=document.createElement('div')
+trace.id='vacancyTrace'
+trace.setAttribute('translate','no')
+trace.innerHTML='<div class="traceHead"><b></b><span></span></div><div class="traceTicks" role="img"></div><div class="traceReason" role="status"></div>'
+$('minute').parentElement.after(trace)
+const ticks=trace.querySelector('.traceTicks')
+const bins=Array.from({length:10},()=>ticks.appendChild(document.createElement('span')))
+const terms={
+ gap:tr('수신 불완전','Incomplete feed','受信不足'),
+ loss:tr('재실 미상','Occupancy unknown','在室不明'),
+ conflict:tr('신호 상충','Conflicting signals','信号矛盾'),
+ used:tr('재실','Occupied','在室'),
+ prior:tr('이전 공실 · 제외','Earlier vacancy · excluded','以前の空室・除外'),
+ valid:tr('확인 공실','Verified vacancy','確認済み空室'),
+ released:tr('모의 해제됨','Simulated release','模擬解除済み')
+}
+function vacancyTrace(p,t,signals,network,result){
+ const start=Math.max(p.onlineAt??0,p.repair?.at??0)
+ const kind=(s,link)=>s.people==null?'loss':link!=='normal'?'gap':s.people>0?'used':
+  s.ble||s.checked||!s.doorClear?'conflict':'valid'
+ const current=p.release?'released':kind(signals,p.link)
+ const count=current==='valid'?Math.min(10,signals.emptyMinutes):0
+ const remaining=10-count
+ const runs=[]
+ let link=p.link,j=p.links.length-1
+ for(let i=9;i>=0;i--){
+  const m=t-10+i,bin=bins[i]
+  if(m<0){bin.dataset.kind='none';bin.removeAttribute('title');continue}
+  while(j>=0&&p.links[j].at>m)link=p.links[j--].before
+  const scenario=p.repair&&m<p.repair.at?p.repair:p
+  const s=sample(scenario.mode,m,selected.area,scenario.devices,hourlyCO2[10])
+  let k=p.release&&m>=p.releasedAt?'released':kind(s,link)
+  if(k==='valid'&&(m<start||current!=='valid'&&current!=='released'))k='prior'
+  bin.dataset.kind=k
+  bin.title=stamp(m)+'–'+stamp(m+1)+' · '+terms[k]
+  if(runs[0]?.k===k)runs[0].from=m
+  else runs.unshift({k,from:m,to:m+1})
+ }
+ const text=runs.map(v=>stamp(v.from)+'–'+stamp(v.to)+' '+terms[v.k]).join(' · ')
+ ticks.setAttribute('aria-label',text||tr('시작 시점','Start','開始時点'))
+ trace.querySelector('b').textContent=p.release?tr('모의 해제 완료','Simulated release','模擬解除済み'):tr('모의 연속 공실','Simulated vacancy','模擬連続空室')+' · '+count+'/10 min'
+ trace.querySelector('.traceHead span').textContent=stamp(Math.max(0,t-10))+'–'+stamp(t)
+ const hold=tr('해제 보류','Hold','解除保留')
+ let reason=terms[current]
+ if(current==='valid'){
+  const gap=runs.find(v=>v.k==='gap'&&v.to===start)
+  const disconnected=gap&&p.links.filter(e=>e.before==='normal'&&e.at<start).at(-1)
+  const prefix=gap?stamp(disconnected?.at??gap.from)+'–'+stamp(gap.to)+tr(' 수신 부족 · ',' gap · ',' 受信不足 · '):
+   start?stamp(start)+tr(' 복구 · ',' restored · ',' 復旧 · '):''
+  reason=prefix+(result.candidate?tr('현장 확인 후 수동 해제','Verify on site before manual release','現地確認後に手動解除'):
+   t+remaining>=60?tr('종료 전 10분 미충족','Not enough time before 11:00','終了までに10分未満'):
+   tr('남은 시간 ','Wait ','あと ')+remaining+tr('분',' min','分')+' → '+stamp(t+remaining))
+ }else if(current!=='released'){
+  if(current==='gap')reason+=' '+network.online+'/4'
+  reason+=' · '+hold
+ }
+ trace.querySelector('.traceReason').textContent=reason
+}
 function render(){
  const t=+$('minute').value
  // Rewinding across an action restores the preceding simulated signals.
@@ -240,9 +299,11 @@ function render(){
    p.release=false
    if(p===profiles.get(selected.id))release=false
   }
-  if(p.onlineAt!=null&&t<p.onlineAt){
-   p.link=p.oldLink
-   delete p.onlineAt
+  // As with simulated repairs, rewinding undoes later network changes.
+  while(p.links.length&&p.links.at(-1).at>t){
+   const event=p.links.pop()
+   p.link=event.before
+   p.onlineAt=event.previousStart
    if(p===profiles.get(selected.id))$('link').value=p.link
   }
   if(p.repair&&t<p.repair.at){
@@ -258,6 +319,7 @@ function render(){
  const {signals,network,result}=evaluateRoom(selected,t,profile)
  $('health').textContent=network.online+'/4 정상'
  review(t)
+ vacancyTrace(profile,t,signals,network,result)
  $('room').value=selected.id
  $('tag').textContent=label(selected)+' · '+Math.round(selected.area)+' m²'
  $('status').textContent=release?'예약 해제됨':result.status
@@ -299,6 +361,7 @@ $('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
  const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}
 $('mode').onchange=()=>{
  stop();release=false
+ profiles.get(selected.id).links=[]
  delete profiles.get(selected.id).onlineAt
  const mode=$('mode').value
  $('ble').value=({empty:0,meeting:3,ble:1,crowd:6,loss:0})[mode]
@@ -307,8 +370,10 @@ $('mode').onchange=()=>{
 }
 $('link').onchange=()=>{
  const p=profiles.get(selected.id)
+ if($('link').value===p.link)return
+ p.links.push({at:+$('minute').value,before:p.link,previousStart:p.onlineAt})
  if($('link').value==='normal'&&p.link!=='normal'){
-  p.onlineAt=+$('minute').value;p.oldLink=p.link
+  p.onlineAt=+$('minute').value
  }else delete p.onlineAt
  stop();release=false;render()
 }

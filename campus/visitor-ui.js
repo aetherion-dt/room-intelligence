@@ -182,6 +182,7 @@ function render(msg=''){
  const special={owner:()=>report(true),guest:guestView,field:fieldView}
  el('view').innerHTML=(special[mode]||views[page])()
  bindBookingStrip()
+ window.bookingView?.()
  if(key)document.querySelector('[data-key="'+key+'"]')?.focus({preventScroll:true})
  else if(cmd)Array.from(document.querySelectorAll('[data-cmd]')).find(n=>n.dataset.cmd===cmd&&n.dataset.id===id&&n.textContent===focus.textContent)?.focus({preventScroll:true})
 }

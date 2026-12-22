@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
-<title>회의실 3D 운영실 · Aetherion</title><link rel="stylesheet" href="style.css">
+<title>회의실 3D 운영실 · Aetherion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../../common/spatial.css">
 <header><b>AETHERION　/　회의실</b><a href="../campus.html?role=desk">600실 예약표 ↗</a></header>
 <main><section><div class="row"><h1>탈린공대</h1><small>실제 BIM · 모의 운영</small></div>
 <div id="scene"><canvas aria-label="탈린공대 4개 층 공간 모형. 회의실 선택 메뉴로도 조작할 수 있습니다."></canvas>
 <div id="levels"><button data-f="-1">전체</button><button data-f="3">3F</button><button data-f="2">2F</button><button data-f="1">1F</button><button data-f="0">B1</button></div>
-<button id="rotate">회전 ↻</button><span id="tag"></span></div>
+<span id="tag"></span></div>
 <div class="row"><select id="room" aria-label="모의 회의실"></select><small>공간 선택 · 드래그 회전</small></div></section>
 <aside><nav><button id="ops" aria-pressed="true">모의 운영</button><button id="demand" aria-pressed="false">수요 예측</button><button id="records" aria-pressed="false">실측 재생</button></nav>
 <div id="archive" hidden><div id="week" data-week="meeting" translate="no"></div>
@@ -83,4 +83,4 @@
 <p>예약 10:00–11:00. 10분간 연속 공실, 입실·체크인·BLE 신호 없음이 모두 성립하면 관리자에게 해제를 제안합니다. 결측·상충 시 해제하지 않습니다. 기기 수는 사람 수와 별개입니다. 예약 해제는 이 화면에만 적용됩니다.</p>
 <p>보관된 CO₂ 7개 시계열의 10시 평균 <span id="ref"></span> ppm을 기준으로 면적·인원·시간을 적용한 단순 예시입니다. 950 ppm은 모의 전환값입니다. 환기·조명 명령은 전송하지 않습니다. 예측 오차는 앞선 4일로 5번째 날을 추정한 평균 절대 오차입니다.</p>
 <a href="NOTICE.md">SmartlivingEPC · 출처와 저자</a> · <a href="https://doi.org/10.5281/zenodo.15782433">Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details></footer>
-<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="observations.js"></script><script src="replay.js"></script><script src="app.js"></script><script src="measurements.js"></script><script src="history-view.js"></script></html>
+<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="observations.js"></script><script src="replay.js"></script><script src="../../common/orbit.js"></script><script src="app.js"></script><script src="measurements.js"></script><script src="history-view.js"></script></html>

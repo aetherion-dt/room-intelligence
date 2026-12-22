@@ -155,6 +155,7 @@ function render(msg=''){
  const views=admin?[monitor,tickets,()=>state.events.map(t=>'<p>'+t+'</p>').join('')||'기록이 없습니다.']:[search,mine,mapView,climate]
  el('view').innerHTML=views[page]();window.refreshStory?.()
  bindBookingStrip()
+ window.bookingView?.()
 }
 el('role').onclick=()=>{admin=!admin;page=0;render()}
 el('reset').onclick=()=>location.reload()

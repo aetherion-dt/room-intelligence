@@ -1,0 +1,60 @@
+/* Camera controls shared by the WebGL model and projected floor views. */
+.orbitBar,.spatialView{
+ --orb-ink:#143347;--orb-quiet:#456073;--orb-base:#fff;--orb-plane:#edf4f7;
+ --orb-line:#c8d8e1;--orb-key:#086c68;--orb-active:#ddf4ed;
+ color:var(--orb-ink);font:500 13px/1.32 system-ui,sans-serif;box-sizing:border-box;
+ min-width:0;max-width:100%;width:100%;letter-spacing:normal;
+}
+:is([data-theme=dark],.dark,.night) :is(.orbitBar,.spatialView){
+ --orb-ink:#eef7ff;--orb-quiet:#b4cddd;--orb-base:#152c3d;--orb-plane:#0d1e2a;
+ --orb-line:#36526a;--orb-key:#85eed4;--orb-active:#153f43;
+}
+.orbitBar[hidden],.spatialView [hidden]{display:none!important}
+body .orbitBar{display:flex;align-items:center;justify-content:center;gap:5px 12px;flex-wrap:wrap;padding:6px 0;margin:0;text-align:center}
+.orbitBar .orbitHint{color:var(--orb-quiet);font-size:12px;line-height:1.45;padding:0}
+.orbitBar .touchText{display:none}
+body .orbitBar .orbitKeys{display:flex;gap:4px;align-items:center;justify-content:center;max-width:100%;flex-wrap:wrap}
+body .orbitBar .orbitKeys :is(button,select){
+ margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+ background:var(--orb-base);color:var(--orb-ink);border:1px solid var(--orb-line);
+ border-radius:8px;padding:0 7px;cursor:pointer;width:auto;min-width:0;
+ min-height:35px;height:35px;font:650 12px system-ui,sans-serif;white-space:nowrap;box-shadow:none;
+}
+body .orbitBar .orbitKeys button:not([data-orbit="home"]){font-size:18px;width:35px;padding:0}
+body .orbitBar .orbitKeys button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+body .orbitBar .orbitKeys button:is([aria-pressed=true],:hover){color:var(--orb-key);border-color:var(--orb-key);background:var(--orb-active)}
+.orbitBar :focus-visible,.spatialView :focus-visible,.orbitActive:focus-visible{outline:3px solid var(--orb-key,#007466);outline-offset:1px}
+.orbitActive,.spatialStage{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.orbitActive[data-drag],.spatialStage[data-drag]{cursor:grabbing}
+.orbitActive[data-drag=pan],.spatialStage[data-drag=pan]{cursor:move}
+body .spatialView{background:var(--orb-plane);border:1px solid var(--orb-line);border-radius:12px;padding:4px 5px;container-type:inline-size}
+body .spatialStage{position:relative;width:100%;aspect-ratio:var(--aspect);overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,var(--orb-base) -35%,transparent 75%)}
+body .spatialStage>canvas,body .spatialLabels{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;pointer-events:none}
+body .spatialStage .spatialLabels>*{
+ position:absolute;display:grid;gap:1px;transform:translate(-50%,-50%);
+ background:var(--orb-base);color:var(--orb-ink);font:700 clamp(10px,2.8cqw,13px)/1.22 system-ui,sans-serif;
+ border-radius:7px;border:1px solid var(--orb-line);border-top:3px solid var(--c);
+ padding:3px 7px;min-height:0;min-width:0;width:max-content;max-width:46%;
+ text-align:center;white-space:nowrap;box-sizing:border-box;box-shadow:0 2px 5px #152f4024;
+}
+body .spatialLabels button[data-scene]{pointer-events:auto;cursor:pointer}
+body .spatialLabels [data-scene] strong{font:inherit;color:inherit;margin:0;padding:0;display:block}
+body .spatialLabels [data-scene] small{font:600 .94em/1.28 system-ui,sans-serif;color:var(--orb-quiet);padding:0;margin:0}
+body .spatialLabels [data-scene][aria-pressed=true]{box-shadow:0 0 0 2px var(--c)}
+body .spatialView .spatialMagnification{position:absolute;right:5px;top:5px;color:var(--orb-ink);background:var(--orb-base);padding:3px 5px;border-radius:5px;font-size:11px;pointer-events:none}
+@media(pointer:coarse){
+ .orbitBar .pointerText{display:none}
+ .orbitBar .touchText{display:inline}
+ body .orbitBar .orbitKeys :is(button,select){min-height:39px;height:39px}
+}
+@container(max-width:535px){
+ body .spatialStage{aspect-ratio:var(--portrait)}
+ body .orbitBar .orbitKeys :is(button,select){padding:0 4px;font-size:11px}
+ body .orbitBar .orbitKeys button:not([data-orbit="home"]){width:31px}
+ body .spatialStage .spatialLabels>*{padding:2px 5px}
+}
+@container(max-width:295px){
+ body .orbitBar .orbitKeys{gap:3px}
+ body .orbitBar .orbitKeys button:not([data-orbit="home"]){width:29px}
+ body .orbitBar .orbitKeys select{max-width:89px}
+}

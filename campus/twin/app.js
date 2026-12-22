@@ -4,25 +4,57 @@ const $=id=>document.getElementById(id),names=['B1','1F','2F','3F']
 const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))
 const rooms=spaces.filter(r=>[1,4,7,52,59,60,75,78,90,94,106,109].includes(r.id))
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
-let selected=rooms[7],level=-1,angle=-.54,paths=[],timer,drag,tone,release=false
+let selected=rooms[7],level=-1,paths=[],timer,tone,release=false
 const label=r=>names[r.f]+' · R'+r.id
 for(const r of rooms)$('room').add(new Option(label(r),r.id))
 for(let n=0;n<=12;n++)$('ble').add(new Option(n+'대',n))
+const camera=window.attachOrbit(canvas,{
+ lang:new URLSearchParams(location.search).get('lang')||document.documentElement.lang,
+ after:$('scene'),onChange:draw,
+ onPick(x,y){
+  const u=x*canvas.width/canvas.clientWidth,v=y*canvas.height/canvas.clientHeight
+  const hit=paths.slice().reverse().find(([p])=>g.isPointInPath(p,u,v))
+  if(hit)select(hit[1],hit[1].f)
+ }
+})
+// This canvas projects orthographically and consumes only screen transforms.
+camera.bar.querySelector('[data-orbit="projection"]')?.remove()
+// Fixed world pivots and radial bounds keep every bearing at one magnification.
+const frames=new Map()
+for(const f of [-1,0,1,2,3]){
+ const list=spaces.filter(r=>f<0||r.f===f)
+ const points=list.flatMap(r=>r.p)
+ const middle=i=>{
+  const values=points.map(p=>p[i])
+  return (Math.min(...values)+Math.max(...values))/2
+ }
+ const cx=middle(0),cy=middle(1)
+ const radius=Math.max(...points.map(([x,y])=>Math.hypot(x-cx,y-cy)))
+ frames.set(f,{list,cx,cy,radius,height:f<0?57:3})
+}
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
- canvas.width=w*d;canvas.height=h*d;g.scale(d,d)
+ if(!w||!h)return
+ canvas.width=w*d;canvas.height=h*d;g.scale(canvas.width/w,canvas.height/h)
+ const v=camera.read(),angle=-.54-v.azimuth
  const c=Math.cos(angle),s=Math.sin(angle),multi=level<0
- const list=spaces.filter(r=>multi||r.f===level)
- function project([x,y],z){return [x*c-y*s,(x*s+y*c)*.48-z]}
- const points=list.flatMap(r=>r.p.map(p=>project(p,multi?r.f*18:0)))
- const bounds=i=>{const a=points.map(p=>p[i]);return [Math.min(...a),Math.max(...a)]}
- const [x0,x1]=bounds(0),[y0,y1]=bounds(1)
- const scale=Math.min((w-75)/(x1-x0),(h-24)/(y1-y0+3))
- function xy(p,z){const [x,y]=project(p,z);return [(w+24)/2+(x-(x0+x1)/2)*scale,h/2+(y-(y0+y1)/2)*scale]}
+ const {list,cx,cy,radius,height}=frames.get(level)
+ const pitch=Math.min(multi ? .72 : 1.32,Math.max(.22,Math.asin(.48)+v.elevation))
+ const tilt=Math.sin(pitch),rise=Math.cos(pitch)/Math.sqrt(1-.48**2)
+ const scale=v.scale*Math.min((w-74)/(2*radius),(h-18)/(radius*.96+height))
+ function project([x,y],z){
+  x-=cx;y-=cy
+  return [x*c-y*s,(x*s+y*c)*tilt-(z-height/2)*rise]
+ }
+ function xy(p,z){
+  const [x,y]=project(p,z)
+  return [(w+24)/2+v.dx+x*scale,h/2+v.dy+y*scale]
+ }
+ const dark=document.documentElement.dataset.theme==='dark'
  const path=ps=>{let a=new Path2D();ps.forEach(([x,y])=>a.lineTo(x,y));a.closePath();return a}
  function fill(a,color,stroke,width=.65){g.fillStyle=color;g.fill(a);g.strokeStyle=stroke;g.lineWidth=width;g.stroke(a)}
  const wash=g.createLinearGradient(0,0,0,h)
- wash.addColorStop(0,'#eef5f7');wash.addColorStop(1,'#d8e6ec')
+ wash.addColorStop(0,dark?'#172f43':'#eef5f7');wash.addColorStop(1,dark?'#0d1e2a':'#d8e6ec')
  g.fillStyle=wash;g.fillRect(0,0,w,h)
  g.save()
  g.strokeStyle='#8bafbf30';g.lineWidth=.7
@@ -216,6 +248,7 @@ function render(){
 }
 function stop(){clearInterval(timer);timer=null;$('play').textContent='재생 ▷'}
 function select(r,f){
+ if(level!==f)camera.reset()
  selected=r;level=f;stop()
  const p=profiles.get(r.id)
  $('mode').value=p.mode;$('link').value=p.link
@@ -225,15 +258,6 @@ function select(r,f){
 $('room').onchange=e=>{const r=rooms.find(r=>r.id===+e.target.value);select(r,r.f)}
 $('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
  const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}
-$('rotate').onclick=()=>{angle+=Math.PI/4;draw()}
-canvas.onpointerdown=e=>{drag=[e.clientX,angle];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag){angle=drag[1]+(e.clientX-drag[0])*.012;draw()}}
-canvas.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag[0])<5){
- const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio)
- const hit=paths.slice().reverse().find(([p])=>g.isPointInPath(p,(e.clientX-r.left)*d,(e.clientY-r.top)*d))
- if(hit)select(hit[1],hit[1].f)
-}drag=null}
-canvas.onpointercancel=()=>drag=null
 $('mode').onchange=()=>{
  stop();release=false
  const mode=$('mode').value
@@ -284,6 +308,7 @@ for(const id of ['ops','demand','records'])$(id).onclick=()=>{
 }
 $('ref').textContent=hourlyCO2[10]
 new ResizeObserver(draw).observe(canvas)
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
 $('mode').onchange()
 }
 

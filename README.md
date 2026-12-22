@@ -8,7 +8,9 @@ Choose a meeting duration and move the time slider. Each bar counts the rooms av
 
 [Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.
 
-Restore the simulated link in R1 and check whether the room remains occupied. In R52, confirm vacancy, advance to the ten-minute check and inspect whether the booking can be released. Undo the action to see why conflicting readings block release. The measurement replay separately compares two adjacent one-hour windows.
+At 10:12, inspect R1 for a lost sensor connection and R52 for conflicting signals. Select R78 to review a booking that appears unused. Move the clock back to 10:09, then forward to 10:10. The manual release control requires ten consecutive minutes of vacancy evidence and asks for an on-site check.
+
+Set the lighting receiver network to offline and restore it at 10:10. At 10:19 the booking is still on hold. At 10:20 the ten-minute window is complete again. This exercise only changes the simulated booking. Select **Measurement replay** to inspect the recorded data separately.
 
 ![Inspection queue with a 3D floor plan](docs/inspection.png)
 

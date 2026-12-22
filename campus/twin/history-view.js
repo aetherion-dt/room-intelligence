@@ -89,6 +89,35 @@
  weekly.className='weekly'
  weekly.innerHTML='<b>'+text('A week at a glance','일주일 한눈에 보기','1週間の推移')+'</b><small id="key"></small><div id="matrix"></div><small id="coverage"></small>'
  compare.after(weekly)
+ const pulse=document.createElement('div')
+ pulse.className='pulse'
+ const changeLabel=text('vs 1 hour ago','1시간 전 대비','1時間前との差')
+ const rangeLabel=text('Daily range','하루 범위 내 위치','日内範囲の位置')
+ pulse.innerHTML='<div><small>'+changeLabel+'</small><b id="hourDelta"></b></div><div><small>'+rangeLabel+'</small><div class="position"><span class="rail" aria-hidden="true"></span><b id="dayPosition"></b></div></div>'
+ weekly.before(pulse)
+ function showPulse(values,actual){
+  const value=values[slot]
+  const previous=week[days[days.indexOf(date.value)-1]]
+  const past=slot>=4?values[slot-4]:previous?.[metric][slot+92]
+  const lo=Math.min(...actual),hi=Math.max(...actual)
+  const pct=value!=null&&hi>lo?Math.round(100*(value-lo)/(hi-lo)):null
+  const delta=$('#hourDelta'),position=$('#dayPosition')
+  const unit=metric===2?text(' pp','%p','ポイント'):units[metric]
+  if(value==null)delta.textContent=missing
+  else if(past==null)delta.textContent=past===undefined?text('Before archive','기록 시작 전','記録開始前'):text('Prior missing','이전 기록 없음','前回欠測')
+  else {
+   const diff=Number((value-past).toFixed(2))
+   delta.textContent=(diff>0?'+':'')+diff+unit
+  }
+  position.textContent=value==null?missing:actual.length===1?text('1 sample','1건','1件'):pct===null?text('Flat','일정','一定'):pct+'%'
+  const rail=$('.rail')
+  rail.hidden=pct===null
+  rail.style.setProperty('--pos',pct+'%')
+  rail.style.setProperty('--ink',inks[metric])
+  const description=changeLabel+' '+delta.textContent+' · '+rangeLabel+' '+position.textContent
+  slider.setAttribute('aria-valuetext',slider.getAttribute('aria-valuetext')+' · '+description)
+  pulse.title=text('Two readings one hour apart. 0% = daily minimum, 100% = daily maximum.','한 시간 간격의 두 관측값을 비교합니다. 0%는 하루 최솟값, 100%는 최댓값입니다.','1時間離れた2つの観測値を比較。0%は当日最小、100%は当日最大です。')
+ }
  let tileMetric=-1,selectedTile
  function drawWeek(){
   if(tileMetric!==metric){
@@ -144,6 +173,7 @@
   $('strong').textContent=stamp(slot)
   slider.value=slot
   slider.setAttribute('aria-valuetext',stamp(slot)+' · '+tidy(current,metric))
+  showPulse(values,actual)
   $('.stat small').textContent=series[metric]+'  '+tidy(Math.min(...actual),metric)+' – '+tidy(Math.max(...actual),metric)+' · '+actual.length+'/96'
   all('.cards button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(metric===i))

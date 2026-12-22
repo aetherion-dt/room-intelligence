@@ -69,13 +69,14 @@ function draw(){
   const base=r.p.map(p=>xy(p,z)),top=r.p.map(p=>xy(p,z+(high?3:1.1)))
   for(let i=1;i<base.length;i++)fill(path([base[i-1],base[i],top[i],top[i-1]]),high?'#244758':'#b9cbd6','#9db4c1')
   const face=path(top)
-  fill(face,high?tone:active?'#81d7bf':'#f7fafc',high?'#163951':'#8ba7b6',high?1.8:.8)
+  const mark=$('controls').hidden?null:priorityColors.get(r.id)
+  fill(face,mark||(high?tone:active?'#81d7bf':'#f7fafc'),high?'#163951':'#8ba7b6',high?1.8:.8)
   if(active)paths.push([face,r])
   if(!multi&&active&&!high&&w>360){g.fillStyle='#132e43';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('R'+r.id,...xy(r.mid,z+1.6))}
  }
  const [x,y]=xy(selected.mid,(multi?selected.f*18:0)+3)
  const glow=g.createRadialGradient(x,y,2,x,y,23)
- glow.addColorStop(0,tone);glow.addColorStop(1,'transparent')
+ glow.addColorStop(0,$('controls').hidden?tone:priorityColors.get(selected.id)||tone);glow.addColorStop(1,'transparent')
  g.fillStyle=glow;g.fillRect(x-23,y-23,46,46)
  const px=Math.max(46,Math.min(w-46,x+(x>w/2?-53:53))),py=y<46?y+30:y-30
  g.save();g.lineWidth=1.6;g.strokeStyle='#0e3c50';g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke()
@@ -93,12 +94,13 @@ const queue=document.createElement('div')
 queue.id='reviewRooms'
 queue.setAttribute('translate','no')
 $('controls').prepend(queue)
-const lang=document.documentElement.lang.split('-')[0]
+const lang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
 const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
 function evaluateRoom(r,t,p){
  const signals=sample(p.mode,t,r.area,p.devices,hourlyCO2[10])
  const network=FixtureBLE.simulate('R'+r.id,['L1','L2','L3','L4'],signals.people,signals.ble,p.link)
  // A repaired feed cannot backfill confirmed vacancy.
+ if(p.onlineAt!=null)signals.emptyMinutes=Math.min(signals.emptyMinutes,Math.max(0,t-p.onlineAt))
  if(p.repair)signals.emptyMinutes=Math.min(signals.emptyMinutes,Math.max(0,t-p.repair.at))
  const result=decide({...signals,ble:network.heard})
  if(network.hold&&network.online<4&&!signals.people){
@@ -106,48 +108,69 @@ function evaluateRoom(r,t,p){
  }
  return {signals,network,result}
 }
+const priorityColors=new Map()
+const queueHeading=document.createElement('strong')
+const queueList=document.createElement('div')
+queueList.className='reviewList'
+queue.append(queueHeading,queueList)
+const checkButtons=new Map()
 function review(t){
  const checks=[]
+ priorityColors.clear()
  for(const r of rooms){
   const p=profiles.get(r.id)
-  if(p.release)continue
+  if(p.release){priorityColors.set(r.id,'#b6bdc7');continue}
   const {signals,network,result}=evaluateRoom(r,t,p)
+  const elapsed=signals.emptyMinutes,remaining=10-elapsed
   let rank,reason
   if(signals.people==null){
-   rank=0;reason=tr('센서 단절 · 해제 보류','Sensor offline · Hold','センサー断 · 保留')
+   rank=0;reason=tr('센서 단절 · 해제 보류','Sensor offline · Hold','センサー断 · 解除保留')
   }else if(network.online<4){
-   rank=0;reason=tr('수신망 확인','Check receivers','受信確認')+' '+network.online+'/4'
+   rank=0;reason=tr('수신망 점검','Check receivers','受信確認')+' '+network.online+'/4'
   }else if(result.status==='현장 확인'){
-   rank=1;reason=tr('공실·기기 신호 상충','Vacant but device detected','空室・機器信号矛盾')
-  }else if(p.repair&&signals.people===0&&!result.candidate){
-   rank=2;reason=tr('복구 후 공실','Vacant since recovery','復旧後の空室')+' '+signals.emptyMinutes+'/10 min'
+   rank=1;reason=tr('공실·기기 신호 상충','Conflicting signals','空室・機器信号矛盾')
   }else if(result.candidate){
-   const t=signals.emptyMinutes
-   rank=2;reason=tr('공실 '+t+'분 · 현장 확인','Empty '+t+' min · Verify','空室'+t+'分 · 要確認')
+   rank=2;reason=tr('공실 '+elapsed+'분 · 현장 확인','Vacant '+elapsed+' min · Verify','空室'+elapsed+'分 · 要確認')
+  }else if(signals.people===0){
+   rank=3
+   const until=t+remaining
+   reason=until<60?tr('확인 예정 ','Recheck ','再確認 ')+stamp(until):tr('종료 전 확인 불가','Too late to verify','終了前に確認不可')
   }else continue
-  checks.push({r,rank,reason})
+  const color=['#ff957e','#ff957e','#ffca65','#82b8fb'][rank]
+  priorityColors.set(r.id,color)
+  checks.push({r,rank,reason,elapsed,remaining,color})
  }
- checks.sort((a,b)=>a.rank-b.rank||a.r.id-b.r.id)
- const title=tr('모의 예약 점검','Simulated booking checks','模擬予約点検')+' · '+checks.length+'/'+rooms.length
- const key=JSON.stringify([title,selected.id,checks.map(c=>[c.r.id,c.reason])])
- if(queue.dataset.state===key)return
- queue.dataset.state=key
- const focus=queue.contains(document.activeElement)?document.activeElement.dataset.review:null
- const heading=document.createElement('strong')
- heading.textContent=title
- queue.replaceChildren(heading)
- checks.forEach(({r,reason},i)=>{
-  const b=document.createElement('button')
-  b.type='button';b.dataset.review=r.id
-  b.setAttribute('aria-pressed',r.id===selected.id)
-  b.textContent=(i+1)+'. R'+r.id+' · '+reason
-  b.onclick=()=>{
-   select(r,r.f)
-   $('scene').scrollIntoView({block:'nearest'})
+ checks.sort((a,b)=>a.rank-b.rank||(a.rank>=2?b.elapsed-a.elapsed:0)||a.r.id-b.r.id)
+ const wait=checks.filter(c=>c.rank===3).length
+ queueHeading.textContent=tr('모의 예약','Simulated','模擬予約')+' · '+stamp(t)+'  /  '+tr('지금 확인 ','Check now ','要確認 ')+(checks.length-wait)+' · '+tr('대기 ','Wait ','待機 ')+wait
+ const keep=new Set(checks.map(c=>c.r.id))
+ for(const [id,b] of checkButtons)if(!keep.has(id))b.remove()
+ checks.forEach(({r,rank,reason,elapsed,remaining,color},i)=>{
+  let b=checkButtons.get(r.id)
+  if(!b){
+   b=document.createElement('button')
+   b.type='button';b.dataset.review=r.id
+   b.innerHTML='<b></b><span></span><em></em><progress max="10" aria-hidden="true"></progress>'
+   b.onclick=()=>{
+    camera.reset()
+    select(r,r.f)
+    const rect=$('scene').getBoundingClientRect()
+    if(rect.bottom<36||rect.top>innerHeight)$('scene').scrollIntoView({block:'nearest'})
+   }
+   checkButtons.set(r.id,b)
   }
-  queue.append(b)
-  if(focus===String(r.id))b.focus({preventScroll:true})
+  b.setAttribute('aria-pressed',r.id===selected.id)
+  b.dataset.priority=rank
+  b.firstChild.textContent=(i+1)+'. R'+r.id
+  b.querySelector('span').textContent=reason
+  b.querySelector('em').textContent=rank===3&&t+remaining>=60?tr('보류','Hold','保留'):rank===3?tr('대기 ','Wait ','待機 ')+remaining+tr('분',' min','分'):
+   rank===2?tr('방문','Visit','現地'):tr('점검','Check','点検')
+  const bar=b.querySelector('progress')
+  bar.hidden=rank!==3
+  bar.value=Math.min(10,elapsed)
+  if(queueList.children[i]!==b)queueList.insertBefore(b,queueList.children[i]||null)
  })
+ queueList.hidden=!checks.length
 }
 const repairBox=document.createElement('div')
 repairBox.id='repairBox'
@@ -188,6 +211,9 @@ function repairView(p,t,signals,result){
 }
 $('tryRepair').onclick=()=>{
  stop()
+ if(repairBox.hidden||$('tryRepair').disabled)return
+ $('tryRepair').disabled=true
+ setTimeout(()=>{$('tryRepair').disabled=false},350)
  const p=profiles.get(selected.id),t=+$('minute').value
  if(p.repair){
   p.mode=p.repair.mode;p.devices=p.repair.devices
@@ -210,6 +236,15 @@ function render(){
  const t=+$('minute').value
  // Rewinding across an action restores the preceding simulated signals.
  for(const p of profiles.values()){
+  if(p.release&&t<p.releasedAt){
+   p.release=false
+   if(p===profiles.get(selected.id))release=false
+  }
+  if(p.onlineAt!=null&&t<p.onlineAt){
+   p.link=p.oldLink
+   delete p.onlineAt
+   if(p===profiles.get(selected.id))$('link').value=p.link
+  }
   if(p.repair&&t<p.repair.at){
    p.mode=p.repair.mode;p.devices=p.repair.devices;p.release=false
    delete p.repair
@@ -232,7 +267,7 @@ function render(){
  $('light').textContent=result.light==null?'유지':result.light+'%'
  $('vent').textContent=result.vent
  $('release').disabled=!result.candidate||release
- if(release)$('status').textContent='해제 · '+(60-t)+'분 확보'
+ if(release)$('status').textContent=tr('모의 해제 · ','Simulated release · ','模擬解除 · ')+stamp(profile.releasedAt)+' · '+(60-profile.releasedAt)+' min'
  $('why').textContent=release?'모의 예약만 해제했습니다. 초기화로 다시 시작하세요.':({
  '미사용 의심':'10분 이상 연속 공실입니다. 현장 확인 후 모의 예약을 해제할 수 있습니다.',
  '현장 확인':'BLE 신호와 공실 판단이 다릅니다. 기기 수를 인원으로 환산하지 않습니다.',
@@ -241,6 +276,10 @@ function render(){
  '신호 누락':'재실과 공기질을 확인할 수 없어 예약과 조명 상태를 유지합니다.'
  })[result.status]
  if(network.online<4&&!signals.people)$('why').textContent='조명 수신기 보고가 누락돼 예약 해제와 자동 감광을 보류합니다.'
+ $('why').translate=!(profile.onlineAt!=null&&signals.people===0&&network.online===4&&!network.hold&&!result.candidate)
+ $('status').translate=!release
+ if(profile.onlineAt!=null&&signals.people===0&&network.online===4&&!network.hold&&!result.candidate)
+  $('why').textContent=tr('수신 복구 후 연속 공실 ','Vacant since reconnection ','受信復旧後の連続空室 ')+signals.emptyMinutes+'/10 min'
  repairView(profile,t,signals,result)
  tone=release?'#b6bdc7':result.candidate?'#ffb23d':result.vent==='환기 강화'?'#ff866e':'#51b5fc'
  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===level))
@@ -260,17 +299,32 @@ $('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
  const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}
 $('mode').onchange=()=>{
  stop();release=false
+ delete profiles.get(selected.id).onlineAt
  const mode=$('mode').value
  $('ble').value=({empty:0,meeting:3,ble:1,crowd:6,loss:0})[mode]
  $('ble').disabled=mode==='empty'
  $('minute').value=mode==='crowd'?35:12;render()
 }
-$('link').onchange=$('minute').oninput=$('ble').onchange=()=>{stop();release=false;render()}
+$('link').onchange=()=>{
+ const p=profiles.get(selected.id)
+ if($('link').value==='normal'&&p.link!=='normal'){
+  p.onlineAt=+$('minute').value;p.oldLink=p.link
+ }else delete p.onlineAt
+ stop();release=false;render()
+}
+$('minute').oninput=()=>{stop();render()}
+$('ble').onchange=()=>{stop();release=false;render()}
 $('play').onclick=()=>{if(timer)return stop()
- release=false;if(+$('minute').value>=59)$('minute').value=0
+ if(+$('minute').value>=59){$('minute').value=0;render()}
  $('play').textContent='정지 Ⅱ'
  timer=setInterval(()=>{$('minute').stepUp();render();if(+$('minute').value>=59)stop()},500)}
-$('release').onclick=()=>{stop();release=true;render()}
+$('release').onclick=()=>{
+ if($('release').disabled)return
+ stop()
+ profiles.get(selected.id).releasedAt=+$('minute').value
+ release=true
+ render()
+}
 $('reset').onclick=()=>{delete profiles.get(selected.id).repair;$('link').value='normal';$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
 const imports=new Map()
 $('csv').onchange=async e=>{
@@ -304,6 +358,7 @@ for(const id of ['ops','demand','records'])$(id).onclick=()=>{
  stop();pauseArchive()
  $('controls').hidden=id!=='ops';$('forecast').hidden=id!=='demand';$('archive').hidden=id!=='records'
  for(const k of ['ops','demand','records'])$(k).setAttribute('aria-pressed',k===id)
+ draw()
  if(id==='demand')demand()
 }
 $('ref').textContent=hourlyCO2[10]

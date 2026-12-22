@@ -58,3 +58,14 @@ nav button{padding-inline:3px}
 
 #scene canvas:focus-visible{outline:3px solid #0c8177;outline-offset:-3px}
 html[data-theme=dark] #tag{background:#102838ed;color:#e6f5ff}
+#reviewRooms{max-height:none;overflow:visible;min-width:0;gap:5px;font-variant-numeric:tabular-nums}
+#reviewRooms .reviewList{max-height:202px;overflow:auto;overscroll-behavior:contain;min-width:0}
+#reviewRooms button{display:grid;width:100%;grid-template-columns:60px minmax(0,1fr) auto;align-items:center;gap:2px 5px;margin:0 0 4px;border-inline-start:6px solid #ff957e;overflow-wrap:anywhere}
+#reviewRooms button[data-priority="2"]{border-inline-start-color:#ffca65}
+#reviewRooms button[data-priority="3"]{border-inline-start-color:#82b8fb}
+#reviewRooms em{font:600 12px system-ui}
+#reviewRooms progress{grid-column:2/-1;width:100%;height:6px;accent-color:#2670bc}
+html[data-theme=dark] #reviewRooms strong,html[data-theme=dark] #repairBox strong{color:#b4e8ee}
+html[data-theme=dark] #reviewRooms button:not([aria-pressed=true]),html[data-theme=dark] #repairBox,html[data-theme=dark] #repairBox button{background:#183345;color:#edf7fa}
+html[data-theme=dark] #reviewRooms button[aria-pressed=true]{color:white;background:#08685e}
+@media(max-width:380px){#reviewRooms button{font-size:12px;grid-template-columns:53px minmax(0,1fr) auto;padding-inline:5px}#controls .row{flex-wrap:wrap}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics div{overflow-wrap:anywhere}nav button{min-width:0;overflow-wrap:anywhere}}

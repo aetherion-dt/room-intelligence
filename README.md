@@ -4,6 +4,8 @@
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
+[Explore the TalTech meeting room model](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) and open its records tab. **TalTech sensor replay** compares a week of temperature, humidity, CO₂ and particulate measurements in 15-minute steps. Follow the link below the chart to carry the selected interval into the 3D operations model. The [sensor data](campus/twin/SOURCES.md) has no verified match to an individual meeting room. The reservation model stays independent.
+
 Open [visitor.html](visitor.html) and press **자동 시연** to replay a search for a meeting room. Adjust party size, equipment or start time, then select a row to inspect a conflict. The recommendation minimizes spare seats among eligible rooms. Confirmation rechecks availability against the current tab. Bookings, check-in, route guidance and operator actions are simulations. Reloading clears the session.
 
 To inspect public UK committee schedules separately, run `python3 reference.py` with Python 3.10+ and time zone data, open the printed loopback URL and choose **공개 일정 조회**. This optional read-only tool caches results for 15 minutes. It requests up to 100 oral evidence events from the past 14 through the next 30 days. Times use London local time. A missing event does not imply an available room. These records do not alter the simulated schedule.

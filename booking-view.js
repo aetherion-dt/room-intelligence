@@ -58,9 +58,12 @@
   if(i<0)return
   syncTabs()
   chosen=i
+  window.previewBooking?.(i)
   picker.value=i
   route=directions(i,state.closed,filter.n)
-  panel.querySelector('[role=status]').textContent=clock(filter.start)+'–'+clock(filter.start+filter.duration)+' · '+status(i)+(route.door?' · '+route.door.meters+' m':tr(' · 통행 불가',' · No access',' · 通行不可'))
+  const distance=tr('로비에서 ','Lobby → Room ','ロビーから ')+rooms[i].id+tr('실까지','','室まで')
+  panel.querySelector('[role=status]').textContent=document.getElementById('bookingQuick') ? distance+(route.door?' · '+route.door.meters+' m':tr(' · 통행 불가',' · No access',' · 通行不可')) :
+   clock(filter.start)+'–'+clock(filter.start+filter.duration)+' · '+status(i)+(route.door?' · '+route.door.meters+' m':tr(' · 통행 불가',' · No access',' · 通行不可'))
   panel.querySelector('button').disabled=!cards.has(i)
   for(const [r,card] of cards)card.classList.toggle('sceneSelected',panel.open&&r===chosen)
   if(!panel.open||!panel.isConnected)return
@@ -158,7 +161,7 @@
    const b=document.createElement('button')
    b.type='button';b.translate=false;b.textContent='3D'
    b.setAttribute('aria-label',title+' '+rooms[i].id)
-   b.onclick=()=>{panel.open=true;select(i);panel.scrollIntoView({block:'nearest'});picker.focus({preventScroll:true})}
+   b.onclick=()=>{panel.open=true;select(i);panel.scrollIntoView({block:'nearest'});;(document.querySelector('#bookingQuick select')||picker).focus({preventScroll:true})}
    card.querySelector('.actions:last-child').append(b)
   }
   if(!cards.size&&!story){view?.destroy();view=null;panel.open=false;return}

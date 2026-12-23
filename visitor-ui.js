@@ -3,7 +3,7 @@ let state=newDay(),admin=false,page=0,filter={start:540,duration:30,n:3,gear:''}
 const complaints=['환기가 필요해요','너무 더워요','너무 추워요','먼지가 느껴져요']
 const signals=['비어 있음','재실','미상']
 const closures=['전체 개방','로비 북쪽 통로 폐쇄','북쪽 통로와 A실 입구 폐쇄']
-const button=(label,cmd,id='',primary=false)=>`<button data-cmd="${cmd}" data-id="${id}" class="${primary?'primary':''}">${label}</button>`
+const button=(label,cmd,id='',primary=false)=>`<button data-cmd="${cmd}" ${cmd==='change'?'data-action="'+label+'"':''} data-id="${id}" class="${primary?'primary':''}">${label}</button>`
 function select(label,key,list,value,format=String){
  return `<label>${label}<select data-key="${key}">${list.map(v=>`<option value="${v}" ${v===value?'selected':''}>${format(v)}</option>`).join('')}</select></label>`
 }
@@ -97,7 +97,7 @@ function search(){
 }
 function mine(){
  const list=state.bookings.map((b,i)=>({b,i})).filter(x=>x.b.mine).reverse()
- return list.map(({b,i})=>`<article>${roomName(b.room)}${live(b)?access(b.room):''}<p>${spanTime(b)} · <strong>${b.status}</strong></p>
+ return list.map(({b,i})=>`<article data-booking="${i}">${roomName(b.room)}${live(b)?access(b.room):''}<p>${spanTime(b)} · <strong>${b.status}</strong></p>
  ${live(b)?`<div class="actions">${b.status==='예약'?(active(state,b)?button('체크인','change',i,true):'<small>시작 시각부터 체크인 가능</small>')+button('취소','change',i):button('15분 연장','change',i)+button('퇴실','change',i,true)}
  ${button('길 안내','guide',i)}${button('의견','opinion',b.room)}</div>`:''}</article>`).join('')||'<p>아직 예약이 없습니다.</p>'+button('회의실 찾기','tab',0,true)
 }
@@ -155,6 +155,7 @@ function render(msg=''){
  const views=admin?[monitor,tickets,()=>state.events.map(t=>'<p>'+t+'</p>').join('')||'기록이 없습니다.']:[search,mine,mapView,climate]
  el('view').innerHTML=views[page]();window.refreshStory?.()
  bindBookingStrip()
+ window.bindVisitorFlow(msg)
  window.bookingView?.()
 }
 el('role').onclick=()=>{admin=!admin;page=0;render()}
@@ -205,7 +206,7 @@ document.addEventListener('click',e=>{
   msg=reserve(state,i,start,duration,n,gear)
   if(msg.endsWith('완료')){page=1;focusRoom=i;party=n}
  }
- if(cmd==='change')msg=changeBooking(state,b,e.target.textContent)
+ if(cmd==='change')msg=changeBooking(state,b,e.target.dataset.action)
  if(cmd==='map'||cmd==='guide'){
   focusRoom=cmd==='map'?i:b.room
   party=cmd==='map'?filter.n:b.people

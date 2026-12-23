@@ -3,7 +3,7 @@ let state=newDay(),admin=mode==='desk',page=mode==='desk'?4:0,filter={start:540,
 const complaints=['환기가 필요해요','너무 더워요','너무 추워요','먼지가 느껴져요']
 const signals=['비어 있음','재실','미상']
 const closures=['전체 개방','로비 북쪽 통로 폐쇄','북쪽 통로와 A실 입구 폐쇄']
-const button=(label,cmd,id='',primary=false)=>`<button data-cmd="${cmd}" data-id="${id}" class="${primary?'primary':''}">${label}</button>`
+const button=(label,cmd,id='',primary=false)=>`<button data-cmd="${cmd}" ${cmd==='change'?'data-action="'+label+'"':''} data-id="${id}" class="${primary?'primary':''}">${label}</button>`
 function select(label,key,list,value,format=String){
  return `<label>${label}<select data-key="${key}">${list.map(v=>`<option value="${v}" ${v===value?'selected':''}>${format(v)}</option>`).join('')}</select></label>`
 }
@@ -100,7 +100,7 @@ function search(){
 }
 function mine(){
  const list=state.bookings.map((b,i)=>({b,i})).filter(x=>x.b.mine).reverse()
- return list.map(({b,i})=>`<article>${roomName(b.room)}${live(b)?access(b.room):''}${b.status==='취소'&&b.cancelledAt===state.now?button('취소 되돌리기','undo',i):''}<p>${spanTime(b)} · <strong>${b.status}</strong></p>
+ return list.map(({b,i})=>`<article data-booking="${i}">${roomName(b.room)}${live(b)?access(b.room):''}${b.status==='취소'&&b.cancelledAt===state.now?button('취소 되돌리기','undo',i):''}<p>${spanTime(b)} · <strong>${b.status}</strong></p>
  ${live(b)?`<div class="actions">${b.status==='예약'?(active(state,b)?button('체크인','change',i,true):'<small>시작 시각부터 체크인 가능</small>')+button('취소','change',i):button('15분 연장','change',i)+button('퇴실','change',i,true)}
  ${button('길 안내','guide',i)}${button('의견','opinion',b.room)}</div>`:''}</article>`).join('')||'<p>아직 예약이 없습니다.</p>'+button('회의실 찾기','tab',0,true)
 }
@@ -182,6 +182,7 @@ function render(msg=''){
  const special={owner:()=>report(true),guest:guestView,field:fieldView}
  el('view').innerHTML=(special[mode]||views[page])()
  bindBookingStrip()
+ window.bindVisitorFlow(msg)
  window.bookingView?.()
  if(key)document.querySelector('[data-key="'+key+'"]')?.focus({preventScroll:true})
  else if(cmd)Array.from(document.querySelectorAll('[data-cmd]')).find(n=>n.dataset.cmd===cmd&&n.dataset.id===id&&n.textContent===focus.textContent)?.focus({preventScroll:true})
@@ -258,7 +259,7 @@ document.addEventListener('click',e=>{
   msg=reserve(state,i,start,duration,n,gear)
   if(msg.endsWith('완료')){page=1;focusRoom=i;party=n}
  }
- if(cmd==='change')msg=changeBooking(state,b,e.target.textContent)
+ if(cmd==='change')msg=changeBooking(state,b,e.target.dataset.action)
  if(cmd==='map'||cmd==='guide'){
   focusRoom=cmd==='map'?i:b.room
   party=cmd==='map'?filter.n:b.people

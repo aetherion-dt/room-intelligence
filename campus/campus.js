@@ -111,6 +111,7 @@ function inspect(i,q,warning=''){
  $('schedule').innerHTML=`<small>${room.tower}동 ${room.floor}층 · 정원 ${room.size}명 · ${room.gear}</small>
  <h2>${clock(q.start)}–${clock(q.start+q.duration)} · ${q.n}명</h2>
  <details><summary>오늘 예약 ${times.length}건</summary>${times.map(b=>clock(b.start)+'–'+clock(b.end)).join(' · ')}</details>`
+ $('note').removeAttribute('data-booked')
  $('note').textContent=warning||error
  $('choices').replaceChildren()
  if(error){
@@ -142,6 +143,21 @@ $('choices').onclick=e=>{
  if(other)inspect(+other,current.q)
  if(later)inspect(current.i,{...current.q,start:+later})
 }
+const receipt=document.createElement('button')
+receipt.id='viewReceipt'
+receipt.type='button'
+receipt.className='primary'
+receipt.translate=false
+receipt.textContent=({en:'My bookings',ja:'予約を確認'})[document.documentElement.lang.split('-')[0]]||'내 예약 확인'
+receipt.hidden=true
+$('close').after(receipt)
+receipt.onclick=()=>{
+ $('detail').close()
+ const summary=$('reservations').querySelector('summary')
+ summary.scrollIntoView({block:'center'})
+ summary.focus({preventScroll:true})
+}
+$('detail').addEventListener('close',()=>{receipt.hidden=true})
 $('close').onclick=()=>$('detail').close()
 if(!desk)$('book').onclick=()=>{
  if(!current||!$('detail').open)return
@@ -152,8 +168,10 @@ if(!desk)$('book').onclick=()=>{
  if(before===campus.mine.length){inspect(i,q,msg+' · 다시 선택하세요.');return}
  $('book').hidden=true
  $('reservations').open=true
+ $('note').dataset.booked='true'
  $('note').textContent=msg
- $('close').focus()
+ receipt.hidden=false
+ receipt.focus()
  draw()
 }
 

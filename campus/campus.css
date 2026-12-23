@@ -137,3 +137,9 @@ html{scroll-padding-bottom:0}
  #content:has(#suggestion) #summary{margin:6px 0 10px}
  #board #guide{font-size:18px}
 }
+
+#detail #viewReceipt[hidden]{display:none}
+#detail #note[data-booked]{display:flex;align-items:center;gap:10px;background:#e3f5ec;border:1px solid #97d8bb;color:#055744;border-radius:10px;font-weight:650}
+#detail #note[data-booked]::before{content:"✓";border-radius:50%;background:#08705c;color:white;width:24px;height:24px;flex:none;line-height:24px;text-align:center}
+html[data-theme=dark] #detail #note[data-booked]{background:#103f3c!important;color:#bcfae5!important;border-color:#327566!important}
+#detail #viewReceipt{min-height:44px}

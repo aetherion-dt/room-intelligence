@@ -36,3 +36,12 @@
 #story .st-strip .st-kpi{margin:4px 0;color:#20496a}
 #story .st-strip button{min-height:34px;padding:5px 10px;color:#174b6f;border-color:#b4cbd9}
 #story .st-strip .st-label{color:#2a6387;letter-spacing:0}
+
+#story .orbitKeys button[data-orbit]{
+ min-width:36px;
+ flex:0 0 auto;
+}
+@media(pointer:coarse){
+ #story .orbitKeys button[data-orbit]{min-width:40px;min-height:42px}
+ #story .orbitKeys{row-gap:6px}
+}

@@ -39,11 +39,13 @@
   const W=box.clientWidth,H=160
   if(!W)return
   const pad=W<430?tr(34,54,34):64,x=m=>pad+14+m*(W-pad-34)/100,top=62,low=116,start=h*60
+  // Four digits need about 34 pixels. On narrow screens every other value moves up.
+  const tight=x(15)-x(0)<36
   const dot=(cx,cy,kind)=>`<circle class="${kind}" cx="${cx}" cy="${cy}" r="8"/>`
   const scale=[0,30,60,90].map(m=>`<path class="grid" d="M${x(m)} 30V${low+18}"/><text class="hourMark" x="${x(m)}" y="${low+36}">${clock(start+m)}</text>`).join('')
   const rows=values(h).map((v,i)=>{
    const m=i*15,arrives=late===null?null:m+late,used=arrives!==null&&arrives<60,a=x(m)
-   return `<text x="${a}" y="${top-17}">${plain(v)}</text>`+
+   return `<text x="${a}" y="${top-17-(tight&&i%2===0?14:0)}">${plain(v)}</text>`+
     (arrives===null?`<path class="lost" d="M${a} ${top+9}V${low-14}"/><path class="cross" d="M${a-6} ${low-6}l12 12m0-12l-12 12"/>`:
      `<path class="${used?'link':'lost'}" d="M${a} ${top+9}L${x(arrives)} ${low-9}"/>`+dot(x(arrives),low,used?'used':'unused'))+dot(a,top,'measured')
   }).join('')

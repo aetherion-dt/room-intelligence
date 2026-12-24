@@ -7,8 +7,8 @@ body header.pageTitle,body:has(>#labsPath) header.pageTitle{position:static;widt
 header.pageTitle h1{font-size:21px;line-height:28px}
 header.pageTitle p{font-size:14px;line-height:21px;color:var(--quiet)}
 @media(min-width:760px){header.pageTitle h1{font-size:26px;line-height:34px}header.pageTitle p{font-size:15px}}
-@media(max-width:374px){header.pageTitle h1{min-height:56px}}
-@media(max-width:389px){:lang(en) header.pageTitle p{min-height:42px}}
+@media(max-width:369px){:lang(en) header.pageTitle h1{min-height:56px}:lang(en) header.pageTitle p{min-height:42px}}
+@media(max-width:329px){:lang(ko) header.pageTitle h1{min-height:56px}}
 .source{margin:0 0 8px;font-size:14px;line-height:21px;color:var(--quiet)}
 .fold,.fold small,.fold p{font-size:14px;line-height:1.55}
 .fold>p{margin:0 0 10px;color:var(--quiet)}
@@ -114,6 +114,9 @@ body #scene .orbitBar .orbitKeys button+button{border-left:1px solid var(--edge)
 
 /* Recorded readings with an assumed delay */
 .choice{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+/* Break before 遅れ, not inside it. The site that hosts the page resets word breaking for Japanese. */
+html:lang(ja) #delays button{word-break:keep-all!important}
+@media(max-width:339px){#delays button{padding-inline:0}}
 .choice button{padding:4px;font-size:14px;line-height:1.25}
 .choice button[aria-pressed=true]{background:var(--key);border-color:var(--key);color:var(--keyInk)}
 #arrivals{min-height:160px;min-width:0}

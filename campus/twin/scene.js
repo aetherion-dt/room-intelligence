@@ -135,15 +135,16 @@ function createScene(canvas,{spaces,rooms,lang,container,onPick,look}){
   }
   function text(value,x,y,color,font){g.fillStyle=color;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(value,x,y)}
   const menu=(canvas.parentElement.querySelector('select')?.offsetWidth||0)+14
-  // No half-covered names: the room menu sits above and the view buttons below.
-  for(const [r,[x,y]] of names)if(x>left+20&&x<w-20&&y>12&&y<h-66&&(y>66||x<w-menu-20))text('R'+r.id,x,y,colour.ink,'650 13px system-ui')
-  for(const [r,[x,y],seen] of flags.sort((a,b)=>(a[0].id===selected.id)-(b[0].id===selected.id))){
-   const chosen=r.id===selected.id,label='R'+r.id+(chosen?' · '+seen.label:'')
-   g.font='700 13px system-ui'
-   const wide=g.measureText(label).width+20
-   const py=clamp(y-(near?20:26),20,h-20)
-   // The room menu covers the upper right corner.
-   const px=clamp(x,left+wide/2+8,(py<62?w-menu:w-8)-wide/2)
+  g.font='700 13px system-ui'
+  const pills=flags.sort((a,b)=>(a[0].id===selected.id)-(b[0].id===selected.id)).map(([r,[x,y],seen])=>{
+   const label='R'+r.id+(r.id===selected.id?' · '+seen.label:''),wide=g.measureText(label).width+20
+   // The room menu covers the upper right corner. A label that does not fit beside it goes below.
+   const from=left+wide/2+8,above=clamp(y-(near?20:26),20,h-20),py=above<63&&from>w-menu-wide/2?63:above
+   return {label,wide,x,y,py,px:clamp(x,from,(py<63?w-menu:w-8)-wide/2)}
+  })
+  // No half-covered names: the room menu sits above, the view buttons below, and a label may be in between.
+  for(const [r,[x,y]] of names)if(x>left+20&&x<w-20&&y>12&&y<h-66&&(y>66||x<w-menu-20)&&!pills.some(p=>Math.abs(p.px-x)<p.wide/2+18&&Math.abs(p.py-y)<22))text('R'+r.id,x,y,colour.ink,'650 13px system-ui')
+  for(const {label,wide,x,y,px,py} of pills){
    g.strokeStyle=colour.pill;g.lineWidth=1.8;g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke()
    if(!near){g.beginPath();g.arc(x,y,4,0,7);g.fillStyle=colour.pill;g.fill()}
    g.beginPath();g.roundRect(px-wide/2,py-13,wide,26,8);g.fillStyle=colour.pill;g.fill()

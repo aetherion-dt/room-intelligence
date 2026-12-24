@@ -2,6 +2,13 @@
 :root{--gone:#b5482b;--goneSoft:#f6c3b3;--mixed:#c98a12;--mixedSoft:#f8dc98;--freeFill:#8fdcc0;--usedFill:#9cc3ea}
 html[data-theme=dark]{--gone:#ff9f82;--goneSoft:#80503f;--mixed:#f0c05a;--mixedSoft:#7f6529;--freeFill:#2f9c80;--usedFill:#4b7fb0}
 @media(max-width:480px){#twin .tabBar button[role=tab]{font-size:14px}}
+/* Each tab answers its own question, so the page shows a title of its own below the site bar. */
+body header.pageTitle,body:has(>#labsPath) header.pageTitle{position:static;width:auto;height:auto;margin:0 0 12px;overflow:visible;clip-path:none;white-space:normal}
+header.pageTitle h1{font-size:21px;line-height:28px}
+header.pageTitle p{font-size:14px;line-height:21px;color:var(--quiet)}
+@media(min-width:760px){header.pageTitle h1{font-size:26px;line-height:34px}header.pageTitle p{font-size:15px}}
+@media(max-width:374px){header.pageTitle h1{min-height:56px}}
+@media(max-width:389px){:lang(en) header.pageTitle p{min-height:42px}}
 .source{margin:0 0 8px;font-size:14px;line-height:21px;color:var(--quiet)}
 .fold,.fold small,.fold p{font-size:14px;line-height:1.55}
 .fold>p{margin:0 0 10px;color:var(--quiet)}
@@ -57,8 +64,6 @@ body #scene .orbitBar .orbitKeys button+button{border-left:1px solid var(--edge)
 .traceTicks :is([data-kind=earlier],[data-kind=released]){background:var(--taken);opacity:.6}
 .traceTicks [data-kind=before]{background:none;border:1px dashed var(--taken)}
 #traceText{min-height:42px;color:var(--quiet)}
-@media(max-width:759px){
-}
 @media(min-width:760px){
  .desk{grid-template-columns:minmax(0,1fr) clamp(306px,35%,372px);grid-template-rows:auto auto minmax(0,1fr);gap:12px 16px}
  #scene{grid-area:1/1/4/2;height:auto;min-height:clamp(486px,100vh - 352px,590px)}

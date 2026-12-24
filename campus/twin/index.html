@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>회의실 3D 운영실 · Aetherion</title>
 <link rel="stylesheet" href="../../common/spatial.css"><link rel="stylesheet" href="../../sections.css"><link rel="stylesheet" href="../../visitor.css"><link rel="stylesheet" href="style.css">
-<header class="pageTitle"><h1 data-en="Can a booking that looks empty be released?" data-ja="空いて見える予約は解除してよいですか">비어 보이는 예약, 해제해도 될까요?</h1></header>
+<header class="pageTitle"><h1 id="question" data-en="Can this booking be released?" data-ja="この予約は解除してよい？">비어 보이는 예약, 해제해도 될까요?</h1><p id="firstStep" data-en="Press R1, then R78, and compare the reasons." data-ja="R1とR78を押して理由を比べます。">R1과 R78을 눌러 이유를 비교해 보세요.</p></header>
 <main id="twin" data-tabs="view" data-ko="화면" data-en="View" data-ja="表示">
 <div id="check" data-ko="예약 점검" data-en="Check bookings" data-ja="予約点検">
 <p class="source" data-en="Real TalTech floor plan, simulated bookings" data-ja="タリン工科大学の実際の図面・予約と人は模擬">탈린공대 실제 도면 · 예약과 사람은 모의</p>
@@ -35,7 +35,7 @@
 <p class="source" data-en="CO₂ recorded on 22 March 2025 · the delay is assumed" data-ja="2025年3月22日の実測CO₂・遅れは仮定">2025년 3월 22일 실측 CO₂ · 지연은 가정</p>
 <p id="recordState" role="status" data-en="Checking the stored readings" data-ja="保存した記録を確認しています">저장된 기록을 확인하는 중</p>
 <div id="reader" hidden>
-<section class="card" id="late" translate="no"><h2 data-en="Does a late CO₂ reading change the decision?" data-ja="CO₂の値が遅れると判断は変わりますか">CO₂ 값이 늦게 오면 판단이 바뀔까요?</h2>
+<section class="card" id="late" translate="no"><h2 data-en="How late the readings are" data-ja="値の遅れ">값이 늦는 정도</h2>
 <div class="choice" id="delays" role="group"></div>
 <div class="lateBody"><div id="arrivals" role="img"></div><div id="lateAnswer"><h3 id="lateTitle" role="status"></h3><p id="lateText"></p></div></div></section>
 <div class="pair" translate="no"><section class="card" id="hourPick"><div class="head"><h2 id="hourTitle"></h2><span id="hourMean"></span></div>

@@ -25,4 +25,8 @@ for(const file of ['index.html','visitor.html','campus/visitor.html','campus/cam
  assert.doesNotMatch(html,/<[^>]+\sstyle="/,file+' uses an inline style')
  assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>/,file+' uses an inline script')
 }
+// A link can open any tab of the 3D page, so each tab brings its own question and first step.
+const tabs=[...read('campus/twin/index.html').matchAll(/^<div id="(\w+)" data-ko=/gm)].map(m=>m[1])
+assert.ok(tabs.length>1)
+for(const tab of tabs)assert.match(read('campus/twin/app.js'),new RegExp(`\\n ${tab}:\\[\\[.+?\\],\\[.+?\\]\\]`),`the ${tab} tab has no question`)
 console.log('pages OK')

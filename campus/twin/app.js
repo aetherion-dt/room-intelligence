@@ -1,4 +1,17 @@
 'use strict'
+// The title follows the open tab, so a link to one tab never shows the question of another.
+const questions={
+ check:[['비어 보이는 예약, 해제해도 될까요?','Can this booking be released?','この予約は解除してよい？'],['R1과 R78을 눌러 이유를 비교해 보세요.','Press R1, then R78, and compare the reasons.','R1とR78を押して理由を比べます。']],
+ forecast:[['다음 주 회의실이 모자랄까요?','Will rooms run short next week?','来週、会議室は足りる？'],['요일을 바꿔 가장 붐비는 시간을 찾아보세요.','Change the day to find the busiest hour.','曜日を変えて一番混む時間を探します。']],
+ archive:[['CO₂ 값이 늦게 오면 어떻게 될까요?','What if a CO₂ reading arrives late?','CO₂の値が遅れて届いたら？'],['‘30분 늦게’를 눌러 판단이 바뀌는지 보세요.','Press “30 min late” and see if the decision changes.','「30分 遅れ」で判断が変わるか見ます。']]
+}
+function ask(tab){
+ const parts=questions[tab]
+ if(!parts)return
+ ['question','firstStep'].forEach((id,i)=>{el(id).translate=false;el(id).textContent=tr(...parts[i])})
+}
+el('twin').addEventListener('sectionshow',e=>ask(e.target.id))
+ask(document.querySelector('#twin [role=tab][aria-selected=true]')?.id.slice(0,-3))
 function startTwin(){
  const names=[tr('지하 1층','B1','地下1階'),tr('1층','1F','1階'),tr('2층','2F','2階'),tr('3층','3F','3階')],short=['B1','1F','2F','3F']
  const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))

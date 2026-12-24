@@ -1,11 +1,17 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
-<title>오늘의 회의실 · Aetherion</title><link rel="stylesheet" href="../common/spatial.css"><link rel="stylesheet" href="../booking-view.css"><link rel="stylesheet" href="visitor.css"><link rel="stylesheet" href="../visitor-flow.css">
-<header><div class="line"><strong>◈ AETHERION</strong><button id="role">관리자 보기</button></div>
-<div class="line"><h1 id="title">오늘의 회의실</h1><b id="time"></b></div>
-<div class="line"><small>합성 데이터 · 가상 시각</small><div><button data-min="5">+5분</button> <button data-min="15">+15분</button> <button id="reset">초기화</button></div></div></header>
-<nav id="tabs"></nav><output id="message" role="status"></output>
-<main id="view"></main>
-<footer>역할별 모의 화면 · 실제 접근권한 검증 및 예약·장치 연동 없음 · 합성 예약 · 가상 센서 · 09:00–18:00<br>이 탭 안에서만 동작합니다. 새로고침하면 기록이 초기화됩니다.</footer>
-<dialog id="confirm"><h2>빈 회의실 확인</h2><p id="question"></p><form method="dialog"><button value="no" autofocus>돌아가기</button> <button value="yes" class="primary">빈 방 확인 후 해제</button></form></dialog>
-<script src="routes.js"></script><script src="visitor-state.js"></script><script src="visitor-roles.js"></script><script src="../common/orbit.js"></script><script src="../common/spatial.js"></script><script src="../booking-view.js"></script><script src="../visitor-flow.js"></script><script src="visitor-ui.js"></script></html>
+<title>오늘의 회의실 · Aetherion</title><link rel="stylesheet" href="../common/spatial.css"><link rel="stylesheet" href="../sections.css"><link rel="stylesheet" href="../visitor.css">
+<header class="pageTitle"><h1 data-en="One booking, seen by five roles" data-ja="一つの予約を5つの役割で見る">예약 한 건을 역할마다 다르게 보기</h1></header>
+<main id="view" translate="no" data-tabs="roles" data-ko="역할 선택" data-en="Choose a role" data-ja="役割を選択">
+<output id="message" role="status"></output>
+<section id="staff" data-ko="입주사 직원" data-en="Tenant" data-ja="入居企業"><p class="lede"></p><div id="bookings"></div><div id="finder" class="card"></div><div id="bookingQuick"></div><div id="rooms" class="card"></div><details id="scene" class="fold"><summary data-en="See the rooms in 3D" data-ja="会議室を3Dで見る">3D 배치 보기</summary></details><details class="fold"><summary data-en="Directions" data-ja="道案内">길 안내</summary><div id="way"></div></details><details class="fold"><summary data-en="Comfort reports" data-ja="快適性の意見">쾌적성 의견</summary><div id="comfort"></div></details></section>
+<section id="guest" data-ko="방문객" data-en="Visitor" data-ja="来訪者"></section>
+<section id="desk" data-ko="관리실" data-en="Control desk" data-ja="管理室"></section>
+<section id="field" data-ko="현장" data-en="On site" data-ja="現場"></section>
+<section id="owner" data-ko="건물주" data-en="Owner" data-ja="オーナー"></section>
+</main>
+<nav class="next"><a href="../visitor.html"><span data-en="Book in the 3D room view" data-ja="3Dの会議室画面で予約する">3D 회의실 화면에서 예약하기</span><span aria-hidden="true">→</span></a><a id="campusLink" href="campus.html?role=staff"><span data-en="Search 600 meeting rooms" data-ja="会議室600室から検索">회의실 600개 검색</span><span aria-hidden="true">→</span></a></nav>
+<footer><p data-en="Simulated roles, bookings and sensors, 09:00 to 18:00. No access rights are checked and no real room is reserved. Bookings stay in this browser tab only." data-ja="役割・予約・センサーは模擬です（9時〜18時）。権限の確認や実際の予約は行いません。予約はこのタブだけに保存されます。">역할·예약·센서는 모두 모의입니다(09:00–18:00). 접근 권한을 확인하거나 실제 회의실을 예약하지 않습니다. 예약은 이 탭에만 저장됩니다.</p></footer>
+<div id="controls" class="clockBar" translate="no"></div>
+<dialog id="confirm" translate="no"><h2 data-en="Is the room empty?" data-ja="無人を確認しましたか">빈 회의실을 확인했나요?</h2><p id="question"></p><form method="dialog" class="actions"><button value="no" autofocus data-en="Go back" data-ja="戻る">돌아가기</button><button value="yes" class="primary" data-en="Confirmed empty, release" data-ja="無人を確認して解除">빈 방 확인 후 해제</button></form></dialog>
+<script src="../routes.js"></script><script src="../visitor-state.js"></script><script src="../visitor-words.js"></script><script src="../sections.js"></script><script src="../common/orbit.js"></script><script src="../common/spatial.js"></script><script src="../booking-view.js"></script><script src="../visitor-flow.js"></script><script src="visitor-roles.js"></script><script src="../visitor-ui.js"></script></html>

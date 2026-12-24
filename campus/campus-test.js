@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-const create=require('node:vm').runInNewContext(['visitor-state.js','campus-state.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+'\ncreateCampus',{routePlan:require('./routes').routePlan})
+const create=require('node:vm').runInNewContext(['../visitor-state.js','campus-state.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+'\ncreateCampus',{routePlan:require('../routes').routePlan})
 const c=create()
 const q={tower:'',floor:0,text:'',gear:'',start:540,duration:30,n:3}
 assert.equal(c.inventory.length,600)

@@ -1,0 +1,34 @@
+.tabBar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:16px 0 14px;padding:4px;border-radius:12px;background:#e4eef0}
+.tabBar button[role=tab]{min-height:44px;margin:0;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:#1d4356;font:650 14px/1.25 system-ui;word-break:keep-all;cursor:pointer}
+.tabBar button[role=tab]:hover{background:#ffffffa6}
+.tabBar button[role=tab][aria-selected=true]{background:#00675f;color:#fff}
+[role=tabpanel][hidden]{display:none!important}
+[data-tabs]>[data-ko]{min-width:0}
+.fold{border:1px solid #cddbe1;border-radius:12px;padding:0 14px;margin:12px 0}
+.fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 0;cursor:pointer;font-weight:650;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.fold[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.fold>:last-child:not(summary){margin-bottom:14px}
+
+/* Stands in for the main controls after they leave the screen. */
+.followBar{position:fixed;z-index:8;left:0;right:0;bottom:0;visibility:hidden;transform:translateY(12px);opacity:0;transition:opacity .16s,transform .16s,visibility .16s;border-top:1px solid #b9ccd4;background:#fff;box-shadow:0 -6px 18px #1a3a4c1f;padding:8px max(12px,calc((100vw - 1066px)/2)) calc(8px + env(safe-area-inset-bottom))}
+.followBar.on{visibility:visible;opacity:1;transform:none}
+body.hasFollowBar{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+html:has(.followBar.on){scroll-padding-bottom:104px}
+html[data-theme=dark] .followBar{background:#142837;border-color:#46647a}
+html[data-theme=dark] .tabBar{background:#1b3342}
+html[data-theme=dark] .tabBar button[role=tab]{background:transparent!important;color:#dcebf4!important}
+html[data-theme=dark] .tabBar button[role=tab][aria-selected=true]{background:#7be0ca!important;color:#0c2a2c!important}
+html[data-theme=dark] .fold{border-color:#46647a}
+html[data-theme=dark] :is(#_ #_ #_,summary){background-color:transparent!important}
+@media(max-width:480px){
+ .tabBar{gap:2px;padding:3px}
+ .tabBar button[role=tab]{padding:6px 3px;font-size:13px}
+}
+@media(max-width:359px){
+ .tabBar button[role=tab]{padding-inline:1px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.followBar{transition:none}}
+/* The shared site header already names the page. Keep the title for assistive technology only. */
+body:has(>#labsPath) .pageTitle{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

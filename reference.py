@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from datetime import datetime,timedelta,timezone
 import urllib.request, json, re, threading,time,sys
+from urllib.parse import unquote
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
@@ -46,9 +47,11 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.headers.get('Host')!=HOST+':'+str(PORT) or self.headers.get('Sec-Fetch-Site','none') not in ('none','same-origin'):return self.send_error(403)
   import mimetypes
-  name=self.path.split('?')[0][1:] or 'visitor.html'
-  if name in ['editor.js', 'floor.js', 'index.html', 'model.js', 'routes.js', 'settings.js', 'visitor-state.js', 'visitor-ui.js', 'visitor.css', 'visitor.html', 'story.js', 'stories.css']:
-   data=(BASE/name).read_bytes();mime=mimetypes.guess_type(name)[0]
+  name=unquote(self.path.split('?')[0])[1:] or 'visitor.html'
+  page=(BASE/name).resolve()
+  if page.is_dir():page=page/'index.html'
+  if BASE in page.parents and page.suffix in ('.html','.js','.css','.png','.jpg') and page.is_file():
+   data=page.read_bytes();mime=mimetypes.guess_type(page.name)[0]
   elif self.path=='/reference':
    data=json.dumps(load('reference'),allow_nan=False).encode();mime='application/json'
   else:return self.send_error(404)

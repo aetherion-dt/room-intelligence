@@ -3,7 +3,7 @@ const desk=new URLSearchParams(location.search).get('role')==='desk'
 const campus=createCampus()
 let only=!desk,limit=8,current,serial=0
 if(desk){
- $('mode').href='?role=staff';$('mode').textContent='입주사 직원 보기'
+ $('mode').href='?role=staff';$('mode').firstChild.textContent='입주사 직원 보기'
  $('headline').textContent='단지 예약 현황'
  $('back').href='visitor.html?role=desk'
  $('book').remove()
@@ -206,7 +206,7 @@ function renderBoard(q,list,available){
  const first=Math.min(28,Math.max(0,selected-2))
  $('times').innerHTML=counts.slice(first,first+8).map((n,i)=>{
   const at=first+i
-  return '<button data-time="'+at+'" aria-label="'+clock(540+15*at)+' 시작 가능 '+n+'실" aria-pressed="'+(at===selected)+'"><b>'+n+'</b><progress value="'+n+'" max="'+eligible.length+'"></progress><span>'+clock(540+15*at).replace(':','<br>')+'</span></button>'
+  return '<button data-time="'+at+'" aria-label="'+clock(540+15*at)+' 시작 가능 '+n+'실" aria-pressed="'+(at===selected)+'">'+clock(540+15*at)+'<progress value="'+n+'" max="'+eligible.length+'"></progress><b>'+n+'/'+eligible.length+'</b></button>'
  }).join('')
  $('guide').textContent=clock(q.start)+' · '+q.duration+'분　'+counts[selected]+'/'+eligible.length+'실 가능'
  let alternatives=$('alternatives')

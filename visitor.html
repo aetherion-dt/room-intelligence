@@ -1,12 +1,15 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'self'">
-<link rel="stylesheet" href="stories.css"><title>오늘의 회의실 · Aetherion</title><link rel="stylesheet" href="common/spatial.css"><link rel="stylesheet" href="booking-view.css"><link rel="stylesheet" href="visitor.css"><link rel="stylesheet" href="visitor-flow.css">
-<header><div class="line"><strong>◈ AETHERION</strong><button id="role">관리자 보기</button></div>
-<div class="line"><h1 id="title">오늘의 회의실</h1><b id="time"></b></div>
-<div class="line"><small>오늘 · 가상 시각</small><div><button data-min="5">+5분</button> <button data-min="15">+15분</button> <button id="reset">초기화</button></div></div></header>
-<nav id="tabs"></nav><output id="message" role="status"></output>
-<div lang="ko" id="story" data-topic="office"></div><main id="view"></main>
-<a data-campus-entry href="campus/campus.html?role=staff"><span>회의실 600개 검색 · Search 600 meeting rooms</span><span aria-hidden="true">→</span></a>
-<footer><a href="./">회의실 운영 정책 실험</a><br>합성 예약 · 가상 센서 · 09:00–18:00<br>이 탭 안에서만 동작합니다. 새로고침하면 기록이 초기화됩니다.</footer>
-<dialog id="confirm"><h2>빈 회의실 확인</h2><p id="question"></p><form method="dialog"><button value="no" autofocus>돌아가기</button> <button value="yes" class="primary">빈 방 확인 후 해제</button></form></dialog>
-<script src="routes.js"></script><script src="visitor-state.js"></script><script src="common/orbit.js"></script><script src="common/spatial.js"></script><script src="booking-view.js"></script><script src="visitor-flow.js"></script><script src="visitor-ui.js"></script><script src="story.js"></script></html>
+<title>오늘의 회의실 · Aetherion</title><link rel="stylesheet" href="common/spatial.css"><link rel="stylesheet" href="sections.css"><link rel="stylesheet" href="visitor.css">
+<header class="pageTitle"><h1 data-en="Meeting rooms today" data-ja="本日の会議室">오늘의 회의실</h1></header>
+<main id="view" translate="no" data-tabs="visitor" data-ko="예약 화면" data-en="Booking steps" data-ja="予約画面">
+<output id="message" role="status"></output>
+<section id="find" data-ko="방 찾기" data-en="Find a room" data-ja="部屋を探す"><div id="finder" class="card"></div><div id="bookingQuick"></div><div id="scene"></div><div id="rooms" class="card"></div></section>
+<section id="mine" data-ko="내 예약" data-en="My bookings" data-ja="自分の予約"><div class="clockBar"></div><div id="bookings"></div></section>
+<section id="way" data-ko="길 안내" data-en="Directions" data-ja="道案内"></section>
+<section id="comfort" data-ko="쾌적성" data-en="Comfort" data-ja="快適性"></section>
+</main>
+<nav class="next"><a data-campus-entry href="campus/campus.html?role=staff"><span data-en="Search 600 rooms" data-ja="600室から探す">회의실 600개 검색</span><span aria-hidden="true">→</span></a><a href="campus/visitor.html"><span data-en="See this booking as front desk or inspector" data-ja="同じ予約を管理室・現場の画面で見る">같은 예약을 관리실·현장 화면으로 보기</span><span aria-hidden="true">→</span></a><a href="./"><span data-en="Compare booking release rules" data-ja="予約の解除基準を比べる">예약 해제 기준 비교</span><span aria-hidden="true">→</span></a></nav>
+<footer><p data-en="Simulated bookings and sensors, 09:00 to 18:00. Bookings stay in this browser tab only. No real room is reserved." data-ja="予約とセンサーは模擬です（9時〜18時）。予約はこのタブだけに保存され、実際の会議室は予約されません。">모의 예약과 가상 센서입니다(09:00–18:00). 예약은 이 탭에만 저장되며 실제 회의실은 예약되지 않습니다.</p>
+<details class="fold" id="stData"><summary data-en="Public meeting schedule for reference · UK Parliament" data-ja="参考 · 英国議会の公開会議予定">참고 자료 · 영국 의회 공개 회의 일정</summary><p data-en="Oral evidence events, London time. A missing event does not mean that a room is free. This schedule does not change the demo." data-ja="公開証言の予定です（ロンドン時間）。予定がなくても空室とは限りません。このデモの予約には反映しません。">공개 증언 일정입니다(런던 시각). 일정이 없어도 빈 방이라는 뜻은 아닙니다. 데모 예약에는 반영하지 않습니다.</p><p><a href="https://committees-api.parliament.uk/" target="_blank" rel="noopener"><span data-en="Open the source" data-ja="原典を開く">원본 열기</span> ↗</a></p><div id="reference"></div><p translate="no">Contains Parliamentary information licensed under the <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">Open Parliament Licence v3.0</a>.</p></details></footer>
+<script src="routes.js"></script><script src="visitor-state.js"></script><script src="visitor-words.js"></script><script src="sections.js"></script><script src="common/orbit.js"></script><script src="common/spatial.js"></script><script src="booking-view.js"></script><script src="visitor-flow.js"></script><script src="visitor-ui.js"></script><script src="reference.js"></script></html>

@@ -1,101 +1,175 @@
-const fieldRequests=new Set()
-const roleNames={owner:'건물 운영 요약',desk:'관리실 현황',field:'현장 점검',staff:'입주사 직원 · 회의실',guest:'오늘의 방문'}
-const requested=new URLSearchParams(location.search).get('role')
-const mode=Object.hasOwn(roleNames,requested)?requested:''
-let inspection=null
-function setupMode(){
- if(!mode)return
- document.body.classList.add(mode)
- if(mode==='staff'||mode==='desk'){
-  const link=document.createElement('a')
-  link.href='campus.html?role='+mode
-  link.textContent=mode==='staff'?'600실 찾기':'단지 600실'
-  el('role').after(link)
+'use strict'
+// Five roles look at the same day. Whatever one role does is what the next role sees.
+const roleTabs=['staff','guest','desk','field','owner']
+const askedRole=roleTabs.includes(params.get('role'))?params.get('role'):''
+const settled=['예약 없음','정상 이용','유예 중']
+const urgency=['노쇼 확인 필요','재실 · 체크인 누락','센서 미상 · 현장 확인','체크인 · 재실 불일치','예약 없이 재실']
+let requested=new Set(),checked=[],visitStep=0,visit=null
+// What the inspector saw at the door, valid for the current minute, and what was passed on to the desk.
+let seen=new Map(),told=new Map()
+const sawNow=r=>seen.get(r)?.at===state.now?seen.get(r):null
+const bookingNow=r=>state.bookings.find(b=>b.room===r&&active(state,b))
+const roomStates=()=>rooms.map((room,r)=>({room,r,status:diagnosis(state,r),b:bookingNow(r)}))
+const openChecks=()=>roomStates().filter(x=>!settled.includes(x.status)).sort((a,b)=>urgency.indexOf(a.status)-urgency.indexOf(b.status)||(doorDistance(a.r)??999)-(doorDistance(b.r)??999))
+const tone=status=>status==='노쇼 확인 필요'?'warn':settled.includes(status)?'ok':'wait'
+const lede=(id,text)=>`<p class="lede">${text}</p>`
+
+window.dayReset=()=>{requested=new Set();seen=new Map();told=new Map();round={at:-1,order:[]};checked=[];visitStep=0;visit=null}
+function invitation(){
+ // The visitor follows the tenant's own booking. Without one there is a standing invitation to Room D at 09:00.
+ if(visit&&state.bookings.includes(visit)&&(live(visit)||visit.status!=='취소'))return visit
+ const own=mineList().map(x=>x.b)
+ visit=own.find(live)??own.find(b=>b.status!=='취소')??null
+ visitStep=0
+ return visit
+}
+function invite(){
+ const start=[state.now,...starts].find(t=>t>=state.now&&!availability(state,3,t,30,3,''))
+ if(start===undefined)return ''
+ const text=reserve(state,3,start,30,3,'')
+ visit=null
+ return say(text)
+}
+
+function renderStaff(){
+ const free=rooms.filter((_,r)=>!reason(r)).length,own=mineList().filter(x=>live(x.b))
+ document.querySelector('#staff .lede').textContent=own.length?tr(`내 예약 ${own.length}건 · ${own.map(({b})=>rooms[b.room].id+'실 '+clock(b.start)).join(', ')}`,`${own.length} booking${own.length===1?'':'s'} · ${own.map(({b})=>'Room '+rooms[b.room].id+' '+clock(b.start)).join(', ')}`,`自分の予約${own.length}件 · ${own.map(({b})=>rooms[b.room].id+'室 '+clock(b.start)).join('、')}`):
+  tr(`${clock(filter.start)}부터 ${filter.duration}분 동안 ${free}실이 비어 있습니다.`,`${free} room${free===1?' is':'s are'} free for ${filter.duration} minutes from ${clock(filter.start)}.`,`${clock(filter.start)}から${filter.duration}分間、${free}室が空いています。`)
+}
+function renderGuest(){
+ const host=el('guest'),b=invitation()
+ if(!b||!live(b)){
+  host.innerHTML=lede('guest',b?tr('방문이 끝났습니다.','The visit is over.','訪問は終了しました。'):tr('받은 방문 안내가 없습니다.','No invitation yet.','訪問案内はまだありません。'))+
+   `<div class="card empty"><p>${b?`${roomLabel(rooms[b.room].id)} · ${spanText(b)} · ${say(b.status)}`:tr('입주사 직원이 예약하면 여기에 가는 길이 나옵니다.','Once a tenant books a room, the way there appears here.','入居企業の社員が予約すると、ここに行き方が表示されます。')}</p>${act(tr('D실 방문 안내 받기 (모의)','Get an invitation to Room D (demo)','D室の訪問案内を受け取る（模擬）'),'invite','','primary')}</div>`
+  return
  }
- document.title=roleNames[mode]+' · 모의 화면'
- el('role').hidden=true
- if(['owner','field','guest'].includes(mode)){
-  el('tabs').hidden=true
-  el('reset').parentElement.hidden=true
+ const i=state.bookings.indexOf(b),room=rooms[b.room],way=directions(b.room,state.closed,b.people).door,now=active(state,b)
+ if(!way){
+  host.innerHTML=lede('guest',tr(`${room.id}실로 가는 통로가 막혀 있습니다. 안내 데스크에 문의하세요.`,`The way to Room ${room.id} is closed. Ask at reception.`,`${room.id}室への通路が閉鎖されています。受付にお尋ねください。`))+`<div class="card">${planSvg(b.room,{people:b.people})}</div>`
+  return
  }
- if(['owner','guest','staff'].includes(mode))el('confirm').remove()
- if(['owner','field','desk'].includes(mode))advance(state,10)
- if(mode==='guest'){
-  focusRoom=3
-  reserve(state,3,540,30,3,'')
- }
+ const steps=routeSteps(way.points),turns=[0]
+ // Walk by turns, not by graph nodes: two straight pieces in a row are one instruction.
+ way.points.slice(1).forEach((p,k)=>{
+  const a=way.points[turns.at(-1)],c=way.points[k+2]
+  if(!c||Math.abs((p.x-a.x)*(c.y-p.y)-(p.y-a.y)*(c.x-p.x))>1e-6)turns.push(k+1)
+ })
+ const end=turns.length-1
+ visitStep=Math.min(visitStep,end)
+ const arrived=visitStep===end,inside=b.status==='체크인'
+ const action=inside?act(tr('퇴실','Leave','退室'),'퇴실',i,'primary'):arrived?now?act(tr('체크인','Check in','チェックイン'),'체크인',i,'primary'):act(tr(`${clock(b.start)} 시작 시각으로`,`Go to ${clock(b.start)}`,`${clock(b.start)}の開始時刻へ`),'until',b.start,'primary'):act(visitStep+1===end?tr(`${room.id}실에 도착했어요`,`I am at Room ${room.id}`,`${room.id}室に着きました`):tr('여기까지 왔어요','I am here now','ここまで来ました'),'step',visitStep+1,'primary')
+ host.innerHTML=lede('guest',inside?tr(`체크인했습니다. ${clock(b.end)}까지 이용하세요.`,`Checked in. The room is yours until ${clock(b.end)}.`,`チェックインしました。${clock(b.end)}まで利用できます。`):tr(`${room.id}실 ${say(room.name)}에서 ${clock(b.start)}에 만나요. 로비에서 ${way.meters} m입니다.`,`Meet in Room ${room.id} at ${clock(b.start)}. It is ${way.meters} m from the lobby.`,`${room.id}室「${say(room.name)}」で${clock(b.start)}に会いましょう。ロビーから${way.meters} mです。`))+
+ `<div class="card route"><div><ol class="steps walk">${steps.map((t,k)=>`<li ${k===visitStep&&!inside?'aria-current="step"':''} class="${k<visitStep||inside?'done':''}">${t}</li>`).join('')}<li ${arrived&&!inside?'aria-current="step"':''} class="${inside?'done':''}">${arrival(b.room)}</li></ol>
+ <div class="actions">${action}${visitStep&&!inside?act(tr('이전 위치','Back','前の位置'),'step',visitStep-1):''}</div><p><small>${tr('파란 점은 직접 누른 위치입니다. 실제 위치는 추적하지 않습니다.','The blue dot is the position you tapped. Your real location is not tracked.','青い点は自分で押した位置です。実際の位置は追跡しません。')}</small></p></div><div>${planSvg(b.room,{people:b.people,here:turns[visitStep]})}</div></div>`
 }
-function report(readOnly){
- const busy=state.bookings.filter(b=>active(state,b)).length
- const unresolved=rooms.map((room,r)=>({room,status:diagnosis(state,r)}))
-  .filter(x=>!['예약 없음','정상 이용'].includes(x.status))
- const issues=state.tickets.filter(t=>t.status!=='처리 완료').length
- const stats=operations(state)
- // Prior completed days: booked sessions, confirmed no-shows, occupied room-minutes.
- const history=[[24,3,1458],[27,4,1620],[29,2,1944],[26,3,1782],[32,2,2106]]
- return `<div class="metrics"><div>현재 예약<b>${busy} / 6실</b></div><div>노쇼 해제<b>${stats.releases}건</b></div><div>미해결<b>${unresolved.length+issues}건</b></div></div>
- <p><small>오늘 ${clock(state.now)} 기준 · ${readOnly?'읽기 전용':'조치가 필요하면 회의실 탭을 여세요.'}</small></p>
- <div class="split"><article><h2>최근 5영업일 · 합성 기록</h2>
- <p>이용률은 하루 총 3,240실·분 중 실제 사용으로 가정한 시간의 비율입니다.</p>
- <table><caption>오늘 제외 · 예약과 노쇼는 건수</caption><thead><tr><th>일자</th><th>예약</th><th>노쇼</th><th>이용률</th></tr></thead><tbody>
- ${history.map(([count,no,used],i)=>`<tr><th>${5-i}일 전</th><td>${count}</td><td>${no}</td><td><progress aria-label="${5-i}일 전 이용률" max="3240" value="${used}"></progress> ${Math.round(used/32.4)}%</td></tr>`).join('')}</tbody></table>
- <strong>직전 영업일 대비 이용률 +${Math.round((history[4][2]-history[3][2])/32.4)}%p · 노쇼 ${history[3][1]-history[4][1]}건 감소</strong></article>
- <article><h2>미해결 항목</h2>${unresolved.map(x=>'<p>'+x.room.id+'실　'+x.status+'</p>').join('')||'점검 대기 없음'}
- <p>미처리 쾌적성 의견 · ${issues}건</p><small>센서 미상이나 체크인 누락은 노쇼로 확정하지 않습니다.</small></article></div>`
+function roomButtons({r,status,b}){
+ if(status==='노쇼 확인 필요')return act(tr('해제 검토','Review release','解除を検討'),'release',state.bookings.indexOf(b),'primary')
+ if(status==='재실 · 체크인 누락')return act(tr('이용 확인','Confirm use','利用を確認'),'현장 체크인',state.bookings.indexOf(b),'primary')
+ if(settled.includes(status))return ''
+ if(told.get(r)===status)return `<small>${tr('현장에서 확인함','Checked on site','現地で確認済み')}</small>`
+ return requested.has(r)?`<small>${tr('현장 확인 요청함','On-site check requested','現地確認を依頼済み')}</small>`:act(tr('현장 확인 요청','Request a check','現地確認を依頼'),'ask',r)
 }
-function fieldView(){
- const entries=rooms.map((room,r)=>({room,r,status:diagnosis(state,r)}))
-  .filter(x=>!['정상 이용','예약 없음'].includes(x.status))
- const item=entries.find(x=>x.r===inspection)
- if(!entries.length)return '<p>점검 완료 · 대기 중인 방이 없습니다.</p>'
- if(!item)return `<h2>점검 대기 · ${entries.length}실</h2>`+entries.map(x=>button(x.room.id+'실　'+x.status+(fieldRequests.has(x.r)?' · 요청 기록됨':'')+'　›','inspect',x.r)).join('')
- const r=item.r
- const i=state.bookings.findIndex(b=>active(state,b)&&b.room===r)
- return `<article>${roomName(r)}<strong>${item.status}</strong><p>${i<0?'예약 없음':spanTime(state.bookings[i])}</p>
- <p>센서 · ${state.signals[r]}</p>
- ${item.status==='노쇼 확인 필요'?button('예약 해제 검토','review',i,true):'<p>재실 여부를 확인하세요. 이 상태에서는 해제할 수 없습니다.</p>'}
- ${fieldRequests.has(r)?'<p>관리실 확인 요청 기록됨</p>':button('관리실 확인 요청','observed',r)}${button('점검 취소','back')}</article>`
+function renderDesk(){
+ const list=roomStates(),due=openChecks(),{impact}=operations(state),now=impact.find(x=>x.grace===state.grace)
+ const waiting=state.bookings.filter(b=>active(state,b)&&diagnosis(state,b.room)==='유예 중')
+ const deadline=waiting.length?Math.min(...waiting.map(b=>b.start+state.grace)):null
+ const most=Math.max(1,...impact.map(x=>x.minutes))
+ el('desk').innerHTML=lede('desk',due.length?tr(`${clock(state.now)} · 확인할 방 ${due.length}실`,`${clock(state.now)} · ${due.length} room${due.length===1?'':'s'} to check`,`${clock(state.now)} · 確認する部屋 ${due.length}室`)+(deadline?tr(`, ${clock(deadline)}에 노쇼를 확인할 방 ${waiting.length}실`,`, ${waiting.length} more at ${clock(deadline)}`,`、${clock(deadline)}に未利用を確認する部屋 ${waiting.length}室`):''):tr(`${clock(state.now)} · 지금 확인할 방이 없습니다.`,`${clock(state.now)} · No room needs a check.`,`${clock(state.now)} · 今すぐ確認する部屋はありません。`))+
+ `<div class="columns"><div class="card"><h2>${tr('회의실 6개','Six rooms','会議室6室')}</h2><ul class="rows states">${list.map(x=>`<li><span class="room">${x.room.id}</span><span><b class="${tone(x.status)}">${say(x.status)}</b><small>${x.b?spanText(x.b)+' · '+say(x.b.status):(b=>b?tr('다음 ','Next ','次 ')+clock(b.start):tr('남은 예약 없음','No more bookings today','残りの予約なし'))(state.bookings.filter(b=>live(b)&&b.room===x.r&&b.start>state.now).sort((a,b)=>a.start-b.start)[0])}</small></span>${roomButtons(x)}</li>`).join('')}</ul></div>
+ <div class="card"><h2>${tr('도착을 몇 분 기다릴까요?','How long do you wait for arrivals?','到着を何分待ちますか')}</h2><div class="grace">${impact.map(x=>`<button type="button" data-cmd="grace" data-id="${x.grace}" aria-pressed="${x.grace===state.grace}">${minutesText(x.grace)}<small>${tr(x.count+'건',x.count===1?'1 booking':x.count+' bookings',x.count+'件')}</small></button>`).join('')}</div>
+ <p>${now.count?tr(`${state.grace}분을 기다리면 지금 해제를 검토할 예약은 ${now.count}건, 되찾는 시간은 ${now.minutes}분입니다.`,`With ${state.grace} minutes, ${now.count} booking${now.count===1?'':'s'} can be reviewed now, freeing ${now.minutes} minutes.`,`${state.grace}分待つ場合、今解除を検討できる予約は${now.count}件、取り戻せる時間は${now.minutes}分です。`):tr(`${state.grace}분을 기다리면 지금 해제를 검토할 예약이 없습니다.`,`With ${state.grace} minutes, no booking can be reviewed now.`,`${state.grace}分待つ場合、今解除を検討できる予約はありません。`)} ${tr('센서가 미상이거나 사람이 있는 방은 세지 않습니다. 예약은 자동으로 해제되지 않습니다.','Rooms with an unknown sensor or people inside are not counted. Nothing is released automatically.','センサー不明や在室の部屋は数えません。予約は自動では解除されません。')}</p></div></div>
+ <details class="fold" id="deskTickets"><summary>${tr(`쾌적성 의견 ${state.tickets.length}건`,`Comfort reports · ${state.tickets.length}`,`快適性の意見 ${state.tickets.length}件`)}</summary>${state.tickets.length?`<ul class="rows">${ticketRows(true)}</ul>`:`<p>${tr('받은 의견이 없습니다.','No reports.','意見はありません。')}</p>`}</details>
+ <details class="fold" id="deskSetup"><summary>${tr('센서와 통로 상황 바꾸기 (모의)','Change sensors and passages (simulated)','センサーと通路の状況を変える（模擬）')}</summary><div class="fields three">${rooms.map((room,r)=>pickList(roomLabel(room.id),'signal'+r,['비어 있음','재실','미상'],state.signals[r],say)).join('')}${pickList(tr('통로','Passages','通路'),'closed',[0,1,2],state.closed,i=>say(closures[i]))}</div></details>
+ <details class="fold" id="deskLog"><summary>${tr(`오늘 기록 ${state.events.length}건`,`Log · ${state.events.length}`,`本日の記録 ${state.events.length}件`)}</summary>${state.events.length?`<ul class="rows log">${state.events.map(t=>{const [time,...rest]=t.split('　');return `<li><time>${time}</time><span>${say(rest.join('　'))}</span></li>`}).join('')}</ul>`:`<p>${tr('아직 기록이 없습니다.','Nothing yet.','まだ記録はありません。')}</p>`}</details>`
 }
-let visitStep=0
-function guestView(){
- const i=state.bookings.length-1,b=state.bookings[i]
- const title='<small>오늘 09:00–09:30 · 모의 방문</small><h2>2층 D실 · 뜰</h2>'
- if(!live(b))return '<article class="arrival">'+title+'<h3>퇴실이 완료됐어요</h3><p>오늘의 방문이 끝났습니다.</p></article>'
- if(b.status==='체크인')return '<article class="arrival">'+title+'<h3>체크인 완료</h3><p>회의가 끝나면 퇴실을 눌러 주세요.</p>'+button('퇴실','change',i,true)+'</article>'
- const {door,nodes,edges}=directions(b.room,state.closed,party)
- if(!door)return '<article class="arrival">'+title+'<p>현재 통로로 갈 수 없습니다. 안내 데스크에 문의해 주세요.</p></article>'
- const points=door.points
- const end=points.length-1
- const here=points[visitStep]
- const remaining=points.slice(visitStep+1).reduce((d,v,j)=>d+Math.hypot(v.x-points[visitStep+j].x,v.y-points[visitStep+j].y),0)
- const line=edges.filter(e=>!e.closed&&e.a<13&&e.b<13).map(e=>'<path d="M'+nodes[e.a].x+' '+nodes[e.a].y+'L'+nodes[e.b].x+' '+nodes[e.b].y+'"/>').join('')
- const coords=list=>list.map(v=>v.x+','+v.y).join(' ')
- const labels=nodes.slice(7,13).map((v,j)=>'<g transform="translate('+v.x+' '+v.y+')"><rect x="-3" y="-2" width="6" height="4" rx="1" fill="'+(j===b.room?'#006955':'#dfebef')+'"/><text y=".8" font-size="2.4" text-anchor="middle" fill="'+(j===b.room?'white':'#38566a')+'">'+rooms[j].id+'</text></g>').join('')
- const map='<svg role="img" aria-label="2층 로비에서 D실까지 남쪽 복도 경로" viewBox="0 0 50 42"><g fill="none" stroke="#d6e3e9" stroke-width="1.4">'+line+'</g><polyline points="'+coords(points)+'" fill="none" stroke="#8bc7bc" stroke-width=".9"/><polyline points="'+coords(points.slice(visitStep))+'" fill="none" stroke="#006b5d" stroke-width="1.1"/>'+labels+
-  '<circle cx="'+points[1].x+'" cy="'+points[1].y+'" r="1" fill="white" stroke="#006b5d" stroke-width=".5"/><text x="7" y="30.8" font-size="2.2" fill="#365977">교차점</text><circle cx="'+here.x+'" cy="'+here.y+'" r="1.5" fill="#1664cc" stroke="white" stroke-width=".5"/><text x="6" y="19" font-size="2.2" fill="#365977">로비</text><text x="32" y="9" font-size="2" fill="#365977">↑ 북</text></svg>'
- const arrived=visitStep===end
- return '<article class="arrival">'+title+'<div id="instruction" role="status" tabindex="-1">'+(arrived?'D실에 도착했어요':(visitStep?'복도 교차점에서':'2층 로비에서')+' 남쪽으로 '+Math.round(remaining)+'m')+'</div>'+
- (arrived?'<p>문 옆의 D실 표시와 예약 시간을 확인해 주세요.</p>':map+'<small>파란 점은 선택한 위치입니다. 실제 위치 추적 없이 단계별로 이동합니다.</small>')+
- '<div class="walk">'+(visitStep?button('이전 위치','walk',visitStep-1):'')+
- (arrived?button('체크인','change',i,true):button(visitStep+1===end?'D실 도착':'교차점 도착 · '+Math.round(Math.hypot(points[visitStep+1].x-here.x,points[visitStep+1].y-here.y))+'m','walk',visitStep+1,true))+'</div>'+
- (arrived?'':button('이미 D실에 있어요','walk',end))+'</article>'
+// The order is set once per minute, so a card does not jump away while somebody is answering it.
+let round={at:-1,order:[]}
+function rounds(){
+ const due=openChecks().filter(x=>told.get(x.r)!==x.status)
+ if(round.at!==state.now)round={at:state.now,order:[]}
+ for(const x of due)if(!round.order.includes(x.r))round.order.push(x.r)
+ return due.sort((a,b)=>round.order.indexOf(a.r)-round.order.indexOf(b.r))
 }
-document.addEventListener('click',e=>{
- if(mode!=='guest'||e.target.dataset.cmd!=='walk')return
- visitStep=Number(e.target.dataset.id)
+function renderField(){
+ const due=rounds()
+ el('field').innerHTML=lede('field',due.length?tr(`${clock(state.now)} · 직접 볼 방 ${due.length}실. 급한 순서, 가까운 순서입니다.`,`${clock(state.now)} · ${due.length} room${due.length===1?'':'s'} to visit, urgent and near first.`,`${clock(state.now)} · 見に行く部屋 ${due.length}室。急ぐ順、近い順です。`):tr(`${clock(state.now)} · 볼 방이 없습니다. 시각을 옮기면 새로 생길 수 있습니다.`,`${clock(state.now)} · Nothing to visit. Move the time to see new checks.`,`${clock(state.now)} · 見に行く部屋はありません。時刻を進めると増えることがあります。`))+
+ `<ol class="queue">${due.map(({room,r,status,b})=>`<li class="card"><header>${roomTitle(r)}<em class="${tone(status)}">${say(status)}</em></header>
+ <p>${b?spanText(b)+' · '+say(b.status):tr('지금 예약 없음','No booking now','現在の予約なし')}<br>${tr('센서 ','Sensor: ','センサー：')}${say(state.signals[r])} · ${distanceText(r)}${requested.has(r)?' · <b>'+tr('관리실 요청','Asked by the desk','管理室の依頼')+'</b>':''}</p>
+ <div class="seen"><span>${tr('문을 열어 보니','What did you see?','ドアを開けると')}</span>${act(tr('사람 있음','Occupied','人がいる'),'seen1',r,sawNow(r)?.occupied===true?'chosen':'')}${act(tr('비어 있음','Empty','無人'),'seen0',r,sawNow(r)?.occupied===false?'chosen':'')}</div>
+ ${!sawNow(r)?'':`<div class="actions">${status==='노쇼 확인 필요'?act(tr(`예약 해제 · ${b.end-state.now}분 되찾기`,`Release · ${b.end-state.now} min back`,`予約を解除 · ${b.end-state.now}分を取り戻す`),'free',state.bookings.indexOf(b),'primary'):status==='재실 · 체크인 누락'?act(tr('이용 중으로 기록','Record as in use','利用中と記録'),'현장 체크인',state.bookings.indexOf(b),'primary'):act(status==='예약 없이 재실'?tr('예약 없는 이용을 관리실에 알리기','Report use without a booking','予約なしの利用を管理室に知らせる'):tr('빈 방을 관리실에 알리기','Report the empty room','無人を管理室に知らせる'),'tell',r,'primary')}</div>`}</li>`).join('')}</ol>
+ ${checked.length?`<div class="card"><h2>${tr('오늘 확인한 방','Checked today','本日確認した部屋')}</h2><ul class="rows">${checked.map(({r,at,text})=>`<li><span><b>${roomLabel(rooms[r].id)}</b> ${text()} <small>${clock(at)}</small></span></li>`).join('')}</ul></div>`:''}`
+}
+// Prior completed days: booked sessions, confirmed no-shows, occupied room-minutes.
+const recentDays=[[24,3,1458],[27,4,1620],[29,2,1944],[26,3,1782],[32,2,2106]]
+function renderOwner(){
+ const stats=operations(state),due=openChecks().length+state.tickets.filter(t=>t.status!=='처리 완료').length
+ const freed=state.bookings.filter(b=>b.status==='노쇼 해제').reduce((m,b)=>m+(b.releasedAt===undefined?0:b.end-b.releasedAt),0)
+ const busy=state.bookings.filter(b=>active(state,b)).length,last=recentDays.at(-1),before=recentDays.at(-2),rate=d=>Math.round(d[2]/32.4)
+ el('owner').innerHTML=lede('owner',tr(`${clock(state.now)} · 오늘 ${stats.releases}건을 해제해 ${freed}분을 되찾았고, 남은 일은 ${due}건입니다.`,`${clock(state.now)} · ${stats.releases} released today, ${freed} minutes back, ${due} still open.`,`${clock(state.now)} · 本日${stats.releases}件を解除して${freed}分を取り戻し、残りは${due}件です。`))+
+ `<div class="columns"><div class="card"><h2>${tr('지금','Now','現在')}</h2><dl class="facts"><div><dt>${tr('예약 중인 방','Booked rooms','予約中の部屋')}</dt><dd>${busy} / 6</dd></div><div><dt>${tr('노쇼 해제','No-shows released','未利用の解除')}</dt><dd>${tr(stats.releases+'건',stats.releases,stats.releases+'件')}</dd></div><div><dt>${tr('남은 일','Still open','残り')}</dt><dd>${tr(due+'건',due,due+'件')}</dd></div><div><dt>${tr('오늘 체크인','Check-ins today','本日のチェックイン')}</dt><dd>${tr(stats.checks+'건',stats.checks,stats.checks+'件')}</dd></div></dl>
+ <p><small>${tr('센서 미상이나 체크인 누락은 노쇼로 세지 않습니다.','Unknown sensors and missing check-ins are not counted as no-shows.','センサー不明や未チェックインは未利用として数えません。')}</small></p></div>
+ <div class="card"><h2>${tr('최근 5영업일 · 합성 기록','Last five working days · synthetic','直近5営業日 · 合成記録')}</h2><table><thead><tr><th>${tr('일자','Day','日付')}</th><th>${tr('예약','Booked','予約')}</th><th>${tr('노쇼','No-shows','未利用')}</th><th>${tr('이용률','Use','利用率')}</th></tr></thead><tbody>${recentDays.map((d,i)=>`<tr><th>${tr(`${5-i}일 전`,`${5-i} d ago`,`${5-i}日前`)}</th><td>${d[0]}</td><td>${d[1]}</td><td><meter min="0" max="100" value="${rate(d)}"></meter> ${rate(d)}%</td></tr>`).join('')}</tbody></table>
+ <p><small>${tr(`이용률은 하루 3,240실·분 중 실제로 쓴 시간입니다. 어제는 그 전날보다 ${rate(last)-rate(before)}%p 높고 노쇼는 ${before[1]-last[1]}건 적습니다.`,`Use is the share of 3,240 room-minutes a day. Yesterday was ${rate(last)-rate(before)} points higher than the day before, with ${before[1]-last[1]} fewer no-show.`,`利用率は1日3,240室・分のうち実際に使われた時間です。昨日は前日より${rate(last)-rate(before)}ポイント高く、未利用は${before[1]-last[1]}件少なくなりました。`)}</small></p></div></div>`
+}
+function renderClock(){
+ clockBar(el('controls'),state.bookings)
+}
+// Rebuilding a panel must not close a fold that somebody opened.
+const folds=new Set()
+document.addEventListener('toggle',e=>{if(e.target.id?.startsWith('desk'))folds[e.target.open?'add':'delete'](e.target.id)},true)
+window.renderRoles=()=>{
+ renderStaff();renderGuest();renderDesk();renderField();renderOwner();renderClock()
+ for(const id of folds)if(el(id))el(id).open=true
+}
+function releaseBooking(b){
+ const text=say(changeBooking(state,b,'확인 해제'))
+ if(b.status==='노쇼 해제')record(b.room,()=>say('노쇼 해제'))
+ render(text)
+}
+function record(r,text){checked=[{r,at:state.now,text},...checked.filter(x=>x.r!==r)]}
+function look(r,occupied){
+ const text=say(inspectRoom(state,r,occupied))
+ seen.set(r,{at:state.now,occupied})
+ requested.delete(r);told.delete(r)
+ const status=diagnosis(state,r)
+ if(settled.includes(status))record(r,()=>say(status))
+ render(text)
+}
+addEventListener('DOMContentLoaded',()=>{
+ Object.assign(commands,{
+  invite:()=>render(invite()),
+  step:i=>{visitStep=i;render();document.querySelector('#guest .primary')?.focus({preventScroll:true})},
+  ask:r=>{requested.add(r);logEvent(state,rooms[r].id+'실 현장 확인 요청');render(tr(`${rooms[r].id}실 현장 확인을 요청했습니다. 현장 화면에 표시됩니다.`,`Check requested for Room ${rooms[r].id}. It shows on the On site page.`,`${rooms[r].id}室の現地確認を依頼しました。現場の画面に表示されます。`))},
+  grace:i=>{if(state.grace!==i){state.grace=i;logEvent(state,'도착 대기 '+i+'분 적용')}render()},
+  seen1:r=>look(r,true),
+  seen0:r=>look(r,false),
+  '현장 체크인':i=>{const r=state.bookings[i].room,text=say(changeBooking(state,state.bookings[i],'현장 체크인'));record(r,()=>say('정상 이용'));render(text)},
+  free:i=>releaseBooking(state.bookings[i]),
+  tell:r=>{
+   const status=diagnosis(state,r)
+   told.set(r,status)
+   record(r,()=>say(status))
+   render(say(logEvent(state,rooms[r].id+'실 관리실에 알림 · '+status)))
+  },
+  release:i=>{
+   const b=state.bookings[i],dialog=el('confirm')
+   el('question').textContent=tr(`${rooms[b.room].id}실 · ${spanText(b)}. 시작한 지 ${state.now-b.start}분이 지났고 체크인하지 않았습니다. 문을 열어 빈 방임을 확인했을 때만 해제하세요.`,`Room ${rooms[b.room].id} · ${spanText(b)}. Started ${state.now-b.start} minutes ago without check-in. Release only after opening the door and finding it empty.`,`${rooms[b.room].id}室 · ${spanText(b)}。開始から${state.now-b.start}分たち、チェックインがありません。ドアを開けて無人を確認した場合だけ解除してください。`)
+   dialog.returnValue='no'
+   dialog.onclose=()=>{if(dialog.returnValue==='yes')releaseBooking(b)}
+   dialog.showModal()
+  }
+ })
+ document.addEventListener('change',e=>{
+  const key=e.target.dataset.key||''
+  if(!key.startsWith('signal'))return
+  const r=+key.slice(6)
+  state.signals[r]=e.target.value
+  logEvent(state,rooms[r].id+'실 신호 · '+e.target.value)
+  render()
+ })
+ // Direct links to the working roles start when the first grace period has just ended.
+ if(!restored&&['desk','field','owner'].includes(askedRole))advance(state,10)
+ if(!restored&&askedRole==='guest')invite()
+ if(askedRole&&!location.hash)window.openSection(askedRole,false)
  render()
- el('instruction').focus({preventScroll:true})
 })
-function repeatTime(b){
- const d=b.end-b.start
- let t=state.now
- while(t+d<=1080&&availability(state,b.room,t,d,b.people,''))t+=5
- return t
-}
-function staffRepeat(){
- const b=state.bookings.filter(x=>x.mine&&x.status!=='취소').at(-1)
- if(!b)return '<small>첫 예약 후 같은 방과 인원으로 다시 예약할 수 있습니다.</small>'
- const d=b.end-b.start
- const t=repeatTime(b)
- return `<article><strong>최근 이용 · ${rooms[b.room].id}실 · ${b.people}명 · ${d}분</strong><p>${t+d<=1080?button(clock(t)+' 같은 조건 선택','repeat',state.bookings.indexOf(b)):'오늘 가능한 시간이 없습니다.'}</p></article>`
-}

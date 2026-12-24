@@ -1,100 +1,104 @@
 'use strict'
-;(()=>{
- const param=new URLSearchParams(location.search).get('lang')
- const preferred=(param||document.documentElement.lang||navigator.language).split('-')[0]
- const lang=['ko','en','ja'].includes(preferred)?preferred:'en'
- const tr=(ko,en,ja)=>lang==='ja'?ja:lang==='en'?en:ko
- const title=tr('3D 회의실 배치','3D room layout','3D会議室配置')
- const preview=window!==window.parent&&new URLSearchParams(location.search).get('preview')==='rooms'
- const panel=document.createElement(preview?'div':'details')
- if(window!==window.parent&&document.getElementById('story'))document.documentElement.classList.add('embeddedBooking')
- panel.className='roomScene'
- panel.translate=false
- panel.innerHTML=`<summary>${title} · ${tr('합성 예시','Simulated','模擬図')}</summary>
- <div class="sceneInfo"><select aria-label="${title}"></select><span role="status"></span></div>
- <div class="sceneMount"></div>
- <div class="sceneInfo"><small>${tr('청록은 예약 가능 · 파랑은 선택 · 배치와 가구는 예시입니다.','Teal: available · Blue: selected · Illustrative layout and furniture.','青緑は予約可・青は選択中。配置と家具は例です。')}</small>
- <button type="button">${tr('시간표 보기','View schedule','空き時間を見る')}</button></div>`
- const host=panel.querySelector('.sceneMount'),picker=panel.querySelector('select')
- const story=document.getElementById('story')
- const startLabel=document.createElement('label')
- startLabel.htmlFor='stStart'
- startLabel.translate=false
- startLabel.className='sceneStart'
- const flat=tr('2D 시간표','2D schedule','2D 時間表')
- const toggle=document.createElement('div')
- toggle.className='sceneTabs'
- toggle.translate=false
- const buttons=[title,flat].map((text,i)=>{
-  const b=document.createElement('button')
-  b.type='button';b.textContent=text
-  b.onclick=()=>{panel.open=!i;choose(chosen)}
-  toggle.append(b)
-  return b
+// The six rooms in 3D and as a floor plan. Room positions, doors and walking routes come from directions().
+const PLAN={left:-3,top:-1.5,width:56,height:44}
+function routeSteps(points){
+ const legs=[]
+ points.slice(1).forEach((p,i)=>{
+  const from=points[i],dx=p.x-from.x,dy=p.y-from.y,m=Math.hypot(dx,dy)
+  if(!m)return
+  const last=legs.at(-1)
+  if(last&&Math.abs(last.dx*dy-last.dy*dx)<1e-6*m)last.m+=m
+  else legs.push({dx:dx/m,dy:dy/m,m})
  })
- let view,route,chosen=-1,cards=new Map(),ready=false
- function syncTabs(){
-  if(!story||preview)return
-  const chart=document.getElementById('stCanvas')
-  if(chart)chart.hidden=panel.open
-  startLabel.textContent=tr('시작','Start','開始')+' '+clock(filter.start)
-  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(!panel.open))))
+ return legs.map(({dx,dy,m},i)=>{
+  const far=+m.toFixed(1)
+  if(i){
+   const turn=legs[i-1].dx*dy-legs[i-1].dy*dx
+   return turn>0?tr(`오른쪽으로 꺾어 ${far} m`,`Turn right and walk ${far} m`,`右に曲がって${far} m`):tr(`왼쪽으로 꺾어 ${far} m`,`Turn left and walk ${far} m`,`左に曲がって${far} m`)
+  }
+  const side=Math.abs(dy)<.3?(dx>0?['동쪽','east','東']:['서쪽','west','西']):Math.abs(dx)<.3?(dy<0?['북쪽','north','北']:['남쪽','south','南']):dy<0?(dx>0?['북동쪽','northeast','北東']:['북서쪽','northwest','北西']):dx>0?['남동쪽','southeast','南東']:['남서쪽','southwest','南西']
+  return tr(`${side[0]}으로 ${far} m`,`Head ${side[1]}, ${far} m`,`${side[2]}へ${far} m`)
+ })
+}
+const stepList=(points,end)=>`<ol class="steps">${routeSteps(points).map(t=>`<li>${t}</li>`).join('')}<li>${end}</li></ol>`
+// here: index of the visitor's position on the route, or undefined for a plain plan.
+function planSvg(r,{people=1,here}={}){
+ const {nodes,edges,door,paths}=directions(r,state.closed,people)
+ const line=(a,b,cls)=>`<path class="${cls}" d="M${a.x} ${a.y}L${b.x} ${b.y}"/>`
+ const coords=list=>list.map(p=>p.x+','+p.y).join(' ')
+ const seats=!door,lobby=nodes[0].x+(here===undefined?0:tr(6,6.8,6.8))
+ const name=door?tr(`로비에서 ${rooms[r].id}실까지 ${door.meters} m 경로`,`Route from the lobby to Room ${rooms[r].id}, ${door.meters} m`,`ロビーから${rooms[r].id}室まで${door.meters} mの経路`):tr('막힌 회의실과 대체 좌석','Blocked room and alternative seats','閉鎖中の会議室と代替席')
+ return `<svg class="plan" viewBox="${PLAN.left} ${PLAN.top} ${PLAN.width} ${PLAN.height}" role="img" aria-label="${name}">`+
+  edges.filter(e=>e.a<13&&e.b<13).map(e=>line(nodes[e.a],nodes[e.b],e.closed?'shut':'hall')).join('')+
+  (seats?edges.filter(e=>e.b>=13).map(e=>line(nodes[e.a],nodes[e.b],'hall thin')).join(''):'')+
+  paths.map(p=>`<polyline class="walked" points="${coords(p.points)}"/>`+(here?'':`<polyline class="way" points="${coords(p.points)}"/>`)).join('')+
+  (here!==undefined&&door?`<polyline class="way" points="${coords(door.points.slice(here))}"/>`:'')+
+  rooms.map((room,i)=>{
+   const p=nodes[7+i],y=i<3?p.y-5:p.y-.5,cls=i===r?(door?'goal':'blocked'):''
+   return `<g class="${cls}"><rect x="${p.x-6.5}" y="${y}" width="13" height="5.5" rx="1"/><text x="${p.x}" y="${y+3.7}">${room.id} ${i===r?say(room.name):''}</text></g>`
+  }).join('')+
+  (seats?nodes.slice(13).map((p,i)=>`<g class="${paths.some(a=>a.seat.index===13+i)?'goal':''}"><rect x="${p.x-2.6}" y="${p.y-1.9}" width="5.2" height="3.8" rx=".8"/><text x="${p.x}" y="${p.y+.9}">S${i+1}</text></g>`).join(''):'')+
+  `<g class="lobby"><rect x="${lobby-tr(3.4,4.2,4.2)}" y="${nodes[0].y-1.9}" width="${tr(6.8,8.4,8.4)}" height="3.8" rx="1.9"/><text x="${lobby}" y="${nodes[0].y+.9}">${tr('로비','Lobby','ロビー')}</text></g>`+
+  (here!==undefined&&door?`<circle class="here" cx="${door.points[here].x}" cy="${door.points[here].y}" r="1.7"/>`:'')+
+  `<text class="north" x="52.3" y="21.6">${tr('↑ 북','↑ N','↑ 北')}</text></svg>`
+}
+
+;(()=>{
+ const box=el('scene')
+ if(!box)return
+ const fold=box.tagName==='DETAILS'
+ const preview=embedded&&params.get('preview')==='rooms'
+ const title=tr('3D 회의실 배치','3D room layout','3D会議室配置')
+ const host=document.createElement('div'),info=document.createElement('p')
+ host.className='sceneMount'
+ info.className='sceneKey'
+ info.innerHTML=`<span class="k ok">${tr('예약 가능','Free','予約可')}</span><span class="k on">${tr('선택','Selected','選択中')}</span><span class="k no">${tr('예약됨·조건 외','Taken or unsuitable','予約済み・条件外')}</span><small>${tr('배치와 가구는 예시입니다.','Illustrative layout and furniture.','配置と家具は例です。')}</small>`
+ let picker,status
+ if(preview){
+  document.documentElement.classList.add('roomPreview')
+  const head=document.createElement('div')
+  head.className='sceneInfo'
+  head.innerHTML=`<select aria-label="${title}"></select><span role="status"></span>`
+  picker=head.querySelector('select')
+  status=head.querySelector('span')
+  picker.onchange=()=>last.pick(+picker.value)
+  document.body.prepend(box)
+  box.append(head,host)
+ }else box.append(host,info)
+ let view,last,route,chosen=0,failed=false
+ const label=i=>{
+  const why=last.reason(i)
+  return why==='예약 중복'?tr('예약됨','Taken','予約済み'):why==='입구 차단'?tr('입구 차단','Blocked','入口閉鎖'):why?tr('조건 외','Unsuitable','条件外'):tr('예약 가능','Free','予約可')
  }
- function select(i){
-  if(story&&!preview&&window.selectStoryRoom)window.selectStoryRoom(i)
-  else choose(i)
+ function flat(){
+  failed=true
+  host.innerHTML=planSvg(chosen)+(preview?'':`<p class="note">${tr('이 기기에서는 3D를 표시할 수 없어 평면도로 보여드립니다.','3D is not available on this device, so a floor plan is shown.','この端末では3Dを表示できないため、平面図を表示します。')}</p>`)
  }
- window.selectBookingRoom=i=>{if(ready&&!preview)choose(i)}
- const reason=i=>availability(state,i,filter.start,filter.duration,filter.n,filter.gear)
- function status(i){
-  return ({
-   '예약 중복':tr('예약 중복','Conflict','予約重複'),
-   '입구 차단':tr('입구 차단','Blocked','入口閉鎖'),
-   '조건 불일치':tr('조건 외','Outside filters','条件外'),
-   '시간·인원 확인':tr('시간 확인','Check time','時刻を確認')
-  })[reason(i)]||tr('예약 가능','Available','予約可')
- }
- function choose(i){
-  if(i<0)return
-  syncTabs()
-  chosen=i
-  window.previewBooking?.(i)
-  picker.value=i
-  route=directions(i,state.closed,filter.n)
-  const distance=tr('로비에서 ','Lobby → Room ','ロビーから ')+rooms[i].id+tr('실까지','','室まで')
-  panel.querySelector('[role=status]').textContent=document.getElementById('bookingQuick') ? distance+(route.door?' · '+route.door.meters+' m':tr(' · 통행 불가',' · No access',' · 通行不可')) :
-   clock(filter.start)+'–'+clock(filter.start+filter.duration)+' · '+status(i)+(route.door?' · '+route.door.meters+' m':tr(' · 통행 불가',' · No access',' · 通行不可'))
-  panel.querySelector('button').disabled=!cards.has(i)
-  for(const [r,card] of cards)card.classList.toggle('sceneSelected',panel.open&&r===chosen)
-  if(!panel.open||!panel.isConnected)return
-  if(preview&&!view&&host.querySelector('canvas'))return
+ function paint(){
+  if(!last||fold&&!box.open)return
+  if(failed)return flat()
   if(!view){
    host.replaceChildren()
-   view=window.createSpatial(host,{lang,title,target:[25,-20.5,0],yaw:-9,pitch:51,span:[74,55],distance:118,panLimit:26,aspect:1.52,mobileAspect:1.12})
-   if(!view){
-    if(preview&&story){
-     const chart=document.getElementById('stCanvas')
-     const flat=document.createElement('canvas')
-     flat.width=chart.width;flat.height=chart.height
-     flat.getContext('2d').drawImage(chart,0,0)
-     flat.setAttribute('aria-label',chart.getAttribute('aria-label'))
-     host.append(flat)
-     return
-    }
-    if(story&&!preview){
-     panel.open=false;buttons[0].disabled=true;syncTabs()
-    }
-    host.textContent=tr('3D를 사용할 수 없습니다. 아래 시간표를 이용하세요.','3D unavailable. Use the schedules below.','3Dを表示できません。下の時間表をご利用ください。')
-    return
-   }
+   view=window.createSpatial?.(host,{lang,title,target:[25,-20.5,0],yaw:-9,pitch:51,span:[74,55],distance:118,panLimit:26,aspect:1.5,mobileAspect:1.22})
+   if(!view)return flat()
    view.onPick((x,y)=>{
-    const i=route.nodes.slice(7,13).findIndex((p,k)=>
-     Math.abs(x-p.x)<=7&&Math.abs(y+p.y-(k<3?4:-4))<=4)
-    if(i>=0)select(i)
+    const i=route.nodes.slice(7,13).findIndex((p,k)=>Math.abs(x-p.x)<=7&&Math.abs(y+p.y-(k<3?4:-4))<=4)
+    if(i>=0)last.pick(i)
    })
   }
   view.draw(draw)
  }
+ window.showRoom=(i,next)=>{
+  last=next;chosen=i
+  route=directions(i,state.closed,next.n)
+  if(picker){
+   picker.replaceChildren(...rooms.map((r,k)=>new Option(r.id+' · '+tr(r.size+'석',r.size+' seats',r.size+'席')+' · '+label(k),k)))
+   picker.value=i
+   status.textContent=distanceText(i)
+  }
+  paint()
+ }
+ if(fold)box.addEventListener('toggle',paint)
  function draw(g){
   const {nodes,edges,door}=route
   const ink=0x315061,teal=0x138173,blue=0x315dce,wood=0xd5ac79
@@ -122,7 +126,7 @@
   }
   rooms.forEach((room,i)=>{
    const p=nodes[7+i],s=i<3?1:-1,x=p.x,y=-p.y+4*s
-   const active=i===chosen,ok=!reason(i)
+   const active=i===chosen,ok=!last.reason(i)
    const accent=active?blue:ok?teal:0x788490
    g.box(x-7,y-4,0,14,8,.12,active?0xb8d4ff:ok?0xbde5d9:0xe5e8ed)
    for(const side of [-1,1]){
@@ -137,52 +141,7 @@
     g.box(x+side*(count-.6)-.15,y-.72,.1,.3,1.44,.75,ink)
     for(let j=0;j<count;j++)chair(x-count+1+j*2,y+side*1.75,side,accent)
    }
-   if((i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,status(i),accent,()=>select(i),active)
+   if((i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,label(i),accent,()=>last.pick(i),active)
   })
- }
- panel.ontoggle=()=>choose(chosen)
- picker.onchange=()=>select(+picker.value)
- panel.querySelector('button').onclick=()=>{
-  const card=cards.get(chosen)
-  if(!card)return
-  card.scrollIntoView({block:'center'})
-  card.querySelector('[data-cmd="reserve"],[data-cmd="suggest"],[data-cmd="map"]')?.focus({preventScroll:true})
- }
- window.bookingView=()=>{
-  if(story&&!document.getElementById('stCanvas'))return
-  const grid=document.querySelector('#view .bookingStrip ~ .grid')
-  if(!grid||!window.createSpatial){
-   view?.destroy();view=null;ready=false;panel.open=false;return
-  }
-  cards=new Map()
-  for(const card of grid.querySelectorAll('article')){
-   const i=+card.querySelector('[data-cmd="map"]').dataset.id
-   cards.set(i,card)
-   const b=document.createElement('button')
-   b.type='button';b.translate=false;b.textContent='3D'
-   b.setAttribute('aria-label',title+' '+rooms[i].id)
-   b.onclick=()=>{panel.open=true;select(i);panel.scrollIntoView({block:'nearest'});;(document.querySelector('#bookingQuick select')||picker).focus({preventScroll:true})}
-   card.querySelector('.actions:last-child').append(b)
-  }
-  if(!cards.size&&!story){view?.destroy();view=null;panel.open=false;return}
-  const ids=[...cards.keys()]
-  if(story&&!preview&&story.dataset.room)chosen=+story.dataset.room
-  else if(!cards.has(chosen))chosen=ids.filter(i=>!reason(i)).sort((a,b)=>rooms[a].size-rooms[b].size)[0]??ids[0]
-  picker.replaceChildren(...rooms.map((r,i)=>new Option(r.id+' · '+r.size+tr('석',' seats','席')+' · '+status(i),i)))
-  if(preview){
-   document.documentElement.classList.add('roomPreview')
-   if(!panel.isConnected)document.body.prepend(panel)
-   panel.open=true
-  }else if(story){
-   const chart=document.getElementById('stCanvas')
-   if(!panel.isConnected){
-    chart.before(toggle,panel)
-    document.getElementById('stStart').before(startLabel)
-   }
-   if(!ready)panel.open=true
-  }else grid.before(panel)
-  ready=true
-  choose(chosen)
-  if(preview&&!view)document.documentElement.classList.add('flatPreview')
  }
 })()

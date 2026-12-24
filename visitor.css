@@ -2,6 +2,8 @@
 html[data-theme=dark]{color-scheme:dark;--ink:#eef7ff;--quiet:#b9cfdd;--edge:#41607a;--paper:#152a39;--wash:#1d3546;--key:#7be0ca;--keyInk:#0c2a2c;--soft:#13363c;--softEdge:#4c948e;--free:#53cebd;--freeSoft:#1b4147;--taken:#71879a;--own:#8cc0fb;--pick:#adc4ff;--warn:#ffc087;--warnSoft:#43331f}
 *{box-sizing:border-box}
 html{scroll-padding-bottom:16px}
+/* Tab stops above the clock bar instead of behind it. */
+body:has(#controls)>:not(#controls) :is(a,button,input,select,summary,[tabindex]){scroll-margin-bottom:calc(60px + env(safe-area-inset-bottom))}
 body{--side:4vw;margin:0 auto;padding:12px var(--side) 32px;max-width:1180px;background:#f6f9f8;color:var(--ink);font:15px/1.55 system-ui;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:600px){body{--side:12px}}
 html[data-theme=dark] body{background:#0d1c27}

@@ -39,4 +39,5 @@ assert.match(read('visitor-ui.js'),/state=\{\.\.\.newDay\(\),\.\.\.saved\.state\
 // The clock bar keeps the bottom edge on short tabs, and the 600-room floor name keeps its row on a phone.
 assert.match(read('visitor.css'),/body:has\(#controls\)\{display:flex;flex-direction:column;min-height:100dvh\}/)
 assert.match(read('campus/campus.css'),/@media\(max-width:999px\)\{[^@]*#board \.line #quick\{flex:1 1 100%/)
+assert.match(read('visitor.css'),/body:has\(#controls\)>:not\(#controls\) :is\([^)]*\[tabindex\]\)\{scroll-margin-bottom:/)
 console.log('pages OK')

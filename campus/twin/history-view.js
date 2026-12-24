@@ -54,7 +54,7 @@
  const signed=v=>(v>0?'+':'')+Number(v.toFixed(metric===0?0:1))+diffUnit(metric)
  function compareTrace(values,other,x,y){
   const pairs=values.flatMap((v,i)=>v==null||other[i]==null?[]:[{i,d:v-other[i]}])
-  const delta=values[slot]!=null&&other[slot]!=null?values[slot]-other[slot]:null
+  const delta=values[slot]!=null&&other[slot]!=null?parseFloat(tidy(values[slot],metric))-parseFloat(tidy(other[slot],metric)):null
   $('#pairNow').textContent=text('Reference','비교일','比較日')+' '+referenceDay.slice(5)+' · '+stamp(slot)+' · '+tidy(other[slot],metric)+'  /  '+text('Selected − reference','선택일 − 비교일','選択日 − 比較日')+' '+(delta===null?'—':signed(delta))
   $('#pairMean').textContent=pairs.length?text('Mean difference over matched intervals','같은 시각에 기록된 구간의 평균 차이','同時刻に記録のある区間の平均差')+' ('+pairs.length+'/96) '+signed(pairs.reduce((s,v)=>s+v.d,0)/pairs.length):text('No matching readings','비교 가능한 구간이 없습니다.','比較可能な記録がありません。')
   const largest=pairs.reduce((a,b)=>!a||Math.abs(b.d)>Math.abs(a.d)?b:a,null)

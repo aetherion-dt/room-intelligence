@@ -19,8 +19,10 @@ function forecast(history){
 function historyFor(day){
  return Array.from({length:5},(_,w)=>[4,8,9,3,6,10,9,7,4].map((n,h)=>Math.min(12,Math.max(0,n+[0,1,1,0,-2][day]+((w*31+h*13+day*7+w*h)%5)-2))))
 }
+// Minute after which the simulated sensor stops reporting.
+const LOST_AT=5
 function sample(mode,t,area,devices,base){
- const missing=mode==='loss'&&t>=5
+ const missing=mode==='loss'&&t>=LOST_AT
  const people=missing?null:mode==='empty'||mode==='ble'?0:mode==='crowd'?9:4
  const co2=missing?null:Math.round(base+90+(people||0)*6*t*40/area)
  const ble=mode==='ble'?devices:mode==='empty'?0:devices
@@ -35,4 +37,4 @@ function readCounts(text){
   return cells.map(Number)
  })
 }
-if(typeof module!=='undefined')module.exports={readCounts,decide,forecast,historyFor,sample}
+if(typeof module!=='undefined')module.exports={readCounts,decide,forecast,historyFor,sample,LOST_AT}

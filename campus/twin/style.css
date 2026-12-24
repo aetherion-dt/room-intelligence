@@ -86,7 +86,7 @@ body #scene .orbitBar .orbitKeys button+button{border-left:1px solid var(--edge)
 @media(max-width:359px){.reviewList span,.acts button{font-size:13px}.reviewList button{padding-left:11px}}
 
 /* Assumptions with their result beside them */
-.fields{display:grid;gap:10px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .fields label,.fields span{font-size:14px;color:var(--ink)}
 .fields select{height:44px}
 #outcome{margin:12px 0 6px!important;font-weight:650;color:var(--ink)!important}
@@ -96,6 +96,8 @@ body #scene .orbitBar .orbitKeys button+button{border-left:1px solid var(--edge)
 .values dd{margin:0;font-size:16px;font-weight:700;line-height:1.35}
 @media(max-width:479px){#whatif .values{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* One line for each assumption on phones, so the whole choice can be read. */
+@media(max-width:759px){.fields label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:center;gap:8px;margin:0}}
 
 /* Demand */
 .head{display:flex;align-items:center;justify-content:space-between;gap:6px 14px}

@@ -16,6 +16,7 @@ progress::-moz-progress-bar{background:var(--free)}
 #advanced:not([open]){margin-bottom:-8px}
 #advanced label{margin-bottom:8px}
 #advanced .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+@media(max-width:479px){#advanced .filters{grid-template-columns:repeat(2,minmax(0,1fr))}#advanced .filters label:last-child{grid-column:1/-1}}
 #activeFilters{color:var(--quiet);font-size:13px;font-weight:500;overflow-wrap:anywhere}
 button[aria-pressed=true]{background:var(--key);border-color:var(--key);color:var(--keyInk)}
 #searchToggle{display:none;width:100%;text-align:left}

@@ -1,7 +1,7 @@
 :host{display:block;min-width:0;margin:12px auto;width:100%;max-width:1200px;text-align:left;container-type:inline-size;color:var(--night-ink,#17364b);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-*{box-sizing:border-box}details{border:1px solid #cfdee6;border-radius:14px;background:var(--night-surface,#fff);overflow:hidden}
+*{box-sizing:border-box}details{border:1px solid var(--night-line,#cfdee6);border-radius:14px;background:var(--night-surface,#fff);overflow:hidden}
 summary{cursor:pointer;padding:13px 16px;color:var(--night-accent,#076d63)}summary span{margin-left:10px;color:var(--night-hint,#53687b);font-size:12px;white-space:nowrap}
-section{padding:0 16px 10px}button,select{font:inherit;color:var(--night-ink,#1e4053);background:var(--night-surface,white);border:1px solid #d6e1e6;border-radius:9px;cursor:pointer;padding:7px 10px;font-weight:600;min-height:38px}
+section{padding:0 16px 10px}button,select{font:inherit;color:var(--night-ink,#1e4053);background:var(--night-surface,white);border:1px solid var(--night-line,#d6e1e6);border-radius:9px;cursor:pointer;padding:7px 10px;font-weight:600;min-height:38px}
 button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #dd8f24;outline-offset:-2px}
 .line,.axis,.stat{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 strong{font-size:19px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
@@ -31,7 +31,7 @@ p,.axis,small{color:var(--night-hint,#516779);font-size:12px}a{color:var(--night
 #matrix span{text-align:center;font-size:11px;color:var(--night-hint,#405971);font-weight:570}
 #matrix button{background:var(--level);border-radius:4px;padding:0;border:none;min-height:25px}
 #matrix button.partial{background:repeating-linear-gradient(120deg,transparent 0 5px,#fff6 5px 7px),var(--level)}
-#matrix button[aria-current=true]{outline:2px solid #172d42;outline-offset:0;box-shadow:inset 0 0 0 1px white}
+#matrix button[aria-current=true]{outline:2px solid var(--night-ink,#172d42);outline-offset:0;box-shadow:inset 0 0 0 1px white}
 #matrix button:focus-visible{outline:2px solid #ac6320}
 @container(max-width:390px){.weekly{padding:7px}#matrix{grid-template-columns:33px repeat(12,minmax(0,1fr));gap:2px}#matrix span{font-size:10px}}
 
@@ -39,13 +39,13 @@ p,.axis,small{color:var(--night-hint,#516779);font-size:12px}a{color:var(--night
 .pulse small,.pulse b{display:block;white-space:nowrap;line-height:19px}
 .pulse b{font-size:13px}
 .position{display:flex;align-items:center;gap:8px}
-.rail{position:relative;height:5px;background:#c3d9da;flex:1;margin:0 5px;border-radius:4px}
+.rail{position:relative;height:5px;background:var(--night-line,#c3d9da);flex:1;margin:0 5px;border-radius:4px}
 .rail::after{content:"";position:absolute;top:50%;left:var(--pos);transform:translate(-50%,-50%);width:9px;height:9px;background:var(--ink);border:2px solid white;box-shadow:0 0 0 1px var(--ink);border-radius:50%}
 @container(max-width:390px){.pulse{padding-inline:6px;gap:4px}.pulse b{font-size:12px}.position{gap:4px}}
 @media(prefers-reduced-motion:reduce){.pulse *,.rail::after{transition:none;animation:none}}
 .rail:not([hidden])+b{min-width:5ch;text-align:end}
 
-#largestHour{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;min-height:44px;margin:3px 0 5px;font-size:12px;background:var(--night-inset,#f1f7fb);border-color:#cadce8;color:var(--night-ink,#20455e)}
+#largestHour{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;min-height:44px;margin:3px 0 5px;font-size:12px;background:var(--night-inset,#f1f7fb);border-color:var(--night-line,#cadce8);color:var(--night-ink,#20455e)}
 #largestHour b{color:var(--night-ink,#124e73)}
 #largestHour small{font-weight:500;color:var(--night-ink,#34536a);white-space:nowrap}
 #largestHour.atHour{box-shadow:inset 3px 0 #226891}
@@ -56,7 +56,7 @@ p,.axis,small{color:var(--night-hint,#516779);font-size:12px}a{color:var(--night
 .peers{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;background:var(--night-inset,#f4f7fa);border-radius:8px;padding:7px 10px;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums}
 .peerHead,.peerStats{display:flex;justify-content:space-between;gap:3px;white-space:nowrap}
 .peers small{grid-column:1/-1;line-height:16px}
-.peerPlot{position:relative;margin:0 6px;height:20px;background:linear-gradient(#c4d2dc,#c4d2dc) center/100% 1px no-repeat}
+.peerPlot{position:relative;margin:0 6px;height:20px;background:linear-gradient(var(--night-line,#c4d2dc),var(--night-line,#c4d2dc)) center/100% 1px no-repeat}
 .peerPlot>*{position:absolute}
 .peerPlot i{top:7px;height:6px;background:#aecbd8;border-radius:4px}
 .peerPlot s{top:7px;width:6px;height:6px;background:#476779;border-radius:50%;margin-left:-3px}
@@ -101,3 +101,15 @@ select{height:40px}
  #carry{padding:10px 0}
  p a{display:inline-block;padding:10px 0}
 }
+
+/* Values of the three lines stand left of the chart. The clock below starts where the chart does. */
+.plot{position:relative}
+.plot,input[type=range],.axis{margin-left:44px}
+input[type=range]{width:calc(100% - 44px)}
+.scale span{position:absolute;right:calc(100% + 6px);top:calc(var(--at)*100%/98);transform:translateY(-50%);font-size:12px;line-height:14px;white-space:nowrap;color:var(--night-hint,#516779)}
+.scale span:last-child{transform:translateY(7px)}
+svg .grid{stroke:var(--night-line,#d4e2eb)}svg .gap{fill:var(--night-line,#adb8c6)}svg .now{stroke:var(--night-ink,#152e46)}
+svg circle{transform-box:fill-box;transform-origin:center;transform:scaleX(var(--round,1))}
+#matrix{grid-template-columns:40px repeat(12,minmax(0,1fr))}
+#matrix span:nth-child(13n+1){text-align:left}
+@container(max-width:330px){#largestHour small{white-space:normal}}

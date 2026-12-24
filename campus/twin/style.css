@@ -1,6 +1,7 @@
 /* 3D meeting rooms, on top of the shared page styles in visitor.css. */
 :root{--gone:#b5482b;--goneSoft:#f6c3b3;--mixed:#c98a12;--mixedSoft:#f8dc98;--freeFill:#8fdcc0;--usedFill:#9cc3ea}
 html[data-theme=dark]{--gone:#ff9f82;--goneSoft:#80503f;--mixed:#f0c05a;--mixedSoft:#7f6529;--freeFill:#2f9c80;--usedFill:#4b7fb0}
+html[data-theme=dark] #week{--night-ink:var(--ink);--night-hint:var(--quiet);--night-line:var(--edge);--night-surface:var(--paper);--night-inset:var(--wash);--night-accent:var(--key)}
 @media(max-width:480px){#twin .tabBar button[role=tab]{font-size:14px}}
 /* Each tab answers its own question, so the page shows a title of its own below the site bar. */
 body header.pageTitle,body:has(>#labsPath) header.pageTitle{position:static;width:auto;height:auto;margin:0 0 12px;overflow:visible;clip-path:none;white-space:normal}

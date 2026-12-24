@@ -6,15 +6,11 @@ Choose a meeting duration and move the time slider. Each bar counts the rooms av
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)
 
-[Inspect the ten minutes before release](https://labs.atrn.ai/demo/room-intelligence/campus/twin/). Select a booking and advance the clock. Each segment shows whether that minute counts toward continuous vacancy. Disconnect and restore the simulated feed to see why earlier vacant minutes no longer count. The demo cannot alter a live reservation.
+[Check three bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/). At 10:12, three of 12 simulated bookings need a look. R78 has been empty for 12 minutes and can be released. R1 lost its sensor at 10:05, and R52 hears a device although it counts nobody, so both bookings stay. **Visit (simulated)** shows what was behind the signal: four people in R1, only a device in R52. After a visit the ten minutes start again. Moving the clock back takes back later steps.
 
-[Review 12 simulated bookings in 3D](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) · Select a room from the inspection queue. Missing signals and contradictory readings take precedence over unused bookings. The measured replay is independent of the simulated occupants.
+Open **Try another situation** to change the head count, the Bluetooth devices or the four ceiling receivers of the selected room. Silence the receivers and restore them at 10:10, and the booking can be released at 10:20 at the earliest. Every signal here is simulated and no live reservation is touched.
 
-At 10:12, inspect R1 for a lost sensor connection and R52 for conflicting signals. Select R78 to review a booking that appears unused. Move the clock back to 10:09, then forward to 10:10. The manual release control requires ten consecutive minutes of vacancy evidence and asks for an on-site check.
-
-Set the lighting receiver network to offline and restore it at 10:10. At 10:19 the booking is still on hold. At 10:20 the ten-minute window is complete again. This exercise only changes the simulated booking. Select **Measurement replay** to inspect the recorded data separately.
-
-![Inspection queue with a 3D floor plan](docs/inspection.png)
+![Three rooms to check beside a 3D floor plan. R1 is selected, its sensor is lost and the booking stays.](docs/inspection.png)
 
 **Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.
 
@@ -26,7 +22,7 @@ In **A week at a glance**, select any two-hour cell to jump to the highest obser
 
 Choose **Compare dates** in the sensor replay and set a reference day. The mean difference uses only 15-minute intervals where both dates have a reading. **Largest gap** jumps to the greatest absolute difference. A missing pair is excluded. The chart uses a dashed line or hollow points for the reference. Differences in relative humidity are in percentage points.
 
-[Explore the TalTech meeting room model](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) and open its records tab. **TalTech sensor replay** compares a week of temperature, humidity, CO₂ and particulate measurements in 15-minute steps. Follow the link below the chart to carry the selected interval into the 3D operations model. The [sensor data](campus/twin/SOURCES.md) has no verified match to an individual meeting room. The reservation model stays independent.
+[Explore the TalTech meeting room model](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) and open **Recorded CO₂**. **TalTech sensor replay** at the end of the tab compares a week of temperature, humidity, CO₂ and particulate measurements in 15-minute steps. Follow the link below the chart to carry the selected interval into the 3D operations model. The [sensor data](campus/twin/SOURCES.md) has no verified match to an individual meeting room. The reservation model stays independent.
 
 Open [visitor.html](visitor.html) and press **자동 시연** to replay a search for a meeting room. Adjust party size, equipment or start time, then select a row to inspect a conflict. The recommendation minimizes spare seats among eligible rooms. Confirmation rechecks availability against the current tab. Bookings, check-in, route guidance and operator actions are simulations. The browser tab keeps the simulated day, so the [five role views](campus/visitor.html) show the same booking. Choose **처음으로** to start the day again.
 
@@ -64,47 +60,44 @@ The simulation follows each mistaken release through seat allocation and shortes
 
 ## [BLE lighting receivers](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
 
-Choose a no-show, then interrupt the ceiling receiver reports. A missing report blocks the release suggestion even when the separate occupancy sensor reads zero. Restore the link and compare with a device left behind.
+Open **Try another situation**, keep *Booked, nobody came* and set the four receivers to *1 reports late*. A missing report blocks the release even when the separate head count is zero. Restore the receivers and compare with *Empty, a phone left behind*.
 
 The [shared adapter](https://github.com/aetherion-dt/building-gym/blob/main/lighting/ble.js) runs offline. This demo does not scan phones, connect to live equipment or send commands. Receiver observations are independent of person counts. Run `node campus/twin/ble-test.js` to check reporting gaps, duplicate records and conflicting observations.
 
-## Inspect the CO₂ readings behind a ventilation decision
+## [What if a CO₂ reading arrives late?](https://labs.atrn.ai/demo/room-intelligence/campus/twin/?hour=8#archive)
 
-Open [the local room twin](campus/twin/index.html), choose **실측 재생**, then **08시 비교**. Select **지연 가정** and expand **판단 근거 · 관측 4건 보기**. The table separates recorded timestamps from assumed arrival times.
+Choose how late the readings are. The four readings taken from 08:00 to 08:59 on 2025-03-22 average 1062 ppm, above the 950 ppm limit of this demo. With 15 minutes of delay three of them arrive before the 09:00 decision and it stays the same (982 ppm). With 30 minutes only 699 and 997 ppm arrive, their mean is 848 ppm and the decision changes. With 45 minutes a single reading is too few to decide.
 
-Before playback, the demo checks for one positive, finite reading in each of the 96 quarter-hour intervals on 2025-03-22. If validation fails, playback stops and the panel groups missing or repeated intervals, out-of-order timestamps, malformed rows and invalid concentrations. Row numbers start at 1 in the archived sample list. Each category shows up to three examples and the number of additional issues. This structural check does not verify sensor accuracy. Simulated delivery faults are applied only after validation.
+![Four readings taken before 09:00. With a 30-minute delay two of them arrive after the decision, which changes from more ventilation to none.](docs/co2-replay.png)
 
-The four original observations average 1,062 ppm. With a simulated 30-minute delay, only 699 and 997 ppm arrive before 09:00. Their mean is 848 ppm, below the demo’s 950 ppm switch point. Choose **10시 복구** to inspect the return to four readings. Missing observations do not establish cleaner air.
+The same delay applied to every hour of the seven recorded days:
 
-Open **하루 판단 차이** to find every hour where a simulated delivery fault changes the decision. The list counts two distinct hours and three comparisons. At 08:00, both missing and delayed delivery change the outcome. At 09:00, only missing delivery does. Select a comparison to pause playback and inspect the contributing readings. A different mean alone does not count as a decision change.
+| Assumed delay | Readings needed | Same decision | Changed | No decision |
+| --- | ---: | ---: | ---: | ---: |
+| 15 min | 2 or 3 | 168 h | 0 h | 0 h |
+| 30 min | 2 | 167 h | 1 h | 0 h |
+| 30 min | 3 | 0 h | 0 h | 168 h |
+| 45 min | 2 or 3 | 0 h | 0 h | 168 h |
 
-Open **판단 동일 · 수신 부족** to inspect a decision that relies on fewer readings. At 09:00 the 30-minute delay leaves two of four readings before the cutoff. The simulated boost still matches the full record, but one more late observation would put the decision on hold. This review is separate from the three changed decisions above.
+Asking for three readings removes the wrong decision, but nothing can be decided while the delay lasts. The readings are measured. The delay and the ventilation decision are assumptions, and one week from one sensor does not describe other buildings. Run `node campus/twin/late.test.js` to repeat the count.
 
-To check sensitivity to one more late reading, select **실측 원본**, move to 21:00 and expand **판단 근거 · 관측 4건 보기**. The mean is 952 ppm. Omitting either 974 or 959 ppm drops the mean below 950 ppm and changes the simulated decision. Each row excludes only one on-time reading. The count of changed outcomes is not a probability estimate.
+Before playback, the demo checks for one positive, finite reading in each of the 96 quarter-hour intervals of the day. If that fails, playback stops and the page lists missing or repeated intervals, timestamps out of order, malformed rows and invalid concentrations. This structural check does not verify sensor accuracy.
 
-Open **추가 지연에 민감한 시간** for a daily shortlist. With simulated delays at 08:00 and 09:00, losing either remaining reading puts the decision on hold. At 21:00, two of four single-reading omissions change the original decision to standby. Identical sets of on-time observations appear once per hour. Select an entry to see the underlying readings and calculations.
+**Only 08:00–09:59 affected** compares one day under three conditions: as recorded, two hours missing, two hours 30 minutes late. The decision differs in two hours and three comparisons. The first boost comes at 08:00, 10:00 and 09:00. The lists below the tables name every hour with a different decision, every hour that decided on fewer readings, and every hour where one more late reading would matter. At 21:00 the recorded mean is 952 ppm, and leaving out either 974 or 959 ppm brings it below the limit.
 
-In the 08:00 delay example, **마감 후 수신 · 사후 재계산** adds late readings in modeled arrival order. At 09:00:20 the 1,250 ppm reading raises the retrospective mean from 848 to 982 ppm, changing standby to boost. The final reading brings the mean to 1,062 ppm. This comparison leaves the original decision, cumulative totals and next hour untouched. The arrival times are hypothetical.
+**How the hour was calculated** separates recorded timestamps from assumed arrival times and adds late readings in the order they would arrive. At 09:00:20 the 1250 ppm reading raises the mean from 848 to 982 ppm. The original decision, the totals and the next hour stay as they were. A common sensor offset can be tried on the whole day: at ±25 ppm the 21:00 mean spans 927–977 ppm and the simulated boost lasts 13 to 14 hours. These offsets are not a sensor specification.
 
-Open **측정 오차에 따른 환기 판단** and select a hypothetical sensor offset. For the original series at ±25 ppm, the 21:00 mean of 952 ppm spans 927–977 ppm. The daily simulated boost count ranges from 13 to 14 hours. Use the button to cycle through hours where the decision could change. The same offset applies across the day. These are scenario bounds, not a measured sensor specification or confidence interval. Hours without enough readings stay on hold.
-
-The operator review uses a conservative demo policy requiring readings from at least three distinct quarter-hour intervals. With fewer readings, it holds the recommendation and distinguishes a complete outage from partial delivery. The comparison table still models decisions using two or more readings. At 08:00 and 09:00 under simulated delay, the table shows different decisions but the operator review holds both. The three-reading rule is a scenario assumption.
-
-Select **지연 가정** and open **하루 상태 변화** to compare the two rules over time. Each row shows an hour when either rule changed from the previous hour. At 09:00 the model switches from standby to boost while operator review stays on hold. At 10:00 four readings restore the review recommendation. Select an hour to inspect the received count. Entering and leaving hold are review events, not equipment switches.
-
-The transition panel prioritizes an unresolved review hold at the end of the day. Otherwise it selects the longest hold, breaking ties by earliest start. Jump between the first held hour and the first recovered hour. In the delayed scenario, four of eight readings arrive on time across the two held hours starting at 08:00. Complete loss yields zero of eight. Both recover at 10:00. This summary uses the full archived day, including hours beyond the replay cursor.
-
-[View the replay screenshot](docs/co2-replay.png) · [Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
+[Data credit and assumptions](campus/twin/NOTICE.md). The archived measurements and their visualization are adapted under CC BY 4.0. Run `node campus/twin/replay.test.js` from the repository root.
 
 ## [Explore the TalTech meeting room twin](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
 
-Rotate four floors, isolate a level and select one of 12 simulated meeting spaces within 115 mapped spaces. Compare a meeting, a no-show, crowding, a device left behind and a sensor outage. A ten-minute vacancy requires corroboration before a user can release the simulated booking. Device count is never treated as headcount.
+Look into one of 12 simulated meeting rooms, one floor or all four floors with 115 mapped spaces. Compare a meeting, a no-show, a crowded room, a device left behind and a sensor outage. The device count is never treated as a head count. Run `node campus/twin/judge.test.js` to check the reasons for keeping or releasing a booking.
 
-[![TalTech floor geometry with simulated room controls](docs/twin.jpg)](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
+[![Four floors of the TalTech building with the three rooms to check marked](docs/twin.jpg)](https://labs.atrn.ai/demo/room-intelligence/campus/twin/)
 
 The room polygons and hourly CO₂ baseline are adapted from SmartlivingEPC under CC BY 4.0. [Attribution and modifications](campus/twin/NOTICE.md). The 600-room campus is a separate synthetic booking example. The twin has no live sensors, calendar connections or hardware commands. The air model and lighting outputs illustrate rules and cannot validate ventilation performance.
 
-For demand planning, import [aggregate counts](campus/twin/example.csv) for five consecutive occurrences of the selected weekday, oldest first. The nine columns count reserved rooms at each hour from 09 to 17 in a 12-room inventory. The weighted mean uses weights 1 through 5. The error compares a four-week fit to the fifth week. Data stays in the tab. Run `node campus/twin-test.js` to test the rules.
+For demand planning, open **Demand forecast** and import [aggregate counts](campus/twin/example.csv) for five consecutive occurrences of the selected weekday, oldest first. The nine columns count reserved rooms at each hour from 09 to 17 in a 12-room inventory. The weighted mean uses weights 1 through 5. The error compares a four-week fit to the fifth week. Data stays in the tab. Run `node campus/twin-test.js` to test the rules.
 
 ## [Search 600 meeting rooms](https://labs.atrn.ai/demo/room-intelligence/campus/campus.html?role=staff)
 

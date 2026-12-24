@@ -24,7 +24,7 @@ body .orbitBar .orbitKeys button:not([data-orbit="home"]){font-size:18px;width:3
 body .orbitBar .orbitKeys button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
 body .orbitBar .orbitKeys button:is([aria-pressed=true],:hover){color:var(--orb-key);border-color:var(--orb-key);background:var(--orb-active)}
 .orbitBar :focus-visible,.spatialView :focus-visible,.orbitActive:focus-visible{outline:3px solid var(--orb-key,#007466);outline-offset:1px}
-.orbitActive,.spatialStage{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.orbitActive,.spatialStage{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .orbitActive[data-drag],.spatialStage[data-drag]{cursor:grabbing}
 .orbitActive[data-drag=pan],.spatialStage[data-drag=pan]{cursor:move}
 body .spatialView{background:var(--orb-plane);border:1px solid var(--orb-line);border-radius:12px;padding:4px 5px;container-type:inline-size}

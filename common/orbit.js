@@ -89,6 +89,8 @@ function createOrbit(surface,home,update,tap){
   return [(x+u)/2,(y+v)/2,Math.hypot(x-u,y-v)]
  }
  on(surface,'contextmenu',e=>e.preventDefault())
+ // One finger moving up or down scrolls the page (touch-action: pan-y). Two fingers always belong to the drawing.
+ on(surface,'touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false})
  on(surface,'pointerdown',e=>{
   if(e.button>2||pointers.size>=2)return
   skipClick=false
@@ -97,7 +99,7 @@ function createOrbit(surface,home,update,tap){
   const tag=e.target.closest('button')
   if(!tag||e.button!==0)surface.setPointerCapture(e.pointerId)
   else tag.setPointerCapture(e.pointerId)
-  drag={start:p,pan:e.shiftKey||e.button!==0,moved:pointers.size>1,tag}
+  drag={start:p,pan:e.shiftKey||e.button!==0,moved:pointers.size>1,tag,wait:e.pointerType==='touch'}
   surface.dataset.drag=drag.pan?'pan':'orbit'
  })
  on(surface,'pointermove',e=>{
@@ -113,6 +115,9 @@ function createOrbit(surface,home,update,tap){
    return
   }
   if(!drag.moved&&Math.hypot(p[0]-drag.start[0],p[1]-drag.start[1])<3)return
+  // Until the finger goes sideways it may be scrolling past, so the view stays as it is.
+  if(drag.wait&&Math.abs(p[0]-drag.start[0])<=Math.abs(p[1]-drag.start[1]))return
+  drag.wait=false
   drag.moved=true
   const dx=p[0]-old[0],dy=p[1]-old[1]
   pointers.set(e.pointerId,p)
@@ -176,7 +181,7 @@ function orbitBar(canvas,options,controls){
  hint.className='orbitHint';keys.className='orbitKeys'
  for(const [type,title] of [
   ['pointerText',tr('Drag to orbit · Right-drag to pan · Scroll to zoom','드래그로 회전 · 오른쪽 드래그로 이동 · 휠로 확대·축소','ドラッグで回転・右ドラッグで移動・ホイールで拡大縮小')],
-  ['touchText',tr('One finger to orbit · Two to pan or pinch','한 손가락으로 회전 · 두 손가락으로 이동·확대','1本指で回転・2本指で移動と拡大縮小')]
+  ['touchText',tr('Swipe sideways to orbit · Two fingers to pan or pinch','옆으로 밀어 회전 · 두 손가락으로 이동·확대','横にスワイプで回転・2本指で移動と拡大縮小')]
  ]){
   const text=document.createElement('span')
   text.className=type;text.textContent=title;hint.append(text)
@@ -226,7 +231,7 @@ function attachOrbit(canvas,options={}){
  function enable(on){
   bar.hidden=!on
   orbit.enable(on)
-  canvas.style.touchAction=on?'none':original
+  canvas.style.touchAction=on?'pan-y':original
   canvas.classList.toggle('orbitActive',on)
  }
  enable(true)

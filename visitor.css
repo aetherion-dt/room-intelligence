@@ -239,7 +239,7 @@ html.roomPreview,html.roomPreview body{height:100%;margin:0!important;padding:0!
 html.roomPreview body>:not(#scene){display:none!important}
 .roomPreview #scene{display:flex;flex-direction:column;height:100%;margin:0;padding:8px;background:var(--paper)}
 .sceneInfo{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}
-.sceneInfo select{width:auto;margin:0;min-height:40px;font-size:13px}
+.sceneInfo select{width:auto;height:40px;margin:0;min-height:40px;font-size:13px}
 .roomPreview .sceneMount,.roomPreview .spatialView{flex:1;display:flex;flex-direction:column;min-height:0}
 .roomPreview .spatialStage{flex:1;min-height:0;aspect-ratio:auto}
 .roomPreview .orbitHint{display:none}

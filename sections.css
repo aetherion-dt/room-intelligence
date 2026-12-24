@@ -32,3 +32,6 @@ html[data-theme=dark] :is(#_ #_ #_,summary){background-color:transparent!importa
 @media(prefers-reduced-motion:reduce){.followBar{transition:none}}
 /* The shared site header already names the page. Keep the title for assistive technology only. */
 body:has(>#labsPath) .pageTitle{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Safari drops the minimum height of a select unless its height is set as well. */
+select{height:44px}
+@media(min-width:900px){:where(body:has(>#labsPath)) select{height:34px}}

@@ -40,4 +40,14 @@ assert.match(read('visitor-ui.js'),/state=\{\.\.\.newDay\(\),\.\.\.saved\.state\
 assert.match(read('visitor.css'),/body:has\(#controls\)\{display:flex;flex-direction:column;min-height:100dvh\}/)
 assert.match(read('campus/campus.css'),/@media\(max-width:999px\)\{[^@]*#board \.line #quick\{flex:1 1 100%/)
 assert.match(read('visitor.css'),/body:has\(#controls\)>:not\(#controls\) :is\([^)]*\[tabindex\]\)\{scroll-margin-bottom:/)
+// Without a free room the 600-room search offers the nearest start that has one, later first.
+{
+ const source=read('campus/campus.js'),part=source.slice(source.indexOf(' // Offer the next start'),source.indexOf(" $('more').hidden"))
+ for(const [open,shown] of [[[600,900],'600'],[[540],'540'],[[],undefined]]){
+  const added=[],note={append:x=>added.push(x)},options=Array.from({length:36},(_,i)=>({value:String(540+i*15)}))
+  require('node:vm').runInNewContext(part,{only:true,conflict:undefined,list:[1],q:{start:570,duration:90},clock:String,$:id=>id==='results'?{querySelector:()=>note}:{options},
+   campus:{search:q=>[{error:open.includes(q.start)?'':'예약 중복'}]},document:{createElement:()=>({})}})
+  assert.equal(added[0]?.textContent.split('부터')[0],shown)
+ }
+}
 console.log('pages OK')

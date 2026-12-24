@@ -13,6 +13,7 @@ const words={
  '시간·인원 확인':['시간과 인원을 확인하세요.','Check the time and party size.','時間と人数を確認してください。'],
  '조건 불일치':['인원이나 설비가 맞지 않습니다.','The size or equipment does not fit.','人数または設備が合いません。'],
  '예약 중복':['이 시간에는 예약이 있습니다.','Already booked at this time.','この時間は予約があります。'],
+ '내 예약과 겹침':['이 시간에 내 다른 예약이 있습니다.','You already have a booking at this time.','この時間には自分の別の予約があります。'],
  '입구 차단':['입구가 막혀 있습니다.','The entrance is blocked.','入口が閉鎖されています。'],
  '종료된 예약입니다':['이미 끝난 예약입니다.','This booking is already over.','すでに終了した予約です。'],
  '해제 조건 미충족':['아직 해제할 수 없습니다.','This booking cannot be released yet.','まだ解除できません。'],
@@ -51,6 +52,8 @@ function say(text){
  if(known)return tr(...known)
  const wait=/^도착 대기 (\d+)분 적용$/.exec(text)
  if(wait)return tr(`도착 대기 시간을 ${wait[1]}분으로 바꿈`,`Arrival wait set to ${wait[1]} min`,`到着の待ち時間を${wait[1]}分に変更`)
+ const refused=/^복원 불가 · (.+)$/.exec(text)
+ if(refused)return tr('되돌릴 수 없습니다. ','Cannot be restored. ','元に戻せません。')+say(refused[1])
  const event=/^([A-F])실 (.+)$/.exec(text)
  if(!event)return text
  const room=roomLabel(event[1]),rest=event[2]

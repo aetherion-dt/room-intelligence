@@ -18,6 +18,8 @@ for(let n=0;n<100;n++)c.submit(j,q,3)
 assert.equal(c.mine.length,1)
 assert.match(c.submit(j,{...q,start:630},3),/처리/)
 assert.ok(c.search(q).every(x=>x.error))
+// The other rooms stay empty for everybody else. The search only says that this person is busy.
+assert.equal(c.search(q).filter(x=>x.error==='내 예약과 겹침').length,398)
 const timings=[]
 for(let n=0;n<200;n++){
  const start=performance.now()

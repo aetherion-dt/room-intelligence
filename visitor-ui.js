@@ -6,7 +6,7 @@ function restore(){
  try{
   const saved=JSON.parse(sessionStorage.getItem(DAY))
   if(embedded||!saved||!Number.isInteger(saved.state?.now)||!Array.isArray(saved.state.bookings)||saved.state.signals?.length!==rooms.length)return false
-  state=saved.state
+  state={...newDay(),...saved.state}
   Object.assign(filter,saved.filter)
   return true
  }catch{return false}
@@ -26,7 +26,7 @@ function startOver(){
 const act=(label,cmd,id='',cls='')=>`<button type="button" data-cmd="${cmd}" data-id="${id}" class="${cls}">${label}</button>`
 const pickList=(label,key,list,value,format=String)=>`<label><span>${label}</span><select data-key="${key}">${list.map(v=>`<option value="${v}" ${v===value?'selected':''}>${format(v)}</option>`).join('')}</select></label>`
 const roomTitle=r=>`<span class="room">${rooms[r].id}</span><span><b>${say(rooms[r].name)}</b> ${seatsText(rooms[r].size)}</span>`
-const spanText=b=>clock(b.start)+'–'+clock(b.end)+' · '+peopleText(b.people)
+const spanText=b=>clock(b.start)+'–'+clock(b.end)+' · '+needs(b)
 const complaints=['환기가 필요해요','너무 더워요','너무 추워요','먼지가 느껴져요']
 const closures=['전체 개방','로비 북쪽 통로 폐쇄','북쪽 통로와 A실 입구 폐쇄']
 const mineList=()=>state.bookings.map((b,i)=>({b,i})).filter(x=>x.b.mine).reverse()
@@ -136,9 +136,9 @@ const commands={
  undo:i=>render(say(undoCancel(state,state.bookings[i]))),
  repeat:i=>{
   const b=state.bookings[i]
-  Object.assign(filter,{duration:lengths.find(v=>v>=b.end-b.start)??90,n:b.people,gear:'',start:state.now})
-  chosen=b.room
-  if(reason(b.room,filter.start))filter.start=nextFree(b.room)??filter.start
+  const duration=lengths.find(v=>v>=b.end-b.start)??90
+  Object.assign(filter,{duration,n:b.people,gear:b.gear||'',start:Math.max(state.now,Math.min(1080-duration,b.start))})
+  chosen=reason(b.room)?null:b.room
   show('find')
  },
  send:()=>{

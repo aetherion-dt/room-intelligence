@@ -7,18 +7,22 @@ const rooms=[
 function newDay(){
  return {now:540,grace:10,closed:0,signals:['비어 있음','비어 있음','재실','비어 있음','미상','비어 있음'],
   bookings:[[0,585,615],[1,540,600],[2,540,600],[4,540,600]].map(([room,start,end])=>({room,start,end,people:3,status:'예약',mine:false})),
-  tickets:[],events:[]}
+  tickets:[],events:[],requested:[],checked:[],seen:{},told:{},visit:-1,step:0}
 }
 const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 const live=b=>['예약','체크인'].includes(b.status)
 const active=(s,b)=>live(b)&&b.start<=s.now&&s.now<b.end
-const overlap=(s,r,a,z,except)=>s.bookings.some(b=>b!==except&&live(b)&&(b.room===r||b.mine)&&a<b.end&&z>b.start)
+const meets=(b,a,z)=>live(b)&&a<b.end&&z>b.start
+const overlap=(s,r,a,z,except)=>s.bookings.some(b=>b!==except&&(b.room===r||b.mine)&&meets(b,a,z))
+// The room is free, but the same person already has another one at that time.
+const ownTime='내 예약과 겹침'
 function availability(s,r,a,d,n,gear){
  const room=(s.inventory||rooms)[r]
  if(!room||![a,d,n].every(Number.isInteger)||a<s.now||d<=0||a+d>1080||n<1)return '시간·인원 확인'
  if(n>room.size||!room.gear.includes(gear))return '조건 불일치'
- if(overlap(s,r,a,a+d))return '예약 중복'
+ if(s.bookings.some(b=>b.room===r&&meets(b,a,a+d)))return '예약 중복'
  if(r===0&&s.closed===2)return '입구 차단'
+ if(overlap(s,r,a,a+d))return ownTime
  return ''
 }
 // Room vacancy is independent of the visitor's own reservations elsewhere.
@@ -59,7 +63,7 @@ function logEvent(s,text){s.events.unshift(clock(s.now)+'　'+text);return text}
 function reserve(s,r,a,d,n,gear){
  const error=availability(s,r,a,d,n,gear)
  if(error)return error
- s.bookings.push({room:r,start:a,end:a+d,people:n,status:'예약',mine:true})
+ s.bookings.push({room:r,start:a,end:a+d,people:n,gear,status:'예약',mine:true})
  return logEvent(s,(s.inventory||rooms)[r].id+'실 '+clock(a)+' 예약 완료')
 }
 function advance(s,minutes){
@@ -93,7 +97,7 @@ function changeBooking(s,b,action){
 function moveBooking(s,b,r,start){
  if(!b?.mine||b.status!=='예약')return '현재 상태에서 변경할 수 없습니다'
  const length=b.end-b.start
- const error=availability({...s,bookings:s.bookings.filter(x=>x!==b)},r,start,length,b.people,'')
+ const error=availability({...s,bookings:s.bookings.filter(x=>x!==b)},r,start,length,b.people,b.gear||'')
  if(error)return error
  Object.assign(b,{room:r,start,end:start+length})
  return logEvent(s,rooms[r].id+'실 '+clock(start)+' 변경 완료')
@@ -123,7 +127,7 @@ function directions(r,closed,n){
  const alternatives=all.filter(a=>a.seat.id>6)
  return {nodes,edges,door,paths:door?[door]:alternatives.length>=n?alternatives.slice(0,n):[]}
 }
-if(typeof module!=='undefined')module.exports={freeWindows,alternatives,newDay,reserve,advance,changeBooking,diagnosis,directions}
+if(typeof module!=='undefined')module.exports={availability,freeWindows,alternatives,newDay,reserve,advance,changeBooking,diagnosis,directions}
 
 function operations(s){
  const releases=s.bookings.filter(b=>b.status==='노쇼 해제')

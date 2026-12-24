@@ -47,6 +47,8 @@ function query(){
  for(const id of ['floor','start','duration','n'])values[id]=+$(id).value
  return values
 }
+// A room the visitor cannot take only because of an earlier booking of their own is still an empty room.
+const vacant=error=>!error||error===ownTime
 function draw(extend=false){
  if(!extend)limit=8
  const q=query()
@@ -61,7 +63,7 @@ function draw(extend=false){
  $('activeFilters').textContent=[q.text,q.tower&&q.tower+'동',q.floor?q.floor+'층':'',q.gear].filter(Boolean).join(' · ')
  $('chart').innerHTML=['A','B','C'].map(t=>{
   const total=list.filter(x=>x.room.tower===t).length
-  const free=available.filter(x=>x.room.tower===t).length
+  const free=list.filter(x=>x.room.tower===t&&vacant(x.error)).length
   return `<div><b>${t}동 ${total?free+'/'+total:'—'}</b><progress aria-label="${t}동 예약 가능" aria-valuetext="${total}실 중 ${free}실" max="${total||1}" value="${free}"></progress></div>`
  }).join('')
  renderBoard(q,list,available)
@@ -193,14 +195,14 @@ function renderBoard(q,list,available){
  const choices=onFloor.map(r=>{
   const reason=campus.reason(r.index,q)
   const match=filtered.has(r.index)
-  const state=!match?'조건 외':reason?'불가':best?.room.index===r.index&&!desk?'추천':'가능'
-  return '<button data-room="'+r.index+'" '+(!match?'disabled':'')+' class="'+(!match?'muted':reason?'busy':'free')+'"><b>'+r.name+' · '+r.size+'인</b><span>'+state+'</span></button>'
+  const state=!match?'조건 외':reason===ownTime?'비어 있음':reason?'불가':best?.room.index===r.index&&!desk?'추천':'가능'
+  return '<button data-room="'+r.index+'" '+(!match?'disabled':'')+' class="'+(!match?'muted':vacant(reason)?'free':'busy')+'"><b>'+r.name+' · '+r.size+'인</b><span>'+state+'</span></button>'
  })
  $('plan').innerHTML=choices.slice(0,3).join('')+'<small>공용 복도　·　모의 배치</small>'+choices.slice(3).join('')
  const eligible=onFloor.filter(r=>filtered.has(r.index))
  const counts=Array.from({length:36},(_,k)=>{
   const start=540+k*15
-  return eligible.filter(r=>!campus.reason(r.index,{...q,start})).length
+  return eligible.filter(r=>vacant(campus.reason(r.index,{...q,start}))).length
  })
  const selected=(q.start-540)/15
  const first=Math.min(28,Math.max(0,selected-2))
@@ -234,7 +236,7 @@ function renderBoard(q,list,available){
   paths.innerHTML='<div class="line">'+'<a href="https://labs.atrn.ai/demo/building-gym/campus/fleet.html?level='+focusFloor+'" target="_blank" rel="noopener">조명 전력 ↗</a>'+'<a href="https://labs.atrn.ai/demo/occupancy-engine/campus/scale.html?role=desk&amp;level='+focusFloor+'" target="_blank" rel="noopener">재실 범위 ↗</a>'+'</div><small>같은 층 열기 · 시각과 모의 데이터는 별도입니다.</small>'
   alternatives.append(paths)
  }
- const next=counts.findIndex((n,i)=>i>selected&&n)
+ const next=counts.findIndex((n,i)=>i>selected&&eligible.some(r=>!campus.reason(r.index,{...q,start:540+i*15})))
  $('quick').hidden=!best&&next<0
  $('quick').textContent=best?(desk?'예약표 열기':best.room.name+' · '+(best.room.size-q.n)+'석 여유 ›'):clock(540+next*15)+'로 이동'
  $('quick').onclick=()=>best?inspect(best.room.index,q):moveTime(next)

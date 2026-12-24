@@ -68,7 +68,7 @@ function planSvg(r,{people=1,here}={}){
  let view,last,route,chosen=0,failed=false
  const label=i=>{
   const why=last.reason(i)
-  return why==='예약 중복'?tr('예약됨','Taken','予約済み'):why==='입구 차단'?tr('입구 차단','Blocked','入口閉鎖'):why?tr('조건 외','Unsuitable','条件外'):tr('예약 가능','Free','予約可')
+  return why===ownTime?tr('비어 있음','Free','空室'):why==='예약 중복'?tr('예약됨','Taken','予約済み'):why==='입구 차단'?tr('입구 차단','Blocked','入口閉鎖'):why?tr('조건 외','Unsuitable','条件外'):tr('예약 가능','Free','予約可')
  }
  function flat(){
   failed=true
@@ -126,7 +126,7 @@ function planSvg(r,{people=1,here}={}){
   }
   rooms.forEach((room,i)=>{
    const p=nodes[7+i],s=i<3?1:-1,x=p.x,y=-p.y+4*s
-   const active=i===chosen,ok=!last.reason(i)
+   const active=i===chosen,ok=['',ownTime].includes(last.reason(i))
    const accent=active?blue:ok?teal:0x788490
    g.box(x-7,y-4,0,14,8,.12,active?0xb8d4ff:ok?0xbde5d9:0xe5e8ed)
    for(const side of [-1,1]){

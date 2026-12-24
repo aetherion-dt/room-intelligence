@@ -5,6 +5,7 @@ let chosen=null
 const fmt=(start,length)=>clock(start)+'–'+clock(start+length)
 const fits=(i,n=filter.n,gear=filter.gear)=>rooms[i].size>=n&&rooms[i].gear.includes(gear)
 const reason=(i,start=filter.start)=>availability(state,i,start,filter.duration,filter.n,filter.gear)
+const vacant=(i,start)=>['',ownTime].includes(reason(i,start))
 const nextFree=(i,start=filter.start)=>{
  for(let t=start+5;t+filter.duration<=1080;t+=5)if(!reason(i,t))return t
  return null
@@ -14,11 +15,14 @@ const distanceText=i=>{
  const m=doorDistance(i)
  return m===null?tr('통로가 막힘','No access','通行不可'):tr(`로비에서\u00a0${m}\u00a0m`,`${m}\u00a0m from\u00a0lobby`,`ロビーから${m}\u00a0m`)
 }
+// One person holds one room at a time. Say which booking is in the way instead of calling a free room taken.
+const mineAt=(start,length)=>state.bookings.find(b=>b.mine&&meets(b,start,start+length))
+const mineText=b=>tr(`이 시간에 ${rooms[b.room].id}실을 이미 예약했습니다.`,`You already booked Room ${rooms[b.room].id} at this time.`,`この時間は${rooms[b.room].id}室を予約済みです。`)
 // The smallest room that fits wins. Among equals the one closer to the lobby does.
 function bestRoom(){
  const order=(a,b)=>rooms[a].size-rooms[b].size||(doorDistance(a)??999)-(doorDistance(b)??999)
  const fitting=rooms.map((_,i)=>i).filter(i=>fits(i)).sort(order)
- return fitting.find(i=>!reason(i))??fitting[0]??null
+ return fitting.find(i=>!reason(i))??fitting.find(i=>vacant(i))??fitting[0]??null
 }
 function currentRoom(){
  if(chosen!==null&&!fits(chosen))chosen=null
@@ -55,6 +59,8 @@ function dayStrip(host,label){
  new ResizeObserver(()=>draw()).observe(host)
  return {input,draw}
 }
+// A booking keeps what the party asked for, so a change or a new search can respect it.
+const needs=b=>peopleText(b.people)+(b.gear?' · '+say(b.gear):'')
 const lengths=[15,30,45,60,90]
 const starts=Array.from({length:108},(_,k)=>540+k*5)
 
@@ -101,14 +107,14 @@ picker.onchange=()=>pickRoom(+picker.value)
 function renderFinder(){
  filter.start=Math.max(state.now,filter.start)
  const {start,duration,n,gear}=filter,i=currentRoom()
- const open=rooms.filter((_,r)=>!reason(r)).length
+ const open=rooms.filter((_,r)=>vacant(r)).length
  el('stPeople').value=n;el('stGear').value=gear;el('stLength').value=duration
  el('stWhen').textContent=fmt(start,duration)
  for(const b of examples)b.setAttribute('aria-pressed',String(b.dataset.try===[n,gear,start].join()&&duration===30))
  el('stFree').textContent=open?tr(`${open}실 비어 있음`,`${open} room${open===1?'':'s'} free`,`${open}室が空き`):tr('조건에 맞는 빈 방 없음','No matching room is free','条件に合う空室なし')
  el('earlier').disabled=start<=state.now
  el('later').disabled=start+duration>=1080
- strip.draw({start,length:duration,max:6,levels:starts.map(t=>rooms.filter((_,r)=>!reason(r,t)).length),text:fmt(start,duration)+' · '+el('stFree').textContent})
+ strip.draw({start,length:duration,max:6,levels:starts.map(t=>rooms.filter((_,r)=>vacant(r,t)).length),text:fmt(start,duration)+' · '+el('stFree').textContent})
  for(const option of picker.options)option.disabled=!fits(+option.value)
  picker.value=i??''
  picker.disabled=i===null
@@ -125,9 +131,9 @@ function renderAnswer(i){
   confirmButton.disabled=true
   return
  }
- const room=rooms[i],why=reason(i),next=why==='예약 중복'?nextFree(i):null
+ const room=rooms[i],why=reason(i),mine=why===ownTime,next=mine||why==='예약 중복'?nextFree(i):null
  el('stRead').textContent=`${fmt(start,duration)} · ${tr(roomLabel(room.id),room.id,roomLabel(room.id))}`
- el('stWhy').textContent=why?say(why)+(next===null?'':tr(` ${clock(next)}부터 비어 있습니다.`,` Free from ${clock(next)}.`,` ${clock(next)}から空いています。`)):''
+ el('stWhy').textContent=mine?mineText(mineAt(start,duration)):why?say(why)+(next===null?'':tr(` ${clock(next)}부터 비어 있습니다.`,` Free from ${clock(next)}.`,` ${clock(next)}から空いています。`)):''
  if(!why)el('stWhy').innerHTML=`${room.size===n?tr(`${n}명 · 딱 맞음`,'Exact fit',`${n}人・ちょうど`):tr(`${n}명 · ${room.size-n}석\u00a0남음`,`${room.size-n}\u00a0to\u00a0spare`,`${n}人・${room.size-n}席余り`)} <span>${distanceText(i)}</span>`
  confirmButton.disabled=!!why&&next===null
  confirmButton.textContent=!why?tr('모의 예약','Book demo','模擬予約'):next===null?tr('예약 불가','Unavailable','予約不可'):tr(clock(next)+' 선택',clock(next)+' instead',clock(next)+'を選択')
@@ -150,10 +156,10 @@ function renderRooms(selected){
 }
 function roomRow(i,selected){
   const {n,gear,duration}=filter,room=rooms[i]
-  const why=reason(i),next=why==='예약 중복'?nextFree(i):null
-  const state_=!why?['ok',tr('예약 가능','Free','予約可')]:why==='예약 중복'?['wait',next===null?tr('오늘 마감','Full today','本日満室'):tr(`${clock(next)}부터`,`from ${clock(next)}`,`${clock(next)}から`)]:
+  const why=reason(i),mine=why===ownTime,next=why==='예약 중복'?nextFree(i):null
+  const state_=mine?['ok',tr('비어 있음','Free','空室')]:!why?['ok',tr('예약 가능','Free','予約可')]:why==='예약 중복'?['wait',next===null?tr('오늘 마감','Full today','本日満室'):tr(`${clock(next)}부터`,`from ${clock(next)}`,`${clock(next)}から`)]:
    ['no',why==='입구 차단'?tr('입구 차단','Blocked','入口閉鎖'):room.size<n?tr(room.size+'명까지','up to '+room.size,room.size+'人まで'):tr(say(gear)+' 없음','no '+say(gear).toLowerCase(),say(gear)+'なし')]
-  const others=why==='예약 중복'?alternatives(state,i,filter).filter(t=>t!==next):[]
+  const others=mine||why==='예약 중복'?alternatives(state,i,filter).filter(t=>t!==nextFree(i)):[]
   return `<div class="roomRow ${state_[0]}"><button type="button" data-room="${i}" aria-pressed="${i===selected}" ${fits(i)?'':'disabled'}><span class="room">${room.id}</span><span><b>${say(room.name)}</b> ${seatsText(room.size)}<small>${gearText(room.gear)} · ${distanceText(i)}</small></span><em>${state_[1]}</em>${roomBar(i)}</button>
   ${i===selected?`<div class="roomMore"><p><b>${tr('오늘 빈 시간','Free today','本日の空き')}</b> ${windowsText(i)}</p><p><b>${tr('공기질 (합성)','Air (simulated)','空気質（合成）')}</b> CO₂ ${room.co2} ppm · PM2.5 ${room.pm} µg/m³</p><div class="actions">${others.map(t=>`<button type="button" data-start="${t}">${tr(fmt(t,duration)+' 선택',fmt(t,duration)+' instead',fmt(t,duration)+'を選択')}</button>`).join('')}<button type="button" data-go="way">${tr('길 안내','Directions','道案内')}</button><button type="button" data-go="comfort">${tr('의견 남기기','Report comfort','意見を送る')}</button></div></div>`:''}</div>`
 }
@@ -181,13 +187,13 @@ function changeDialog(b,trigger){
  const length=b.end-b.start
  let room=b.room,start=Math.max(b.start,state.now)
  const others={...state,bookings:state.bookings.filter(x=>x!==b)}
- const problem=(r,t)=>availability(others,r,t,length,b.people,'')
+ const problem=(r,t)=>availability(others,r,t,length,b.people,b.gear||'')
  const d=document.createElement('dialog')
  d.translate=false
  d.className='moveBooking'
  d.setAttribute('aria-labelledby','moveTitle')
- d.innerHTML=`<h2 id="moveTitle">${tr('예약 변경','Change booking','予約の変更')}</h2><p>${tr('지금 예약','Now','現在の予約')} · ${roomLabel(rooms[b.room].id)} · ${fmt(b.start,length)}</p>
-  ${field('moveRoom',tr('회의실','Room','会議室'),rooms.map((r,i)=>[i,r]).filter(([,r])=>r.size>=b.people).map(([i,r])=>[i,`${r.id} · ${say(r.name)} · ${tr(r.size+'석',r.size+' seats',r.size+'席')}`]))}
+ d.innerHTML=`<h2 id="moveTitle">${tr('예약 변경','Change booking','予約の変更')}</h2><p>${tr('지금 예약','Now','現在の予約')} · ${roomLabel(rooms[b.room].id)} · ${fmt(b.start,length)} · ${needs(b)}</p>
+  ${field('moveRoom',tr('회의실','Room','会議室'),rooms.map((r,i)=>[i,r]).filter(([i])=>fits(i,b.people,b.gear||'')).map(([i,r])=>[i,`${r.id} · ${say(r.name)} · ${tr(r.size+'석',r.size+' seats',r.size+'席')}`]))}
   <div class="when"><button type="button" aria-label="${tr('15분 앞당기기','15 minutes earlier','15分早める')}">‹<span> ${tr('15분','15 min','15分')}</span></button><div><b></b><small role="status"></small></div><button type="button" aria-label="${tr('15분 늦추기','15 minutes later','15分遅らせる')}"><span>${tr('15분','15 min','15分')} </span>›</button></div>
   <div class="moveHours"></div>
   <div class="actions"><button type="button">${tr('닫기','Close','閉じる')}</button><button type="button" class="nearest"></button><button type="button" class="primary">${tr('변경 확정','Confirm change','変更を確定')}</button></div>`

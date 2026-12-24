@@ -61,7 +61,7 @@ body .spatialView .spatialMagnification{position:absolute;right:5px;top:5px;colo
 @media(max-width:420px){
  body .orbitBar .orbitKeys{gap:3px}
  body .orbitBar .orbitKeys :is(select,[data-orbit=home]){padding-inline:4px}
- body .orbitBar .orbitKeys select{max-width:104px}
+ body .orbitBar .orbitKeys select{max-width:104px;letter-spacing:-.02em}
 }
 /* Five controls and a list do not fit in one row here: the list and Reset above, the keys below. */
 @media(max-width:389px){

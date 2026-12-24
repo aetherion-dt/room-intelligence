@@ -40,6 +40,7 @@ button[aria-pressed=true]{background:var(--key);border-color:var(--key);color:va
 #plan button{min-height:58px;padding:6px 2px;font-weight:400}
 #plan :is(b,span){display:block;font-size:14px;line-height:1.35}
 #plan span{font-size:13px}
+@media(max-width:345px){#plan span{font-size:12px;letter-spacing:-.04em}}
 #plan .free{background:var(--soft);border-color:var(--softEdge);color:var(--key)}
 #plan .busy{background:var(--wash);color:var(--quiet)}
 #plan .muted{border-style:dashed}

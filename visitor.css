@@ -174,7 +174,11 @@ td:last-child:has(meter){white-space:nowrap}
 meter{width:min(44%,90px);height:12px;vertical-align:-1px}
 meter::-webkit-meter-optimum-value{background:var(--free)}
 meter::-moz-meter-bar{background:var(--free)}
-#controls{position:sticky;bottom:0;z-index:6;margin:12px calc(50% - 50vw) -32px;padding:8px max(4vw,calc((100vw - 1180px)/2 + 4vw)) calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--paper);box-shadow:0 -6px 18px #1a3a4c1a}
+/* The clock bar keeps the bottom edge on every tab, also when a role fills less than one screen. */
+body:has(#controls){display:flex;flex-direction:column;min-height:100dvh}
+body:has(#controls)>*{flex:none}
+body:has(#controls) footer{margin-bottom:12px}
+#controls{position:sticky;bottom:0;z-index:6;margin:auto calc(50% - 50vw) -32px;padding:8px max(4vw,calc((100vw - 1180px)/2 + 4vw)) calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--paper);box-shadow:0 -6px 18px #1a3a4c1a}
 
 .tap{display:inline-flex;align-items:center;min-height:40px;font-size:14px}
 .next{display:grid;gap:8px;margin:16px 0 12px}

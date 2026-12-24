@@ -70,6 +70,11 @@ button[aria-pressed=true]{background:var(--key);border-color:var(--key);color:va
 #note[data-booked]{background:var(--soft);color:var(--key)}
 #note[data-booked]::before{content:"✓ "}
 body:has(>#labsPath) main{padding-top:14px}
+@media(max-width:999px){
+ /* The floor name needs the row. The room button moves below it. */
+ #board .line{flex-wrap:wrap}
+ #board .line #quick{flex:1 1 100%;order:1;max-width:none}
+}
 @media(max-width:799px){
  #searchToggle{display:block}
  body:has(#book) #searchToggle{display:none}
@@ -86,8 +91,11 @@ body:has(>#labsPath) main{padding-top:14px}
 @media(min-width:800px){
  main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
  #tools{position:sticky;top:calc(var(--labs-clearance,0px) + 10px);max-height:calc(100dvh - var(--labs-clearance,0px) - 20px);overflow:auto}
- #advanced .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tools .fields,#advanced .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tools .fields label:first-child{grid-column:1/-1}
  #advanced .filters label:last-child{grid-column:1/-1}
+}
+@media(min-width:1000px){
  #times{grid-template-columns:repeat(8,minmax(0,1fr))}
 }
 html[data-theme=dark] :is(#_ #_,#suggestion){background:var(--paper);border-color:var(--edge);color:var(--ink)}

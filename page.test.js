@@ -29,4 +29,14 @@ for(const file of ['index.html','visitor.html','campus/visitor.html','campus/cam
 const tabs=[...read('campus/twin/index.html').matchAll(/^<div id="(\w+)" data-ko=/gm)].map(m=>m[1])
 assert.ok(tabs.length>1)
 for(const tab of tabs)assert.match(read('campus/twin/app.js'),new RegExp(`\\n ${tab}:\\[\\[.+?\\],\\[.+?\\]\\]`),`the ${tab} tab has no question`)
+// What the roles tell each other lives in the day that this tab saves, not in the page.
+const roles=read('campus/visitor-roles.js')
+for(const field of ['requested','checked','seen','told','visit','step']){
+ assert.match(read('visitor-state.js'),new RegExp(`\\b${field}:`),'a new day lacks '+field)
+ assert.doesNotMatch(roles,new RegExp(`(?:let|,)\\s*${field}\\s*=\\s*(?:new|\\[|null)`),field+' would be lost on a reload')
+}
+assert.match(read('visitor-ui.js'),/state=\{\.\.\.newDay\(\),\.\.\.saved\.state\}/)
+// The clock bar keeps the bottom edge on short tabs, and the 600-room floor name keeps its row on a phone.
+assert.match(read('visitor.css'),/body:has\(#controls\)\{display:flex;flex-direction:column;min-height:100dvh\}/)
+assert.match(read('campus/campus.css'),/@media\(max-width:999px\)\{[^@]*#board \.line #quick\{flex:1 1 100%/)
 console.log('pages OK')

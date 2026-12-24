@@ -102,6 +102,10 @@ function renderComfort(){
  <div class="card"><h2>${tr('보낸 의견','Sent reports','送信した意見')}</h2>${state.tickets.length?`<ul class="rows">${ticketRows(false)}</ul>`:`<p>${tr('아직 보낸 의견이 없습니다.','Nothing sent yet.','まだ送信した意見はありません。')}</p>`}</div>`
 }
 
+// Directions and comfort reports open on the room just booked, not on Room A.
+function aim(b){
+ if(b){place=b.room;party=b.people}
+}
 // A note above the bottom edge. It never moves the page and fades after a few seconds.
 let fading=0
 function announce(text){
@@ -169,6 +173,7 @@ document.title=tr('오늘의 회의실','Meeting rooms today','本日の会議�
 {
  const asked=rooms.findIndex(r=>r.id===params.get('room'))
  if(asked>=0){chosen=place=asked}
+ else aim(mineList().map(x=>x.b).find(live))
 }
 if(embedded&&!location.hash)window.openSection('find',false)
 if(!window.renderRoles)render()

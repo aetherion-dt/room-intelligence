@@ -135,6 +135,7 @@ function renderAnswer(i){
   chosen=i
   if(why)return setStart(next)
   const text=reserve(state,i,start,duration,n,filter.gear)
+  aim(state.bookings.at(-1))
   chosen=null
   show('mine',say(text))
  }
@@ -217,6 +218,7 @@ function changeDialog(b,trigger){
  d.onclose=()=>{d.remove();if(trigger.isConnected)trigger.focus({preventScroll:true})}
  save.onclick=()=>{
   const text=moveBooking(state,b,room,start)
+  aim(b)
   d.close()
   show('mine',say(text))
  }

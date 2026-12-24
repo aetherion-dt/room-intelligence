@@ -209,6 +209,8 @@ html[data-theme=dark] :is(#_ #_,.wrong,.lane small.wrong,#policies small .wrong)
 html[data-theme=dark] :is(#_ #_,.ok,.lane small.ok){color:var(--free)}
 html[data-theme=dark] :is(#_ #_,.lane small.held){color:var(--warn)}
 html[data-theme=dark] :is(#_ #_,#gv){color:var(--key)}
+html[data-theme=dark] :is(#_ #_,#answer,#slotText,#queue p){color:var(--ink)}
+html[data-theme=dark] :is(#_ #_,#compareHead,#compareHead th,#compareBody th,#costHead th,#costRows th){background-color:transparent}
 html[data-theme=dark] :is(#_ #_,.lane button[aria-pressed=true] .room){color:var(--paper)}
 html[data-theme=dark] :is(#_ #_,#policyView .spatialLabels small){color:inherit}
 html[data-theme=dark] :is(#_ #_,.chosen :is(td,th),:is(td,th).chosen){background-color:var(--soft)}

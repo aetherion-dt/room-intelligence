@@ -1,455 +1,269 @@
 'use strict'
 function startTwin(){
-const $=id=>document.getElementById(id),names=['B1','1F','2F','3F']
-const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))
-const rooms=spaces.filter(r=>[1,4,7,52,59,60,75,78,90,94,106,109].includes(r.id))
-const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
-let selected=rooms[7],level=-1,paths=[],timer,tone,release=false
-const label=r=>names[r.f]+' · R'+r.id
-for(const r of rooms)$('room').add(new Option(label(r),r.id))
-for(let n=0;n<=12;n++)$('ble').add(new Option(n+'대',n))
-const camera=window.attachOrbit(canvas,{
- lang:new URLSearchParams(location.search).get('lang')||document.documentElement.lang,
- after:$('scene'),onChange:draw,
- onPick(x,y){
-  const u=x*canvas.width/canvas.clientWidth,v=y*canvas.height/canvas.clientHeight
-  const hit=paths.slice().reverse().find(([p])=>g.isPointInPath(p,u,v))
-  if(hit)select(hit[1],hit[1].f)
+ const names=[tr('지하 1층','B1','地下1階'),tr('1층','1F','1階'),tr('2층','2F','2階'),tr('3층','3F','3階')],short=['B1','1F','2F','3F']
+ const spaces=floors.flatMap((floor,f)=>floor.map(r=>({...r,f})))
+ const rooms=spaces.filter(r=>[1,4,7,52,59,60,75,78,90,94,106,109].includes(r.id))
+ const base=hourlyCO2[10],planned=[1,52,78]
+ const stamp=t=>t>=END?'11:00':'10:'+String(t).padStart(2,'0')
+ const fresh=()=>new Map(rooms.map(r=>{
+  const mode={78:'empty',1:'loss',52:'ble'}[r.id]||'meeting'
+  return [r.id,{mode,devices:{empty:0,loss:0,ble:1,meeting:3}[mode],link:'normal',links:[]}]
+ }))
+ let books=fresh(),timer,selected=rooms.find(r=>r.id===+params.get('room'))||rooms.find(r=>r.id===78)
+ const minute=el('minute'),now=()=>+minute.value
+ const book=()=>books.get(selected.id)
+ const see=r=>judge(r,now(),books.get(r.id),base)
+
+ // Short state for the list and the drawing, then the reason in one sentence.
+ function tell(v,r){
+  const n=v.minutes
+  switch(v.kind){
+  case 'lost':return {state:tr('센서 끊김','Sensor lost','センサー断'),mark:tr('사람 수 모름','people unknown','人数不明'),badge:tr('그대로 둠','Keep','そのまま'),
+   title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
+   text:tr(`${stamp(v.since)}에 센서가 끊겨 지금 사람이 있는지 알 수 없습니다.`,`The sensor went silent at ${stamp(v.since)}, so nobody can tell whether people are inside.`,`${stamp(v.since)}にセンサーが途切れ、今、人がいるかどうか分かりません。`)}
+  case 'receivers':return {state:tr('수신기 끊김','Receivers out','受信機断'),mark:tr('확인 불가','not confirmed','確認不可'),badge:tr('그대로 둠','Keep','そのまま'),
+   title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
+   text:tr(`천장 수신기 4개 중 ${v.online}개만 응답해 빈방인지 확정할 수 없습니다.`,`Only ${v.online} of 4 ceiling receivers respond, so an empty room cannot be confirmed.`,`天井の受信機4個のうち${v.online}個しか応答せず、無人と確定できません。`)}
+  case 'mixed':return {state:tr('신호 엇갈림','Mixed signals','信号が矛盾'),mark:tr('0명 · 기기 '+v.devices+'대','0 people · '+v.devices+' device'+(v.devices===1?'':'s'),'0人・機器'+v.devices+'台'),badge:tr('그대로 둠','Keep','そのまま'),
+   title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
+   text:tr(`사람은 0명으로 나오지만 휴대폰 같은 기기가 ${v.devices}대 잡혀 서로 맞지 않습니다.`,`The count says nobody, yet ${v.devices} device${v.devices===1?', such as a phone, is':'s, such as phones, are'} heard in the room.`,`人数は0人ですが、スマートフォンなどの機器が${v.devices}台検出され、食い違っています。`)}
+  case 'free':return {state:tr(`빈 지 ${n}분`,`Empty ${n} min`,`無人${n}分`),mark:tr(`0명 · ${n}분째`,`0 people · ${n} min`,`0人・${n}分`),badge:tr('해제 가능','Can release','解除可'),
+   title:tr('해제할 수 있습니다','Can be released','解除できます'),
+   text:v.visited==null?tr(`${n}분 동안 계속 비어 있었고 체크인도 기기 신호도 없습니다. 방을 확인한 뒤 해제하세요.`,`Empty for ${n} minutes in a row, with no check-in and no device heard. Look into the room, then release it.`,`${n}分続けて無人で、チェックインも機器の信号もありません。部屋を確かめてから解除してください。`):
+    tr(`${stamp(v.visited)}에 가서 확인한 뒤로 ${n}분 동안 계속 비어 있었습니다.`,`Empty for ${n} minutes in a row since the visit at ${stamp(v.visited)}.`,`${stamp(v.visited)}に現地で確認してから${n}分続けて無人です。`)}
+  case 'waiting':return {state:tr(`빈 지 ${n}분`,`Empty ${n} min`,`無人${n}分`),mark:tr(`0명 · ${n}분째`,`0 people · ${n} min`,`0人・${n}分`),badge:tr('기다림','Wait','待機'),
+   title:v.until?tr('조금 더 기다립니다','Wait a little longer','もう少し待ちます'):tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
+   text:!v.until?tr('11:00 전에 10분을 채울 수 없어 해제하지 않습니다.','Ten empty minutes cannot be reached before 11:00, so the booking stays.','11:00までに10分に届かないため、解除しません。'):
+    v.visited!=null?tr(`가 보니 기기만 있고 사람은 없었습니다. ${stamp(v.visited)}부터 10분을 다시 셉니다.`,`Only a device was there, nobody else. The ten minutes start again at ${stamp(v.visited)}.`,`行ってみると機器だけで、人はいませんでした。${stamp(v.visited)}から10分を数え直します。`):
+    tr(`늦게 올 수 있으니 10분이 되는 ${stamp(v.until)}까지 기다립니다.`,`People may be late. Wait until ${stamp(v.until)}, when ten minutes have passed.`,`遅れて来るかもしれません。10分になる${stamp(v.until)}まで待ちます。`)}
+  case 'met':return {state:tr(`${v.people}명 확인`,`People found`,`${v.people}人を確認`),mark:tr(v.people+'명',v.people+' people',v.people+'人'),badge:tr('사용 중','In use','使用中'),
+   title:tr(`방에 ${v.people}명이 있었습니다`,`${v.people} people were inside`,`部屋には${v.people}人がいました`),
+   text:tr('센서가 끊겼다고 예약을 해제했다면 회의하던 사람들이 방을 잃었을 것입니다.','Releasing the booking because the sensor was silent would have taken the room from them.','センサーが途切れたからと解除していたら、会議中の人たちが部屋を失うところでした。')}
+  case 'released':return {state:tr('해제함','Released','解除済み'),mark:tr('예약 없음','no booking','予約なし'),badge:tr('빈방','Free','空室'),
+   title:tr('모의 예약을 해제했습니다','Booking released','模擬予約を解除しました'),
+   text:tr(`${stamp(v.at)}에 해제해 11:00까지 남은 ${v.left}분을 다른 사람이 쓸 수 있습니다.`,`Released at ${stamp(v.at)}. Others can use the remaining ${v.left} minutes until 11:00.`,`${stamp(v.at)}に解除したので、11:00までの残り${v.left}分をほかの人が使えます。`)}
+  default:return {state:tr(`${v.people}명 사용 중`,`${v.people} in the room`,`${v.people}人が使用中`),mark:tr(v.people+'명',v.people+' people',v.people+'人'),badge:tr('사용 중','In use','使用中'),
+   title:tr('사용 중인 방입니다','The room is in use','使用中の部屋です'),
+   text:v.air?tr(`${v.people}명이 있고 CO₂ 계산값이 ${v.co2} ppm입니다. 예약은 두고 환기를 강화할 때입니다.`,`${v.people} people are inside and the calculated CO₂ is ${v.co2} ppm. Keep the booking and add ventilation.`,`${v.people}人がいて、CO₂の計算値は${v.co2} ppmです。予約は残し、換気を強める場面です。`):
+    tr(`${v.people}명이 있는 것으로 나옵니다. 예약을 그대로 둡니다.`,`${v.people} people are counted inside. The booking stays.`,`${v.people}人がいると出ています。予約はそのまま残します。`)}
+  }
  }
-})
-// This canvas projects orthographically and consumes only screen transforms.
-camera.bar.querySelector('[data-orbit="projection"]')?.remove()
-// Fixed world pivots and radial bounds keep every bearing at one magnification.
-const frames=new Map()
-for(const f of [-1,0,1,2,3]){
- const list=spaces.filter(r=>f<0||r.f===f)
- const points=list.flatMap(r=>r.p)
- const middle=i=>{
-  const values=points.map(p=>p[i])
-  return (Math.min(...values)+Math.max(...values))/2
+
+ for(const r of rooms)el('room').add(new Option(`${short[r.f]} · R${r.id} · ${Math.round(r.area)} m²`,r.id))
+ for(let n=0;n<=12;n++)el('ble').add(new Option(tr(n+'대',String(n),n+'台'),n))
+ el('room').setAttribute('aria-label',tr('회의실 고르기','Choose a room','会議室を選ぶ'))
+ el('levels').setAttribute('aria-label',tr('층 보기','Floors','階の表示'))
+ minute.setAttribute('aria-label',tr('시각','Time','時刻'))
+ el('reset').setAttribute('aria-label',tr('처음 상태로','Start over','最初の状態に戻す'));el('reset').title=el('reset').getAttribute('aria-label')
+
+ const scene=createScene(document.querySelector('#scene canvas'),{spaces,rooms,lang,container:el('scene'),
+  onPick:r=>select(r),look(r){const v=see(r);return {kind:v.kind,check:v.check,people:v.signals.people,label:tell(v,r).mark}}})
+
+ // The three rooms keep their places while the clock runs. Rooms that a visitor breaks are added after them.
+ const list=document.querySelector('.reviewList'),rows=new Map()
+ function row(r){
+  if(rows.has(r.id))return rows.get(r.id)
+  const b=document.createElement('button')
+  b.type='button';b.dataset.review=r.id
+  b.innerHTML='<b></b><small></small><span></span><em></em>'
+  b.onclick=()=>select(r)
+  rows.set(r.id,b)
+  return b
  }
- const cx=middle(0),cy=middle(1)
- const radius=Math.max(...points.map(([x,y])=>Math.hypot(x-cx,y-cy)))
- frames.set(f,{list,cx,cy,radius,height:f<0?57:3})
-}
-function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
- if(!w||!h)return
- canvas.width=w*d;canvas.height=h*d;g.scale(canvas.width/w,canvas.height/h)
- const v=camera.read(),angle=-.54-v.azimuth
- const c=Math.cos(angle),s=Math.sin(angle),multi=level<0
- const {list,cx,cy,radius,height}=frames.get(level)
- const pitch=Math.min(multi ? .72 : 1.32,Math.max(.22,Math.asin(.48)+v.elevation))
- const tilt=Math.sin(pitch),rise=Math.cos(pitch)/Math.sqrt(1-.48**2)
- const scale=v.scale*Math.min((w-74)/(2*radius),(h-18)/(radius*.96+height))
- function project([x,y],z){
-  x-=cx;y-=cy
-  return [x*c-y*s,(x*s+y*c)*tilt-(z-height/2)*rise]
+ function queue(){
+  const seen=rooms.map(r=>({r,v:see(r)}))
+  const shown=[...planned.map(id=>seen.find(x=>x.r.id===id)),...seen.filter(x=>!planned.includes(x.r.id)&&(x.v.check||x.v.kind==='waiting'||x.v.kind==='released'))]
+  el('reviewTitle').textContent=tr('지금 확인 ','Check now ','要確認 ')+seen.filter(x=>x.v.check).length
+  list.toggleAttribute('data-more',shown.length>3)
+  shown.forEach(({r,v},i)=>{
+   const b=row(r),words=tell(v,r)
+   b.dataset.kind=v.kind
+   b.setAttribute('aria-pressed',String(r===selected))
+   b.children[0].textContent='R'+r.id
+   b.children[1].textContent=names[r.f]
+   b.children[2].textContent=words.state
+   b.children[3].textContent=words.badge
+   if(list.children[i]!==b)list.insertBefore(b,list.children[i]||null)
+  })
+  for(const b of [...list.children].slice(shown.length))b.remove()
  }
- function xy(p,z){
-  const [x,y]=project(p,z)
-  return [(w+24)/2+v.dx+x*scale,h/2+v.dy+y*scale]
+
+ const ticks=document.querySelector('.traceTicks'),bins=Array.from({length:PROOF},()=>ticks.appendChild(document.createElement('span')))
+ const kinds={empty:tr('비어 있음','empty','無人'),used:tr('사람 있음','people in','在室'),lost:tr('알 수 없음','unknown','不明'),receivers:tr('수신기 끊김','receivers lost','受信機断'),
+  mixed:tr('신호 엇갈림','mixed signals','信号が矛盾'),earlier:tr('확인 전이라 제외','before the check, not counted','確認前のため除外'),released:tr('해제됨','released','解除済み')}
+ function proof(t,p,v){
+  const {cells,runs}=lastTen(selected,t,p,base)
+  cells.forEach((c,i)=>bins[i].dataset.kind=c.kind)
+  const count=v.kind==='free'||v.kind==='waiting'?Math.min(PROOF,v.minutes):0
+  el('traceTitle').textContent=v.kind==='released'?tr('최근 10분','Last 10 minutes','直近10分'):tr(`연속으로 빈 시간 ${count}분 / 10분 필요`,`Empty in a row: ${count} of 10 min needed`,`続けて無人 ${count}分 / 10分必要`)
+  el('traceText').textContent=runs.length?runs.map(r=>`${stamp(r.from)}–${stamp(r.to)} ${kinds[r.kind]}`).join(' · '):tr('예약이 막 시작됐습니다.','The booking has just started.','予約が始まったところです。')
  }
- const dark=document.documentElement.dataset.theme==='dark'
- const path=ps=>{let a=new Path2D();ps.forEach(([x,y])=>a.lineTo(x,y));a.closePath();return a}
- function fill(a,color,stroke,width=.65){g.fillStyle=color;g.fill(a);g.strokeStyle=stroke;g.lineWidth=width;g.stroke(a)}
- const wash=g.createLinearGradient(0,0,0,h)
- wash.addColorStop(0,dark?'#172f43':'#eef5f7');wash.addColorStop(1,dark?'#0d1e2a':'#d8e6ec')
- g.fillStyle=wash;g.fillRect(0,0,w,h)
- g.save()
- g.strokeStyle='#8bafbf30';g.lineWidth=.7
- for(let n=-100;n<=100;n+=5){
-  g.beginPath();g.moveTo(...xy([n,-100],0));g.lineTo(...xy([n,100],0))
-  g.moveTo(...xy([-100,n],0));g.lineTo(...xy([100,n],0));g.stroke()
- }
- g.restore()
- paths=[]
- for(const r of list.sort((a,b)=>a.f-b.f||project(a.mid,0)[1]-project(b.mid,0)[1])){
-  const z=multi?r.f*18:0,high=r.id===selected.id,active=rooms.some(v=>v.id===r.id)
-  const base=r.p.map(p=>xy(p,z)),top=r.p.map(p=>xy(p,z+(high?3:1.1)))
-  for(let i=1;i<base.length;i++)fill(path([base[i-1],base[i],top[i],top[i-1]]),high?'#244758':'#b9cbd6','#9db4c1')
-  const face=path(top)
-  const mark=$('controls').hidden?null:priorityColors.get(r.id)
-  fill(face,mark||(high?tone:active?'#81d7bf':'#f7fafc'),high?'#163951':'#8ba7b6',high?1.8:.8)
-  if(active)paths.push([face,r])
-  if(!multi&&active&&!high&&w>360){g.fillStyle='#132e43';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('R'+r.id,...xy(r.mid,z+1.6))}
- }
- const [x,y]=xy(selected.mid,(multi?selected.f*18:0)+3)
- const glow=g.createRadialGradient(x,y,2,x,y,23)
- glow.addColorStop(0,$('controls').hidden?tone:priorityColors.get(selected.id)||tone);glow.addColorStop(1,'transparent')
- g.fillStyle=glow;g.fillRect(x-23,y-23,46,46)
- const px=Math.max(46,Math.min(w-46,x+(x>w/2?-53:53))),py=y<46?y+30:y-30
- g.save();g.lineWidth=1.6;g.strokeStyle='#0e3c50';g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke()
- g.beginPath();g.roundRect(px-40,py-12,80,24,7);g.fillStyle='#0e3c50';g.fill()
- g.fillStyle='white';g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle'
- g.fillText(label(selected),px,py);g.restore()
- g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.fillStyle='#172e42';g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke()
-}
-// Independent simulated bookings share the clock, never archive samples.
-const profiles=new Map(rooms.map(r=>{
- const mode=r===selected?'empty':r.id===1?'loss':r.id===52?'ble':'meeting'
- return [r.id,{mode,devices:{empty:0,loss:0,ble:1,meeting:3}[mode],link:'normal',links:[],release:false}]
-}))
-const queue=document.createElement('div')
-queue.id='reviewRooms'
-queue.setAttribute('translate','no')
-$('controls').prepend(queue)
-const lang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
-const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
-function evaluateRoom(r,t,p){
- const signals=sample(p.mode,t,r.area,p.devices,hourlyCO2[10])
- const network=FixtureBLE.simulate('R'+r.id,['L1','L2','L3','L4'],signals.people,signals.ble,p.link)
- // A repaired feed cannot backfill confirmed vacancy.
- if(p.onlineAt!=null)signals.emptyMinutes=Math.min(signals.emptyMinutes,Math.max(0,t-p.onlineAt))
- if(p.repair)signals.emptyMinutes=Math.min(signals.emptyMinutes,Math.max(0,t-p.repair.at))
- const result=decide({...signals,ble:network.heard})
- if(network.hold&&network.online<4&&!signals.people){
-  result.candidate=false;result.light=null;result.status='신호 누락'
- }
- return {signals,network,result}
-}
-const priorityColors=new Map()
-const queueHeading=document.createElement('strong')
-const queueList=document.createElement('div')
-queueList.className='reviewList'
-queue.append(queueHeading,queueList)
-const checkButtons=new Map()
-function review(t){
- const checks=[]
- priorityColors.clear()
- for(const r of rooms){
-  const p=profiles.get(r.id)
-  if(p.release){priorityColors.set(r.id,'#b6bdc7');continue}
-  const {signals,network,result}=evaluateRoom(r,t,p)
-  const elapsed=signals.emptyMinutes,remaining=10-elapsed
-  let rank,reason
-  if(signals.people==null){
-   rank=0;reason=tr('센서 단절 · 해제 보류','Sensor offline · Hold','センサー断 · 解除保留')
-  }else if(network.online<4){
-   rank=0;reason=tr('수신망 점검','Check receivers','受信確認')+' '+network.online+'/4'
-  }else if(result.status==='현장 확인'){
-   rank=1;reason=tr('공실·기기 신호 상충','Conflicting signals','空室・機器信号矛盾')
-  }else if(result.candidate){
-   rank=2;reason=tr('공실 '+elapsed+'분 · 현장 확인','Vacant '+elapsed+' min · Verify','空室'+elapsed+'分 · 要確認')
-  }else if(signals.people===0){
-   rank=3
-   const until=t+remaining
-   reason=until<60?tr('확인 예정 ','Recheck ','再確認 ')+stamp(until):tr('종료 전 확인 불가','Too late to verify','終了前に確認不可')
-  }else continue
-  const color=['#ff957e','#ff957e','#ffca65','#82b8fb'][rank]
-  priorityColors.set(r.id,color)
-  checks.push({r,rank,reason,elapsed,remaining,color})
- }
- checks.sort((a,b)=>a.rank-b.rank||(a.rank>=2?b.elapsed-a.elapsed:0)||a.r.id-b.r.id)
- const wait=checks.filter(c=>c.rank===3).length
- queueHeading.textContent=tr('모의 예약','Simulated','模擬予約')+' · '+stamp(t)+'  /  '+tr('지금 확인 ','Check now ','要確認 ')+(checks.length-wait)+' · '+tr('대기 ','Wait ','待機 ')+wait
- const keep=new Set(checks.map(c=>c.r.id))
- for(const [id,b] of checkButtons)if(!keep.has(id))b.remove()
- checks.forEach(({r,rank,reason,elapsed,remaining,color},i)=>{
-  let b=checkButtons.get(r.id)
-  if(!b){
-   b=document.createElement('button')
-   b.type='button';b.dataset.review=r.id
-   b.innerHTML='<b></b><span></span><em></em><progress max="10" aria-hidden="true"></progress>'
-   b.onclick=()=>{
-    camera.reset()
-    select(r,r.f)
-    const rect=$('scene').getBoundingClientRect()
-    if(rect.bottom<36||rect.top>innerHeight)$('scene').scrollIntoView({block:'nearest'})
+
+ const put=(id,text)=>{if(el(id).textContent!==text)el(id).textContent=text}
+ function render(){
+  const t=now()
+  // Going back in time takes back what was done later.
+  for(const p of books.values()){
+   if(p.releasedAt>t)delete p.releasedAt
+   while(p.links.length&&p.links.at(-1).at>t){
+    const last=p.links.pop()
+    p.link=last.before;p.onlineAt=last.start
    }
-   checkButtons.set(r.id,b)
+   if(p.visit&&t<p.visit.at){p.mode=p.visit.mode;p.devices=p.visit.devices;delete p.visit}
   }
-  b.setAttribute('aria-pressed',r.id===selected.id)
-  b.dataset.priority=rank
-  b.firstChild.textContent=(i+1)+'. R'+r.id
-  b.querySelector('span').textContent=reason
-  b.querySelector('em').textContent=rank===3&&t+remaining>=60?tr('보류','Hold','保留'):rank===3?tr('대기 ','Wait ','待機 ')+remaining+tr('분',' min','分'):
-   rank===2?tr('방문','Visit','現地'):tr('점검','Check','点検')
-  const bar=b.querySelector('progress')
-  bar.hidden=rank!==3
-  bar.value=Math.min(10,elapsed)
-  if(queueList.children[i]!==b)queueList.insertBefore(b,queueList.children[i]||null)
- })
- queueList.hidden=!checks.length
-}
-const repairBox=document.createElement('div')
-repairBox.id='repairBox'
-repairBox.setAttribute('translate','no')
-repairBox.innerHTML='<strong></strong><div role="status"></div><button type="button" id="tryRepair"></button><button type="button" id="advanceCheck"></button>'
-queue.after(repairBox)
-const repairTitle=repairBox.querySelector('strong'),evidence=repairBox.querySelector('[role=status]')
-const stamp=t=>'10:'+String(t).padStart(2,'0')
-function repairView(p,t,signals,result){
- const prior=p.repair
- const lost=p.mode==='loss'&&signals.people===null
- const conflict=p.mode==='ble'&&result.status==='현장 확인'
- repairBox.hidden=!prior&&(!(lost||conflict)||p.link!=='normal'||release)
- $('mode').disabled=$('link').disabled=!!prior
- $('ble').disabled=!!prior||p.mode==='empty'
- // Clearing the last conflicting device requires the explicit vacancy check.
- $('ble').options[0].disabled=p.mode==='ble'&&p.devices>0
- if(repairBox.hidden)return
- const sensor=prior?prior.mode==='loss':lost
- repairTitle.textContent='R'+selected.id+' · '+tr('모의 조치','Simulated action','模擬対応')+' · '+stamp(prior?prior.at:t)
- const before=sensor?tr('재실 미상 · 해제 금지','Occupancy unknown · Blocked','在室不明 · 解除不可'):
-  tr('공실과 BLE 상충 · 해제 금지','Vacancy conflicts with BLE · Blocked','空室とBLEが矛盾 · 解除不可')
- const action=sensor?tr('센서 복구 가정 · 4명 재실','Restore sensor · 4 present','センサー復旧 · 4人在室'):
-  tr('기기 회수·현장 공실 확인 가정','Simulate device removal and verify vacancy','機器回収・現地空室確認を仮定')
- const wait=10-signals.emptyMinutes
- const after=sensor?tr('4명 재실 · 해제 금지','4 present · Blocked','4人在室 · 解除不可'):
-  tr('공실 · BLE 없음','Vacant · No BLE','空室 · BLEなし')+' · '+signals.emptyMinutes+' min · '+
-  (release?tr('해제됨','Released','解除済み'):result.candidate?tr('수동 해제 가능','Manual release allowed','手動解除可'):
-   tr('연속 10분 필요','10 continuous minutes required','連続10分必要'))
- evidence.textContent=before+(prior?' → '+after:'')
- $('tryRepair').textContent=prior?tr('조치 취소','Undo action','対応を取り消す'):action
- $('advanceCheck').hidden=!prior||sensor||wait<=0||t+wait>59
- $('advanceCheck').textContent=tr('확인 시각','Check at','確認時刻')+' '+stamp(t+wait)
- if(prior&&!release&&!sensor&&!result.candidate){
-  $('why').textContent=t+wait>59?tr('예약 종료 전 10분 확인 불가 · 해제 보류','Less than 10 minutes before booking ends · Hold','予約終了までに10分の確認不可 · 保留'):
-   tr('복구 전 시간은 제외합니다.','Time before recovery is excluded.','復旧前の時間は除きます。')
+  const p=book(),v=see(selected),words=tell(v,selected),{signals,network,result}=v
+  queue()
+  put('status',`R${selected.id} · ${words.title}`)
+  put('why',words.text)
+  put('clock',stamp(t));minute.setAttribute('aria-valuetext',stamp(t))
+  proof(t,p,v)
+  // Two fixed places: release or its next step on the left, the visit on the right.
+  const ahead=v.kind==='waiting'&&v.until
+  el('advanceCheck').hidden=!ahead
+  el('release').hidden=!!ahead
+  put('advanceCheck',ahead?tr(`${stamp(v.until)} 시점으로 이동`,`Jump to ${stamp(v.until)}`,`${stamp(v.until)}へ進む`):'')
+  el('release').disabled=!v.release&&v.kind!=='released'
+  el('release').classList.toggle('primary',v.kind!=='released')
+  put('release',v.kind==='released'?tr('해제 취소','Undo release','解除を取り消す'):tr('모의 예약 해제','Release simulated booking','模擬予約を解除'))
+  const visit=el('tryRepair')
+  visit.classList.toggle('idle',!p.visit&&!['lost','mixed'].includes(v.kind))
+  visit.disabled=visit.classList.contains('idle')
+  put('tryRepair',p.visit?tr('확인 취소','Undo the visit','確認を取り消す'):tr('가서 확인 (모의)','Visit (simulated)','現地で確認（模擬）'))
+  // Assumptions and what they lead to stand together.
+  el('mode').value=p.mode;el('ble').value=p.devices;el('link').value=p.link;el('room').value=selected.id
+  el('mode').disabled=el('link').disabled=!!p.visit
+  el('ble').disabled=!!p.visit||p.mode==='empty'
+  el('ble').options[0].disabled=p.mode==='ble'
+  put('outcome',`R${selected.id} · ${stamp(t)} · ${words.title}`)
+  put('people',signals.people==null?tr('모름','Unknown','不明'):tr(signals.people+'명',String(signals.people),signals.people+'人'))
+  put('co2',signals.co2==null?tr('모름','Unknown','不明'):signals.co2+' ppm')
+  put('light',result.light==null?tr('그대로 유지','No change','現状維持'):result.light+'%')
+  put('vent',{'측정 확인':tr('센서 확인','Check sensor','センサー確認'),'환기 강화':tr('강하게','High','強め'),'일반 환기':tr('보통','Normal','通常'),'대기':tr('대기','Standby','待機')}[result.vent])
+  for(const b of el('levels').children)b.setAttribute('aria-pressed',String(+b.dataset.f===scene.level))
+  document.querySelector('#scene canvas').setAttribute('aria-label',`${names[selected.f]} R${selected.id} · ${words.title}. ${tr('화살표 키로 돌려 볼 수 있습니다.','Arrow keys turn the view.','矢印キーで回転できます。')}`)
+  scene.draw()
  }
-}
-$('tryRepair').onclick=()=>{
- stop()
- if(repairBox.hidden||$('tryRepair').disabled)return
- $('tryRepair').disabled=true
- setTimeout(()=>{$('tryRepair').disabled=false},350)
- const p=profiles.get(selected.id),t=+$('minute').value
- if(p.repair){
-  p.mode=p.repair.mode;p.devices=p.repair.devices
-  delete p.repair
- }else{
-  const sensor=p.mode==='loss'
-  p.repair={at:t,mode:p.mode,devices:p.devices}
-  p.mode=sensor?'meeting':'empty'
-  if(!sensor)p.devices=0
+ function stop(){clearInterval(timer);timer=null;el('play').textContent=tr('재생','Play','再生');el('play').setAttribute('aria-pressed','false')}
+ function select(r){
+  selected=r;stop();scene.room(r);render()
+  rows.get(r.id)?.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- p.release=false
- select(selected,selected.f)
-}
-$('advanceCheck').onclick=()=>{
- const prior=profiles.get(selected.id).repair
- if(!prior||prior.at+10>59)return
- stop();$('minute').value=prior.at+10;render()
-}
-// Show completed minute intervals only. Derive evidence from simulation inputs.
-const trace=document.createElement('div')
-trace.id='vacancyTrace'
-trace.setAttribute('translate','no')
-trace.innerHTML='<div class="traceHead"><b></b><span></span></div><div class="traceTicks" role="img"></div><div class="traceReason" role="status"></div>'
-$('minute').parentElement.after(trace)
-const ticks=trace.querySelector('.traceTicks')
-const bins=Array.from({length:10},()=>ticks.appendChild(document.createElement('span')))
-const terms={
- gap:tr('수신 불완전','Incomplete feed','受信不足'),
- loss:tr('재실 미상','Occupancy unknown','在室不明'),
- conflict:tr('신호 상충','Conflicting signals','信号矛盾'),
- used:tr('재실','Occupied','在室'),
- prior:tr('이전 공실 · 제외','Earlier vacancy · excluded','以前の空室・除外'),
- valid:tr('확인 공실','Verified vacancy','確認済み空室'),
- released:tr('모의 해제됨','Simulated release','模擬解除済み')
-}
-function vacancyTrace(p,t,signals,network,result){
- const start=Math.max(p.onlineAt??0,p.repair?.at??0)
- const kind=(s,link)=>s.people==null?'loss':link!=='normal'?'gap':s.people>0?'used':
-  s.ble||s.checked||!s.doorClear?'conflict':'valid'
- const current=p.release?'released':kind(signals,p.link)
- const count=current==='valid'?Math.min(10,signals.emptyMinutes):0
- const remaining=10-count
- const runs=[]
- let link=p.link,j=p.links.length-1
- for(let i=9;i>=0;i--){
-  const m=t-10+i,bin=bins[i]
-  if(m<0){bin.dataset.kind='none';bin.removeAttribute('title');continue}
-  while(j>=0&&p.links[j].at>m)link=p.links[j--].before
-  const scenario=p.repair&&m<p.repair.at?p.repair:p
-  const s=sample(scenario.mode,m,selected.area,scenario.devices,hourlyCO2[10])
-  let k=p.release&&m>=p.releasedAt?'released':kind(s,link)
-  if(k==='valid'&&(m<start||current!=='valid'&&current!=='released'))k='prior'
-  bin.dataset.kind=k
-  bin.title=stamp(m)+'–'+stamp(m+1)+' · '+terms[k]
-  if(runs[0]?.k===k)runs[0].from=m
-  else runs.unshift({k,from:m,to:m+1})
+ el('room').onchange=()=>select(rooms.find(r=>r.id===+el('room').value))
+ el('levels').onclick=e=>{const b=e.target.closest('button');if(b){scene.floor(+b.dataset.f);render()}}
+ el('release').onclick=()=>{
+  stop()
+  const p=book()
+  if(p.releasedAt!=null)delete p.releasedAt
+  else if(see(selected).release)p.releasedAt=now()
+  render()
  }
- const text=runs.map(v=>stamp(v.from)+'–'+stamp(v.to)+' '+terms[v.k]).join(' · ')
- ticks.setAttribute('aria-label',text||tr('시작 시점','Start','開始時点'))
- trace.querySelector('b').textContent=p.release?tr('모의 해제 완료','Simulated release','模擬解除済み'):tr('모의 연속 공실','Simulated vacancy','模擬連続空室')+' · '+count+'/10 min'
- trace.querySelector('.traceHead span').textContent=stamp(Math.max(0,t-10))+'–'+stamp(t)
- const hold=tr('해제 보류','Hold','解除保留')
- let reason=terms[current]
- if(current==='valid'){
-  const gap=runs.find(v=>v.k==='gap'&&v.to===start)
-  const disconnected=gap&&p.links.filter(e=>e.before==='normal'&&e.at<start).at(-1)
-  const prefix=gap?stamp(disconnected?.at??gap.from)+'–'+stamp(gap.to)+tr(' 수신 부족 · ',' gap · ',' 受信不足 · '):
-   start?stamp(start)+tr(' 복구 · ',' restored · ',' 復旧 · '):''
-  reason=prefix+(result.candidate?tr('현장 확인 후 수동 해제','Verify on site before manual release','現地確認後に手動解除'):
-   t+remaining>=60?tr('종료 전 10분 미충족','Not enough time before 11:00','終了までに10分未満'):
-   tr('남은 시간 ','Wait ','あと ')+remaining+tr('분',' min','分')+' → '+stamp(t+remaining))
- }else if(current!=='released'){
-  if(current==='gap')reason+=' '+network.online+'/4'
-  reason+=' · '+hold
- }
- trace.querySelector('.traceReason').textContent=reason
-}
-function render(){
- const t=+$('minute').value
- // Rewinding across an action restores the preceding simulated signals.
- for(const p of profiles.values()){
-  if(p.release&&t<p.releasedAt){
-   p.release=false
-   if(p===profiles.get(selected.id))release=false
+ // A visit replaces the silent or contradictory signal with what was found there.
+ el('tryRepair').onclick=()=>{
+  const p=book(),kind=see(selected).kind
+  stop()
+  if(p.visit){p.mode=p.visit.mode;p.devices=p.visit.devices;delete p.visit;delete p.releasedAt}
+  else if(kind==='lost'||kind==='mixed'){
+   p.visit={at:now(),mode:p.mode,devices:p.devices}
+   p.mode=kind==='lost'?'meeting':'empty'
+   if(kind==='mixed')p.devices=0
   }
-  // As with simulated repairs, rewinding undoes later network changes.
-  while(p.links.length&&p.links.at(-1).at>t){
-   const event=p.links.pop()
-   p.link=event.before
-   p.onlineAt=event.previousStart
-   if(p===profiles.get(selected.id))$('link').value=p.link
-  }
-  if(p.repair&&t<p.repair.at){
-   p.mode=p.repair.mode;p.devices=p.repair.devices;p.release=false
-   delete p.repair
-   if(p===profiles.get(selected.id)){
-    $('mode').value=p.mode;$('ble').value=p.devices;release=false
-   }
-  }
+  render()
  }
- const profile=profiles.get(selected.id)
- Object.assign(profile,{mode:$('mode').value,devices:+$('ble').value,link:$('link').value,release})
- const {signals,network,result}=evaluateRoom(selected,t,profile)
- $('health').textContent=network.online+'/4 정상'
- review(t)
- vacancyTrace(profile,t,signals,network,result)
- $('room').value=selected.id
- $('tag').textContent=label(selected)+' · '+Math.round(selected.area)+' m²'
- $('status').textContent=release?'예약 해제됨':result.status
- $('clock').textContent='10:'+String(t).padStart(2,'0')
- $('people').textContent=signals.people==null?'미상':signals.people+'명'
- $('co2').textContent=signals.co2??'미상'
- $('light').textContent=result.light==null?'유지':result.light+'%'
- $('vent').textContent=result.vent
- $('release').disabled=!result.candidate||release
- if(release)$('status').textContent=tr('모의 해제 · ','Simulated release · ','模擬解除 · ')+stamp(profile.releasedAt)+' · '+(60-profile.releasedAt)+' min'
- $('why').textContent=release?'모의 예약만 해제했습니다. 초기화로 다시 시작하세요.':({
- '미사용 의심':'10분 이상 연속 공실입니다. 현장 확인 후 모의 예약을 해제할 수 있습니다.',
- '현장 확인':'BLE 신호와 공실 판단이 다릅니다. 기기 수를 인원으로 환산하지 않습니다.',
- '사용 중':result.vent==='환기 강화'?'모의 CO₂가 설정값을 넘었습니다. 환기 강화 요청을 표시합니다.':'시간을 움직여 재실과 공기질에 따른 제어 변화를 확인하세요.',
- '입실 대기':'시작 후 10분간 입실을 기다립니다. 재생하거나 시간을 옮겨 보세요.',
- '신호 누락':'재실과 공기질을 확인할 수 없어 예약과 조명 상태를 유지합니다.'
- })[result.status]
- if(network.online<4&&!signals.people)$('why').textContent='조명 수신기 보고가 누락돼 예약 해제와 자동 감광을 보류합니다.'
- $('why').translate=!(profile.onlineAt!=null&&signals.people===0&&network.online===4&&!network.hold&&!result.candidate)
- $('status').translate=!release
- if(profile.onlineAt!=null&&signals.people===0&&network.online===4&&!network.hold&&!result.candidate)
-  $('why').textContent=tr('수신 복구 후 연속 공실 ','Vacant since reconnection ','受信復旧後の連続空室 ')+signals.emptyMinutes+'/10 min'
- repairView(profile,t,signals,result)
- tone=release?'#b6bdc7':result.candidate?'#ffb23d':result.vent==='환기 강화'?'#ff866e':'#51b5fc'
- document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===level))
- draw()
-}
-function stop(){clearInterval(timer);timer=null;$('play').textContent='재생 ▷'}
-function select(r,f){
- if(level!==f)camera.reset()
- selected=r;level=f;stop()
- const p=profiles.get(r.id)
- $('mode').value=p.mode;$('link').value=p.link
- $('ble').value=p.devices;$('ble').disabled=p.mode==='empty'
- release=p.release;render()
-}
-$('room').onchange=e=>{const r=rooms.find(r=>r.id===+e.target.value);select(r,r.f)}
-$('levels').onclick=e=>{if(!e.target.hasAttribute('data-f'))return
- const f=+e.target.dataset.f;select(f<0||selected.f===f?selected:rooms.find(r=>r.f===f),f)}
-$('mode').onchange=()=>{
- stop();release=false
- profiles.get(selected.id).links=[]
- delete profiles.get(selected.id).onlineAt
- const mode=$('mode').value
- $('ble').value=({empty:0,meeting:3,ble:1,crowd:6,loss:0})[mode]
- $('ble').disabled=mode==='empty'
- $('minute').value=mode==='crowd'?35:12;render()
-}
-$('link').onchange=()=>{
- const p=profiles.get(selected.id)
- if($('link').value===p.link)return
- p.links.push({at:+$('minute').value,before:p.link,previousStart:p.onlineAt})
- if($('link').value==='normal'&&p.link!=='normal'){
-  p.onlineAt=+$('minute').value
- }else delete p.onlineAt
- stop();release=false;render()
-}
-$('minute').oninput=()=>{stop();render()}
-$('ble').onchange=()=>{stop();release=false;render()}
-$('play').onclick=()=>{if(timer)return stop()
- if(+$('minute').value>=59){$('minute').value=0;render()}
- $('play').textContent='정지 Ⅱ'
- timer=setInterval(()=>{$('minute').stepUp();render();if(+$('minute').value>=59)stop()},500)}
-$('release').onclick=()=>{
- if($('release').disabled)return
- stop()
- profiles.get(selected.id).releasedAt=+$('minute').value
- release=true
- render()
-}
-$('reset').onclick=()=>{delete profiles.get(selected.id).repair;$('link').value='normal';$('mode').value='empty';$('mode').onchange();$('minute').value=0;render()}
-const imports=new Map()
-$('csv').onchange=async e=>{
- const file=e.target.files[0],day=$('day').selectedIndex
- if(!file)return
- try{
-  if(file.size>2048)throw Error('2KB 이하의 예약 건수 파일만 사용하세요.')
-  const values=readCounts(await file.text())
-  imports.set(day,values);$('error').textContent='';demand()
- }catch(error){$('error').textContent=error.message}
- finally{e.target.value=''}
-}
-$('clearData').onclick=()=>{imports.delete($('day').selectedIndex);$('error').textContent='';demand()}
-function demand(){
- const day=$('day').selectedIndex
- const {next,mae}=forecast(imports.get(day)||historyFor(day))
- $('dataLabel').textContent=imports.has(day)?'내 CSV · 같은 요일 5주 · 12실 기준':'합성 예약 이력 · 같은 요일 5주 · 12실 기준'
- const peak=next.indexOf(Math.max(...next))
- $('peak').textContent=(peak+9)+'시 최대 '+next[peak]+'실 예상'
- $('bars').replaceChildren()
- function pick(h){
-  Array.from($('bars').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===h))
-  $('pred').textContent=(h+9)+'시 · 여유 '+(12-next[h])+'실. '+(next[h]>=10?'대체 시간 안내를 준비하세요.':'예상 수요가 공급 이내입니다.')+' 과거 검증 오차 '+mae.toFixed(1)+'실.'
+ el('advanceCheck').onclick=()=>{
+  const v=see(selected)
+  stop()
+  if(v.until){minute.value=v.until;render();el('release').focus({preventScroll:true})}
  }
- next.forEach((v,h)=>{const b=document.createElement('button')
- b.innerHTML=v+'<i></i>'+(h+9)+'시';b.querySelector('i').style.height=(v*7)+'px';b.onclick=()=>pick(h);$('bars').append(b)})
- pick(peak)
-}
-$('day').onchange=demand
-for(const id of ['ops','demand','records'])$(id).onclick=()=>{
- stop();pauseArchive()
- $('controls').hidden=id!=='ops';$('forecast').hidden=id!=='demand';$('archive').hidden=id!=='records'
- for(const k of ['ops','demand','records'])$(k).setAttribute('aria-pressed',k===id)
- draw()
- if(id==='demand')demand()
-}
-$('ref').textContent=hourlyCO2[10]
-new ResizeObserver(draw).observe(canvas)
-new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
-$('mode').onchange()
+ el('mode').onchange=()=>{
+  const mode=el('mode').value
+  stop()
+  books.set(selected.id,{mode,devices:{empty:0,meeting:3,ble:1,crowd:6,loss:0}[mode],link:'normal',links:[]})
+  minute.value=mode==='crowd'?35:12
+  render()
+ }
+ el('ble').onchange=()=>{stop();Object.assign(book(),{devices:+el('ble').value});delete book().releasedAt;render()}
+ el('link').onchange=()=>{
+  const p=book(),to=el('link').value
+  if(to===p.link)return
+  p.links.push({at:now(),before:p.link,start:p.onlineAt})
+  if(to==='normal')p.onlineAt=now();else delete p.onlineAt
+  p.link=to;delete p.releasedAt
+  stop();render()
+ }
+ minute.oninput=()=>{stop();render()}
+ el('play').onclick=()=>{
+  if(timer)return stop()
+  if(now()>=END-1){minute.value=0;render()}
+  el('play').textContent=tr('정지','Pause','停止');el('play').setAttribute('aria-pressed','true')
+  timer=setInterval(()=>{minute.stepUp();render();if(now()>=END-1)stop()},500)
+ }
+ el('reset').onclick=()=>{books=fresh();minute.value=12;select(rooms.find(r=>r.id===78))}
+ el('twin').addEventListener('sectionshow',e=>{if(e.target.id!=='check')stop();if(e.target.id==='forecast')demand()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+
+ // Next week's demand from five past weeks of the same weekday.
+ const imports=new Map()
+ const mistakes={'2KB 이하의 예약 건수 파일만 사용하세요.':['Use a booking count file of 2 KB or less.','2KB以下の予約件数ファイルを使ってください。'],
+  '예시와 같은 머리글과 5행을 사용하세요.':['Use the header of the sample and five rows.','例と同じ見出しと5行にしてください。'],'각 행에는 0~12 범위의 정수 9개만 입력하세요.':['Each row needs nine whole numbers from 0 to 12.','各行には0～12の整数を9個だけ入力してください。']}
+ el('csv').setAttribute('aria-label',tr('예약 건수 CSV','Booking count CSV','予約件数のCSV'))
+ el('csv').onchange=async e=>{
+  const file=e.target.files[0],day=el('day').selectedIndex
+  if(!file)return
+  try{
+   if(file.size>2048)throw Error('2KB 이하의 예약 건수 파일만 사용하세요.')
+   imports.set(day,readCounts(await file.text()));el('error').textContent='';demand()
+  }catch(error){el('error').textContent=tr(error.message,...(mistakes[error.message]||[error.message,error.message]))}
+  finally{e.target.value=''}
+ }
+ el('clearData').onclick=()=>{imports.delete(el('day').selectedIndex);el('error').textContent='';demand()}
+ function demand(){
+  const day=el('day').selectedIndex,{next,mae}=forecast(imports.get(day)||historyFor(day))
+  const peak=next.indexOf(Math.max(...next)),hour=h=>tr(h+9+'시',h+9+':00',h+9+'時')
+  el('dataLabel').textContent=imports.has(day)?tr('내 CSV · 같은 요일 5주 · 회의실 12개','My CSV · 5 weeks · 12 rooms','自分のCSV・同じ曜日5週間・会議室12室'):
+   tr('모의 예약 기록 · 같은 요일 5주 · 회의실 12개','Simulated bookings · 5 weeks · 12 rooms','模擬の予約記録・同じ曜日5週間・会議室12室')
+  el('peak').textContent=tr(`${hour(peak)}에 가장 붐빕니다`,`Busiest at ${hour(peak)}`,`最も混むのは${hour(peak)}です`)
+  el('bars').setAttribute('aria-label',tr('시간별 예상 예약','Expected bookings by hour','時間別の予約予測'))
+  el('bars').replaceChildren(...next.map((v,h)=>{
+   const b=document.createElement('button')
+   b.type='button'
+   b.innerHTML='<b></b><i></i><span></span>'
+   b.children[0].textContent=v;b.children[2].textContent=tr(hour(h),String(h+9),hour(h))
+   b.children[1].style.setProperty('--full',v/12)
+   b.setAttribute('aria-label',tr(`${hour(h)} ${v}실`,`${hour(h)}, ${v} rooms`,`${hour(h)} ${v}室`))
+   b.onclick=()=>pick(h)
+   return b
+  }))
+  function pick(h){
+   ;[...el('bars').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===h)))
+   const left=12-next[h]
+   el('pred').textContent=tr(`${hour(h)}에는 12실 중 ${next[h]}실이 예약되고 ${left}실이 남을 것으로 보입니다. ${left<=2?'다른 시간을 함께 안내할 준비를 하세요.':'방이 모자라지 않습니다.'} 같은 방법으로 지난주를 맞혀 보면 평균 ${mae.toFixed(1)}실 차이가 났습니다.`,
+    `At ${hour(h)}, ${next[h]} of 12 rooms should be booked and ${left} free. ${left<=2?'Have other times ready to offer.':'There are enough rooms.'} Tested on last week, the same method was off by ${mae.toFixed(1)} rooms on average.`,
+    `${hour(h)}は12室中${next[h]}室が予約され、${left}室が残る見込みです。${left<=2?'別の時間も案内できるようにしておきましょう。':'部屋は足りています。'}同じ方法で先週を当てると、平均${mae.toFixed(1)}室の差がありました。`)
+  }
+  pick(peak)
+ }
+ el('day').setAttribute('aria-label',tr('다음 주 요일','Day next week','来週の曜日'))
+ el('day').onchange=demand
+ demand()
+ stop();scene.room(selected);render()
 }
 
 function loadPlan(){
  if(typeof floors!=='undefined'){startTwin();return}
- const main=document.querySelector('main')
- const message=document.createElement('section')
- const en=document.documentElement.lang==='en',ja=document.documentElement.lang==='ja'
+ const main=document.querySelector('main'),message=document.createElement('section')
  message.id='planStatus'
- message.setAttribute('translate','no')
+ message.translate=false
  message.setAttribute('role','status')
  main.before(message)
  main.setAttribute('inert','')
  const retry=document.createElement('button')
- retry.textContent=en?'Retry':ja?'再試行':'다시 시도'
+ retry.textContent=tr('다시 시도','Retry','再試行')
  function failed(){
-  message.textContent=en?'Floor plan unavailable. Check your connection. ':ja?'図面を読み込めません。接続を確認してください。':'도면을 불러오지 못했습니다. 연결을 확인해 주세요. '
+  message.textContent=tr('도면을 불러오지 못했습니다. 연결을 확인해 주세요. ','Floor plan unavailable. Check your connection. ','図面を読み込めません。接続を確認してください。')
   message.append(retry)
  }
  function request(){
-  message.textContent=en?'Reloading floor plan…':ja?'図面を再読み込みしています…':'도면을 다시 불러오고 있습니다…'
+  message.textContent=tr('도면을 다시 불러오고 있습니다…','Reloading floor plan…','図面を再読み込みしています…')
   const source=document.createElement('script')
   source.src='building.js?retry='+Date.now()
   source.onerror=failed

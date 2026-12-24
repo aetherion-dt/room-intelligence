@@ -156,7 +156,7 @@ function recoveryGuide(series,key,hour){
  const note=sample.count<4?'미수신 '+(4-sample.count)*15+'분은 초과 여부를 알 수 없습니다.':
   added&&!change?'기준을 넘는 관측이 이어져도 상태가 같으면 전환은 늘지 않습니다.':
   change?'직전 유효 판단에서 '+sample.status+' 상태로 바뀌었습니다.':'관측값과 환기 판단을 따로 비교하세요.'
- return {delta,note}
+ return {delta,note,first:!hour,change,added,missed:(4-sample.count)*15,status:sample.status}
 }
 // Conservative review rule, independent of the two-reading comparison model.
 function reviewState(sample){
@@ -203,7 +203,7 @@ let archiveTimer
 function pauseArchive(){
  clearInterval(archiveTimer)
  archiveTimer=null
- document.getElementById('run').textContent='재생'
+ document.getElementById('run').textContent=tr('하루 재생','Play the day','1日を再生')
 }
 if(typeof module!=='undefined')module.exports=Object.assign(hourlyReadings,{priorityHold,transitionLog,reviewAdvice,biasReview,lateReview,dailySensitivity,oneLate,decisionGaps,compareDelivery,totals,recoveryGuide,deliveryRows})
 else {
@@ -238,7 +238,7 @@ else {
     const audit=byId('audit')
     audit.open=true
     audit.querySelector('summary').focus({preventScroll:true})
-    byId('guide').scrollIntoView({block:'start',behavior:'instant'})
+    openSection('guide')
    }
   const watch=dailySensitivity(archivedCO2)
   byId('watchTitle').textContent='추가 지연에 민감한 시간 · '+new Set(watch.map(w=>w.hour)).size+'개 시간대'
@@ -252,6 +252,8 @@ else {
    link.onclick=()=>inspectHour(item.hour,item.key)
    byId('watchItems').append(link)
   }
+  // Sentences built from numbers carry their own translations.
+  const say=(id,...texts)=>{byId(id).translate=false;byId(id).textContent=tr(...texts)}
   const log=byId('transitionRows')
   function showTransitions(key,i){
    if(log.dataset.key!==key){
@@ -265,7 +267,8 @@ else {
      const {start,hours,received,recovered}=span
      const label=h=>String(h).padStart(2,'0')+'시'
      const summary=document.createElement('b')
-     summary.textContent='우선 점검 · '+hours+'시간 연속 보류 · '+received+'/'+(hours*4)+'건 수신'
+     summary.translate=false
+     summary.textContent=tr('우선 점검 · '+hours+'시간 연속 보류 · '+received+'/'+(hours*4)+'건 수신',`Check first: ${hours} h on hold in a row, ${received} of ${hours*4} readings received`,`優先点検・${hours}時間続けて保留・${received}/${hours*4}件受信`)
      focus.append(summary)
      const jumpTo=(h,title)=>{
       const btn=document.createElement('button')
@@ -302,6 +305,8 @@ else {
   }
   byId('transitions').ontoggle=()=>{if(byId('transitions').open)pauseArchive()}
   byId('reader').hidden=false
+  const asked=params.get('hour')
+  if(/^(?:1?\d|2[0-3])$/.test(asked||''))seek.value=asked
   function update(){
    const i=Number(seek.value),row=data[i]
    byId('hour').textContent=String(i).padStart(2,'0')+':00–'+String(i).padStart(2,'0')+':59'
@@ -326,7 +331,7 @@ else {
     cells[2].textContent=stats.excess+'분'
     cells[3].textContent=stats.unknown+'분'
    }
-   byId('through').textContent=i+'시대까지 누적'
+   say('through',i+'시대까지 누적',`Total up to ${String(i).padStart(2,'0')}:59`,`${i}時台までの累計`)
    for(const btn of byId('windows').children)btn.setAttribute('aria-pressed',Number(btn.dataset.hour)===i)
    const key=byId('case').value
    const chosen=comparison[i][key]
@@ -366,25 +371,26 @@ else {
     `<tr class="${t.changed?'changed':''}"><td>${t.time}</td><td>${t.value}</td><td>${t.mean===null?'—':t.mean.toFixed(1)}</td><td>${t.status}${t.changed?' *':''}</td></tr>`).join('')
    byId('trials').hidden=!trials.length
    const picked=rows.filter(r=>r.included)
-   byId('formula').textContent=picked.length>=2?
-    '('+picked.map(r=>r.ppm).join(' + ')+') ÷ '+picked.length+' = '+comparison[i][key].mean+' ppm':
-    '마감 전 '+picked.length+'건 · 2건 미만으로 판단 보류'
-   const {delta,note}=recoveryGuide(comparison,key,i)
-   byId('change').textContent=delta+' · '+note
+   const sum='('+picked.map(r=>r.ppm).join(' + ')+') ÷ '+picked.length+' = '+comparison[i][key].mean+' ppm'
+   if(picked.length>=2)say('formula',sum,sum,sum)
+   else say('formula','마감 전 '+picked.length+'건 · 2건 미만으로 판단 보류',`${picked.length} in time. Fewer than 2 readings, so no decision.`,`締切前${picked.length}件・2件未満のため判断を保留`)
+   const guide=recoveryGuide(comparison,key,i),{delta,note}=guide
+   const boost=guide.status==='환기 강화'
+   say('change',delta+' · '+note,
+    (guide.first?'First hour, nothing to compare yet.':`Switches +${guide.change}, estimated time above the limit +${guide.added} min.`)+' '+
+    (guide.missed?`${guide.missed} min were not received, so nothing is known about them.`:guide.added&&!guide.change?'Readings stay above the limit, but the state is unchanged, so no switch is added.':guide.change?`The last valid decision changed to ${boost?'more ventilation':'standby'}.`:'Compare the readings and the decision separately.'),
+    (guide.first?'最初の時間・比較の基準':`切替 +${guide.change}回・基準超過の推定 +${guide.added}分`)+'。'+
+    (guide.missed?`未受信の${guide.missed}分は、超過したかどうか分かりません。`:guide.added&&!guide.change?'基準を超える値が続いても、状態が同じなら切替は増えません。':guide.change?`直前の有効な判断から${boost?'換気強化':'待機'}に変わりました。`:'観測値と換気の判断を分けて比べてください。'))
    byId('choice').textContent=i<8?'08시부터 수신 조건이 달라집니다.':i<10?
     '초과 추정이 짧아도 공기가 개선됐다고 볼 수 없습니다. 10시 복구와 비교하세요.':
     '강화 시점은 원본 08시, 지연 09시, 누락 10시입니다. 하루 전환은 모두 2회입니다. 전환을 줄이려는 경우에도 첫 강화가 늦어지는지 함께 확인하세요. 환기 효과는 추정하지 않습니다.'
    byId('impact').textContent=i===8||i===9?'가정 적용 중 · '+comparison[i].full.status+' → 누락 시 보류 / 지연 시 '+comparison[i].delay.status:i>=10?'10시 수신 복구 · 이전 미수신 구간은 유지':'가정 적용 전 · 현재 판단 동일'
-   byId('trace').innerHTML=data.map((d,h)=>{
-    const height=d.mean/25
-    return `<rect x="${h*13+1}" y="${84-height}" width="10" height="${height}" rx="1" fill="${h===i?'#006954':h<i?'#79b8b0':'#cedbe4'}"/>`
-   }).join('')+'<path stroke="#ae401f" stroke-dasharray="4 3" d="M0 46H312"/>'+
-    [0,6,12,18,23].map(h=>`<text x="${h*13}" y="99" font-size="11">${String(h).padStart(2,'0')}</text>`).join('')
+    window.showHour?.(i)
   }
   function preference(){
    pauseArchive()
    byId('run').hidden=motion.matches
-   byId('recordState').textContent='2025-03-22 · 실측 저장본 · 96개 구간 확인 · 실시간 아님'+(motion.matches?' · 수동 탐색':'')
+   byId('recordState').hidden=true
   }
   function tick(){
    seek.value=(Number(seek.value)+1)%24
@@ -393,7 +399,7 @@ else {
   }
   byId('run').onclick=()=>{
    if(archiveTimer||motion.matches)return pauseArchive()
-   byId('run').textContent='정지'
+   byId('run').textContent=tr('정지','Pause','停止')
    archiveTimer=setInterval(tick,1500)
    tick()
   }
@@ -406,10 +412,20 @@ else {
   byId('next').onclick=()=>{pauseArchive();tick()}
   motion.addEventListener('change',preference)
   document.addEventListener('visibilitychange',pauseArchive)
+  byId('archive').closest('main').addEventListener('sectionshow',e=>{if(e.target.id!=='archive')pauseArchive()})
   preference()
   update()
  }catch(error){
   byId('reader').hidden=true
-  byId('recordState').textContent=error instanceof ArchiveError?'저장본 판단 보류 · 원본 행과 15분 구간을 확인하세요.\n'+error.message:'저장본 불러오기 실패 · 실시간 연결 없음 · 측정 판단 보류'
+  const state=byId('recordState'),lead=document.createElement('b'),rows=document.createElement('span')
+  const broken=error instanceof ArchiveError
+  lead.textContent=broken?
+   tr('저장된 기록에 문제가 있어 재생하지 않습니다.','The stored record has a problem, so it is not played.','保存した記録に問題があるため再生しません。'):
+   tr('기록을 불러오지 못했습니다. 새로고침해 주세요.','The record could not be loaded. Please reload the page.','記録を読み込めませんでした。ページを再読み込みしてください。')
+  lead.translate=false
+  rows.textContent=broken?'\n'+error.message:''
+  state.translate=true
+  state.hidden=false
+  state.replaceChildren(lead,rows)
  }
 }

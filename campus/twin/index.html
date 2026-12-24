@@ -1,31 +1,64 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'">
-<title>회의실 3D 운영실 · Aetherion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../../common/spatial.css">
-<header><b>AETHERION　/　회의실</b><a href="../campus.html?role=desk">600실 예약표 ↗</a></header>
-<main><section><div class="row"><h1>탈린공대</h1><small>실제 BIM · 모의 운영</small></div>
-<div id="scene"><canvas aria-label="탈린공대 4개 층 공간 모형. 회의실 선택 메뉴로도 조작할 수 있습니다."></canvas>
-<div id="levels"><button data-f="-1">전체</button><button data-f="3">3F</button><button data-f="2">2F</button><button data-f="1">1F</button><button data-f="0">B1</button></div>
-<span id="tag"></span></div>
-<div class="row"><select id="room" aria-label="모의 회의실"></select><small>공간 선택 · 드래그 회전</small></div></section>
-<aside><nav><button id="ops" aria-pressed="true">모의 운영</button><button id="demand" aria-pressed="false">수요 예측</button><button id="records" aria-pressed="false">실측 재생</button></nav>
-<div id="archive" hidden><div id="week" data-week="meeting" translate="no"></div>
-<small id="recordState" role="status">저장본 확인 중</small>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>회의실 3D 운영실 · Aetherion</title>
+<link rel="stylesheet" href="../../common/spatial.css"><link rel="stylesheet" href="../../sections.css"><link rel="stylesheet" href="../../visitor.css"><link rel="stylesheet" href="style.css">
+<header class="pageTitle"><h1 data-en="Can a booking that looks empty be released?" data-ja="空いて見える予約は解除してよいですか">비어 보이는 예약, 해제해도 될까요?</h1></header>
+<main id="twin" data-tabs="view" data-ko="화면" data-en="View" data-ja="表示">
+<div id="check" data-ko="예약 점검" data-en="Check bookings" data-ja="予約点検">
+<p class="source" data-en="Real TalTech floor plan, simulated bookings" data-ja="タリン工科大学の実際の図面・予約と人は模擬">탈린공대 실제 도면 · 예약과 사람은 모의</p>
+<div class="desk" translate="no">
+<section id="reviewRooms" aria-labelledby="reviewTitle"><h2 id="reviewTitle"></h2><div class="reviewList"></div></section>
+<div id="scene"><canvas></canvas>
+<div id="levels" role="group"><button type="button" data-f="-1" data-en="All" data-ja="全体">전체</button><button type="button" data-f="3">3F</button><button type="button" data-f="2">2F</button><button type="button" data-f="1">1F</button><button type="button" data-f="0">B1</button></div>
+<select id="room"></select></div>
+<section id="verdict"><h2 id="status" role="status"></h2><p id="why"></p>
+<div class="acts"><button type="button" id="release" class="primary"></button><button type="button" id="advanceCheck" hidden></button><button type="button" id="tryRepair"></button></div></section>
+<section id="proof"><div class="timeRow"><button type="button" id="play"></button><input type="range" min="0" max="59" value="12" id="minute"><strong id="clock"></strong><button type="button" id="reset">↺</button></div>
+<div id="vacancyTrace"><b id="traceTitle"></b><div class="traceTicks" aria-hidden="true"></div><p id="traceText"></p></div></section>
+</div>
+<details class="fold" id="whatif"><summary data-en="Try another situation (simulated)" data-ja="別の状況を試す（模擬）">다른 상황으로 바꿔 보기 (모의)</summary>
+<p data-en="These settings apply to the selected room. The head count, the device signals and the ceiling receivers are all made up on this page. No sensor, phone or receiver is connected." data-ja="選んだ部屋に当てはめる仮定です。人数、機器の信号、天井の受信機はすべてこの画面で作った値で、実際のセンサーやスマートフォン、受信機にはつながっていません。">고른 방에 적용할 가정입니다. 사람 수와 기기 신호, 천장 수신기는 모두 이 화면에서 만든 값이며 실제 센서나 휴대폰, 수신기에 연결되어 있지 않습니다.</p>
+<div class="fields"><label><span data-en="What happens in the room" data-ja="部屋の状況">방의 상황</span><select id="mode"><option value="empty" data-en="Booked, nobody came" data-ja="予約したが誰も来ない">예약하고 아무도 오지 않음</option><option value="meeting" data-en="Meeting with 4 people" data-ja="4人で会議中">4명이 회의 중</option><option value="crowd" data-en="Meeting with 9 people" data-ja="9人で会議中">9명이 회의 중</option><option value="ble" data-en="Empty, a phone left behind" data-ja="無人でスマートフォンだけ残る">사람은 없고 휴대폰만 남음</option><option value="loss" data-en="Sensor lost at 10:05" data-ja="10:05にセンサーが途切れる">10:05에 센서가 끊김</option></select></label>
+<label><span data-en="Bluetooth (BLE) devices heard" data-ja="検出したBluetooth（BLE）機器">잡힌 블루투스(BLE) 기기</span><select id="ble"></select></label>
+<label><span data-en="4 receivers in the ceiling lights" data-ja="天井照明の受信機4個">천장 조명의 수신기 4개</span><select id="link"><option value="normal" data-en="All reporting" data-ja="すべて正常">모두 정상</option><option value="stale" data-en="1 reports late" data-ja="1個が遅延">1개가 늦게 보고</option><option value="offline" data-en="All silent" data-ja="すべて途切れ">모두 끊김</option></select></label></div>
+<p id="outcome" translate="no"></p>
+<dl class="values" translate="no"><div><dt data-en="People" data-ja="人数">사람</dt><dd id="people"></dd></div><div><dt data-en="CO₂" data-ja="CO₂">CO₂</dt><dd id="co2"></dd></div><div><dt data-en="Lights" data-ja="照明">조명</dt><dd id="light"></dd></div><div><dt data-en="Ventilation" data-ja="換気">환기</dt><dd id="vent"></dd></div></dl></details>
+</div>
+<div id="forecast" data-ko="수요 예측" data-en="Demand forecast" data-ja="需要予測">
+<p class="source" id="dataLabel" role="status" translate="no"></p>
+<section class="card" translate="no"><div class="head"><h2 id="peak"></h2><label><span class="hush" data-en="Day next week" data-ja="来週の曜日">다음 주 요일</span><select id="day"><option data-en="Monday" data-ja="月曜日">월요일</option><option data-en="Tuesday" data-ja="火曜日">화요일</option><option data-en="Wednesday" data-ja="水曜日">수요일</option><option data-en="Thursday" data-ja="木曜日">목요일</option><option data-en="Friday" data-ja="金曜日">금요일</option></select></label></div>
+<div id="bars" role="group"></div><p id="pred" role="status"></p></section>
+<details class="fold" id="import"><summary data-en="Forecast from my own booking counts" data-ja="自分の予約件数で予測する">내 예약 건수로 예측하기</summary><p data-en="Enter the past five weeks of the selected weekday, oldest first. Only the number of booked rooms at each hour is used, out of 12. The file is read in this tab only and is gone after a reload." data-ja="選んだ曜日の過去5週間を古い順に入力します。12室のうち、毎正時に予約されている部屋の数だけを使います。ファイルはこのタブの中だけで読み込まれ、再読み込みすると消えます。">선택한 요일의 지난 5주를 오래된 순서로 넣으세요. 12실 가운데 매시 정각에 예약된 방의 수만 씁니다. 파일은 이 탭 안에서만 읽고 새로고침하면 사라집니다.</p>
+<div class="actions"><a class="tap" href="example.csv" download data-en="Sample CSV" data-ja="CSVの例">CSV 예시</a><input type="file" accept=".csv" id="csv"><button type="button" id="clearData" data-en="Back to the sample" data-ja="例に戻す">예시로 돌아가기</button></div><p id="error" role="alert" translate="no"></p></details>
+</div>
+<div id="archive" data-ko="실측 재생" data-en="Recorded CO₂" data-ja="実測再生">
+<p class="source" data-en="CO₂ recorded on 22 March 2025 · the delay is assumed" data-ja="2025年3月22日の実測CO₂・遅れは仮定">2025년 3월 22일 실측 CO₂ · 지연은 가정</p>
+<p id="recordState" role="status" data-en="Checking the stored readings" data-ja="保存した記録を確認しています">저장된 기록을 확인하는 중</p>
 <div id="reader" hidden>
-<div class="row"><h2 id="hour"></h2><b id="action"></b></div>
+<section class="card" id="late" translate="no"><h2 data-en="Does a late CO₂ reading change the decision?" data-ja="CO₂の値が遅れると判断は変わりますか">CO₂ 값이 늦게 오면 판단이 바뀔까요?</h2>
+<div class="choice" id="delays" role="group"></div>
+<div class="lateBody"><div id="arrivals" role="img"></div><div id="lateAnswer"><h3 id="lateTitle" role="status"></h3><p id="lateText"></p></div></div></section>
+<div class="pair" translate="no"><section class="card" id="hourPick"><div class="head"><h2 id="hourTitle"></h2><span id="hourMean"></span></div>
+<div id="day24"><div class="bars" aria-hidden="true"></div><input type="range" min="0" max="23" value="8" id="seek"></div><div class="hourTicks" aria-hidden="true"></div>
+<div class="actions"><button type="button" id="run"></button><button type="button" id="next" data-en="Next hour" data-ja="次の時間">다음 시간</button><span id="barKey"></span></div></section>
+<section class="card" id="weekRule"><h2 id="weekTitle"></h2><div class="choice" id="needs" role="group"></div><dl class="values" id="weekCount"></dl><p id="weekText"></p></section></div>
+<details class="fold" id="dayFold"><summary data-en="Only 08:00–09:59 affected: compare the day" data-ja="8～9時台だけ途切れた場合の1日比較">8~9시대에만 끊겼다면 하루가 어떻게 달라질까요?</summary>
+<div class="row"><b id="hour"></b><b id="action"></b></div>
 <div class="metrics"><div>평균 ppm<b id="mean"></b></div><div>전 시간 대비<b id="delta"></b></div><div>누적 강화<b id="hours"></b></div></div>
-<svg id="trace" viewBox="0 0 312 103" role="img" aria-label="24시간 CO₂ 평균과 모의 환기 전환선"></svg>
-<div class="row"><button id="run">재생</button><input type="range" min="0" max="23" value="7" id="seek" aria-label="측정 시간대"><button id="next">다음</button></div>
+<div id="windows" role="group" aria-label="비교 구간 이동">
+<button data-hour="7">07시<br>직전</button><button id="compare8" data-hour="8">08시<br>비교</button><button data-hour="9">09시<br>지연</button><button id="recover" data-hour="10">10시<br>복구</button><button data-hour="11">11시<br>재확인</button><button data-hour="23">23시<br>마감</button></div>
 <b>수신 조건별 모의 판단</b>
 <table id="delivery"><thead><tr><th>조건</th><th>수신</th><th>ppm</th><th>모의 판단</th><th>누적 강화</th></tr></thead>
 <tbody><tr id="fullRow"><th>실측 원본</th><td></td><td></td><td></td><td></td></tr>
 <tr id="missingRow"><th>누락 가정</th><td></td><td></td><td></td><td></td></tr>
 <tr id="delayRow"><th>지연 가정</th><td></td><td></td><td></td><td></td></tr></tbody></table>
-<div id="windows" role="group" aria-label="비교 구간 이동">
-<button data-hour="7">07시<br>직전</button><button id="compare8" data-hour="8">08시<br>비교</button><button data-hour="9">09시<br>지연</button><button id="recover" data-hour="10">10시<br>복구</button><button data-hour="11">11시<br>재확인</button><button data-hour="23">23시<br>마감</button></div>
+<b id="impact"></b>
 <b id="through"></b>
 <table id="recovery"><thead><tr><th>조건</th><th>환기 전환</th><th>초과 추정</th><th>미수신</th></tr></thead>
 <tbody><tr id="fullStats"><th>원본</th><td></td><td></td><td></td></tr>
 <tr id="missingStats"><th>누락</th><td></td><td></td><td></td></tr>
 <tr id="delayStats"><th>지연</th><td></td><td></td><td></td></tr></tbody></table>
+<div id="choice"></div>
 <details id="gapList"><summary id="gapTitle">하루 판단 차이</summary>
 <small>원본과 모의 판단이 달라진 경우만 집계합니다. 항목을 누르면 해당 시간의 관측 근거가 열립니다.</small>
 <div id="gapReview"></div></details>
@@ -35,22 +68,11 @@
 <details id="watchList"><summary id="watchTitle">추가 지연에 민감한 시간</summary>
 <small>한 건씩 더 늦는다고 가정해 판단이 달라지는 경우를 찾습니다. 괄호는 변경 건수 / 비교 건수입니다. 같은 관측 조합은 한 번만 표시하며 이미 보류 중인 경우는 제외합니다.</small>
 <div id="watchItems"></div></details>
-<div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay">지연 가정</option><option value="full">실측 원본</option></select>
-<details id="transitions"><summary id="transitionTitle">하루 상태 변화</summary>
-<div id="holdFocus"></div>
-<small>하루 전체에서 미복구 구간을 먼저 표시하고, 모두 복구됐다면 가장 긴 보류 구간을 표시합니다.</small><br>
-<small>선택한 수신 조건에서 직전 시간과 달라진 행만 표시합니다. 보류 진입과 해제도 포함하며 실제 장치 전환 횟수와는 다릅니다.</small>
-<table><thead><tr><th>이동</th><th>모의 · 2건</th><th>운영 검토 · 3건</th></tr></thead><tbody id="transitionRows"></tbody></table>
-<p id="transitionNow"></p></details>
+<small>08–09시대에만 전량 누락 또는 30분 지연을 가정합니다. 매시 종료 전 도착한 해당 시간 관측값만 평균하며 2건 미만은 보류합니다. 늦은 값은 다음 시간에 섞지 않습니다.</small>
+<small>950 ppm 초과 관측 1건을 15분으로 추정합니다. 미수신은 별도 집계하며 보류 중 직전 상태를 유지합니다. 전환은 대기↔강화 변경만 셉니다.</small></details>
+<details class="fold" id="stepFold"><summary data-en="How the hour was calculated" data-ja="選んだ時間の計算過程">선택한 시간을 어떻게 계산했나요?</summary>
+<div id="guide"><label for="case">직전 시간과 비교</label> <select id="case"><option value="missing">누락 가정</option><option value="delay" selected>지연 가정</option><option value="full">실측 원본</option></select>
 <p id="coverageNote" role="status" hidden></p>
-<small>운영 검토는 서로 다른 15분 구간에서 3건 이상 수신해야 판단합니다. 위 비교표는 기존 2건 기준의 모의 결과입니다.</small>
-<details id="bias"><summary>측정 오차에 따른 환기 판단</summary>
-<label for="margin">공통 오차 가정</label>
-<select id="margin"><option value="0">없음</option><option value="25" selected>±25 ppm</option><option value="50">±50 ppm</option><option value="100">±100 ppm</option><option value="150">±150 ppm</option></select>
-<div role="status"><p id="band"></p><p id="bounds"></p></div>
-<button id="jumpBias"></button>
-<small>선택한 수신 조건에서 하루 내내 같은 오차를 가정합니다. 실제 센서 사양이나 신뢰구간이 아닙니다. 950 ppm 이상에서 강화하며 보류 시간은 제외합니다. 기존 집계는 유지합니다.</small>
-</details>
 <p id="change"></p><details id="audit"><summary>판단 근거 · 관측 4건 보기</summary>
 <small>수신 시각은 가정입니다. 다음 정시부터 도착한 값은 제외합니다.</small>
 <table><thead><tr><th>관측</th><th>ppm</th><th>수신 가정</th><th>집계</th></tr></thead><tbody id="evidence"></tbody></table>
@@ -63,24 +85,30 @@
 </div>
 <b id="sensitivity"></b>
 <div id="trials"><small>마감 전 수신한 값을 한 건씩 빼고 다시 계산합니다. *는 판단 변경이며 비율은 발생 확률이 아닙니다.</small>
-<table><thead><tr><th>제외 시각</th><th>제외 ppm</th><th>평균 ppm</th><th>재판정</th></tr></thead><tbody id="trialRows"></tbody></table></div></details><div id="choice"></div></div>
-<small>950 ppm 초과 관측 1건을 15분으로 추정합니다. 미수신은 별도 집계하며 보류 중 직전 상태를 유지합니다. 전환은 대기↔강화 변경만 셉니다.</small><br>
-<b id="impact"></b><br><small>08–09시대에만 전량 누락 또는 30분 지연을 가정합니다. 매시 종료 전 도착한 해당 시간 관측값만 평균하며 2건 미만은 보류합니다. 늦은 값은 다음 시간에 섞지 않습니다.</small><br>
-<small id="samples"></small><br><small>원본 시각 · 시간대 미표기 · 단일 센서, 선택한 방과 무관합니다. 점선 950 ppm 이상은 모의 환기 강화입니다. <a href="NOTICE.md">출처</a></small>
-</div></div>
-<div id="controls">
-<select id="mode" aria-label="운영 시나리오"><option value="empty">예약 후 미입실</option><option value="meeting">정상 회의</option><option value="crowd">혼잡과 환기</option><option value="ble">빈 방에 남은 BLE 기기</option><option value="loss">센서 연결 끊김</option></select>
-<div class="row"><b id="status" role="status"></b><strong id="clock"></strong></div>
-<div class="row"><button id="play">재생 ▷</button><input type="range" min="0" max="59" value="12" id="minute" aria-label="회의 시작 후 경과 시간"></div>
-<div class="metrics"><div>재실 추정<b id="people"></b></div><div>CO₂ · ppm<b id="co2"></b></div><div>조명 출력<b id="light"></b></div></div>
-<div class="row"><label for="ble">BLE 감지 기기</label><select id="ble"></select><b id="vent"></b></div>
-<div class="row"><label for="link">조명 수신망</label><select id="link"><option value="normal">정상</option><option value="stale">일부 지연</option><option value="offline">전체 단절</option></select><small id="health"></small></div><p id="why"></p><button id="release">모의 예약 해제</button><button id="reset">초기화</button></div>
-<div id="forecast" hidden><label>다음 주 요일 <select id="day"><option>월요일</option><option>화요일</option><option>수요일</option><option>목요일</option><option>금요일</option></select></label>
-<h2 id="peak"></h2><div id="bars"></div><p id="pred"></p><small id="dataLabel" role="status"></small><br><small> 최근일에 더 큰 가중치를 줍니다. 막대를 누르면 해당 시간의 대비책을 볼 수 있습니다.</small>
-<details id="import"><summary>내 예약 건수로 예측하기</summary><p>선택한 요일의 과거 5주를 오래된 순으로 입력하세요. 12실 중 매 정시 예약된 방 수만 사용합니다. 파일은 이 탭에서만 읽으며 새로고침 시 삭제됩니다.</p>
-<a href="example.csv" download>CSV 예시</a> <input type="file" accept=".csv" id="csv" aria-label="선택 요일의 예약 수 CSV"><button id="clearData">예시로 복귀</button><p id="error" role="alert"></p></details></div></aside></main>
-<footer><details><summary>데이터와 판단 기준</summary><p>실제 115개 공간 중 12곳을 가상 회의실로 배정했습니다. 색상은 선택한 방의 모의 상태와 다른 회의실 후보를 구분합니다. 층간 간격과 벽 높이는 설명용입니다. 실제 용도나 좌석 수를 의미하지 않습니다.</p>
-<p>예약 10:00–11:00. 10분간 연속 공실, 입실·체크인·BLE 신호 없음이 모두 성립하면 관리자에게 해제를 제안합니다. 결측·상충 시 해제하지 않습니다. 기기 수는 사람 수와 별개입니다. 예약 해제는 이 화면에만 적용됩니다.</p>
-<p>보관된 CO₂ 7개 시계열의 10시 평균 <span id="ref"></span> ppm을 기준으로 면적·인원·시간을 적용한 단순 예시입니다. 950 ppm은 모의 전환값입니다. 환기·조명 명령은 전송하지 않습니다. 예측 오차는 앞선 4일로 5번째 날을 추정한 평균 절대 오차입니다.</p>
-<a href="NOTICE.md">SmartlivingEPC · 출처와 저자</a> · <a href="https://doi.org/10.5281/zenodo.15782433">Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details></footer>
-<script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="observations.js"></script><script src="replay.js"></script><script src="../../common/orbit.js"></script><script src="app.js"></script><script src="measurements.js"></script><script src="history-view.js"></script></html>
+<table><thead><tr><th>제외 시각</th><th>제외 ppm</th><th>평균 ppm</th><th>재판정</th></tr></thead><tbody id="trialRows"></tbody></table></div></details>
+<details id="bias"><summary>측정 오차에 따른 환기 판단</summary>
+<label for="margin">공통 오차 가정</label>
+<select id="margin"><option value="0">없음</option><option value="25" selected>±25 ppm</option><option value="50">±50 ppm</option><option value="100">±100 ppm</option><option value="150">±150 ppm</option></select>
+<div role="status"><p id="band"></p><p id="bounds"></p></div>
+<button id="jumpBias"></button>
+<small>선택한 수신 조건에서 하루 내내 같은 오차를 가정합니다. 실제 센서 사양이나 신뢰구간이 아닙니다. 950 ppm 이상에서 강화하며 보류 시간은 제외합니다. 기존 집계는 유지합니다.</small>
+</details>
+<details id="transitions"><summary id="transitionTitle">하루 상태 변화</summary>
+<div id="holdFocus"></div>
+<small>하루 전체에서 미복구 구간을 먼저 표시하고, 모두 복구됐다면 가장 긴 보류 구간을 표시합니다.</small>
+<small>선택한 수신 조건에서 직전 시간과 달라진 행만 표시합니다. 보류 진입과 해제도 포함하며 실제 장치 전환 횟수와는 다릅니다.</small>
+<table><thead><tr><th>이동</th><th>모의 · 2건</th><th>운영 검토 · 3건</th></tr></thead><tbody id="transitionRows"></tbody></table>
+<p id="transitionNow"></p>
+<small>운영 검토는 서로 다른 15분 구간에서 3건 이상 수신해야 판단합니다. 위 비교표는 기존 2건 기준의 모의 결과입니다.</small></details></div>
+<small id="samples"></small></details>
+</div>
+<div id="week" data-week="meeting" translate="no"></div>
+</div>
+</main>
+<nav class="next" translate="no"><a href="../../index.html#measured"><span data-en="Try the release rule on one recorded day" data-ja="解除の基準を実測の1日で試す">해제 기준을 실측 하루로 시험하기</span><span aria-hidden="true">→</span></a><a href="../campus.html?role=desk"><span data-en="Schedule of 600 simulated rooms" data-ja="模擬600室の予約表">모의 회의실 600실 예약표</span><span aria-hidden="true">→</span></a></nav>
+<details class="fold" id="sources"><summary data-en="Data and rules" data-ja="データと判断基準">데이터와 판단 기준</summary>
+<p data-en="The outlines and areas of 115 spaces come from the building model of Tallinn University of Technology (TalTech). Twelve of them play the part of meeting rooms. Furniture, wall heights and the gaps between floors are drawn for explanation and do not show the real use or the number of seats." data-ja="115か所の空間の輪郭と面積は、タリン工科大学（TalTech）の建物モデルによるものです。そのうち12か所を会議室に見立てました。家具、壁の高さ、階の間隔は説明用で、実際の用途や席数を示しません。">115개 공간의 윤곽과 면적은 탈린공과대학교(TalTech)의 건물 모델에서 왔습니다. 그중 12곳을 회의실로 가정했습니다. 가구와 벽 높이, 층 사이 간격은 설명을 위해 그린 것이며 실제 용도나 좌석 수가 아닙니다.</p>
+<p data-en="Every booking runs from 10:00 to 11:00. A release is offered after 10 empty minutes in a row with no check-in and no device heard. Missing or conflicting signals never count as empty. Releasing changes this page only." data-ja="予約はすべて10:00～11:00です。10分続けて無人で、チェックインも機器の信号もないときに解除を提案します。途切れた信号や食い違う信号は無人と数えません。解除してもこの画面だけが変わります。">예약은 모두 10:00–11:00입니다. 10분 동안 계속 비어 있고 체크인과 기기 신호가 모두 없을 때 해제를 제안합니다. 끊기거나 서로 다른 신호는 빈방으로 세지 않습니다. 해제해도 이 화면만 바뀝니다.</p>
+<p data-en="Under Check bookings, CO₂ is a simple calculation from floor area, people and time. Under Recorded CO₂ it was measured by one device in the building. Its room is not known. The 950 ppm limit is an assumption. No ventilation or lighting command is sent." data-ja="予約点検のCO₂は、面積、人数、時間から求めた簡単な計算値です。実測再生のCO₂は建物内の1台の機器が測った値で、どの部屋かは分かりません。950 ppmという基準は仮定です。換気や照明への指令は送りません。">예약 점검의 CO₂는 면적과 사람 수, 시간으로 간단히 계산한 값입니다. 실측 재생의 CO₂는 건물 안 기기 한 대가 잰 값이며 어느 방인지는 알 수 없습니다. 950 ppm 기준은 가정입니다. 환기나 조명 명령은 보내지 않습니다.</p>
+<p><a class="tap" href="NOTICE.md" data-en="Authors and changes" data-ja="著者と変更点">저자와 바꾼 내용</a> <a class="tap" href="https://doi.org/10.5281/zenodo.15782433">SmartlivingEPC · Zenodo</a> <a class="tap" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></details>
+<script src="../../visitor-words.js"></script><script src="../../sections.js"></script><script src="building.js"></script><script src="ble.js"></script><script src="model.js"></script><script src="judge.js"></script><script src="observations.js"></script><script src="measurements.js"></script><script src="late.js"></script><script src="replay.js"></script><script src="../../common/orbit.js"></script><script src="scene.js"></script><script src="app.js"></script><script src="late-view.js"></script><script src="history-view.js"></script></html>

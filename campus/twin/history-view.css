@@ -81,3 +81,23 @@ p,.axis,small{color:var(--night-hint,#516779);font-size:12px}a{color:var(--night
  .windowGrid div{grid-template-columns:1fr 1.25fr 1fr;align-items:center;border-top:0;border-inline-start:3px solid #8295a5;padding:2px 0 2px 5px}
  .windowGrid span{text-align:end}
 }
+
+/* Safari drops the minimum height of a select unless its height is set as well. */
+select{height:40px}
+.windowGrid span,#matrix span{font-size:12px}
+/* Phones: readable text, and controls that a finger can hit. */
+@container(max-width:540px){
+ p,.axis,small,summary span,button,select,.stat button,.comparison,.days button,#maxGap,#largestHour,.weekly small,.pulse b,.peers,.peers .peerRead,.peers .peerStats,.peers .peerHead,#hourWindows,.windowGrid span{font-size:14px;line-height:1.45}
+ button,select,.stat button,input{min-height:40px}
+ #matrix{grid-template-columns:38px repeat(12,minmax(0,1fr));gap:2px 1px}
+ #matrix span{font-size:12px}
+ #matrix button{min-height:40px}
+ .pulse{grid-template-columns:minmax(0,1fr)}
+ .peerHead,.peerStats{flex-wrap:wrap;white-space:normal}
+ .peerRead,.pulse :is(small,b),#largestHour small{white-space:normal}
+ .windowGrid{grid-template-columns:minmax(0,1fr)}
+ .windowGrid div{grid-template-columns:1fr 1.1fr;border-top:0;border-inline-start:3px solid #8295a5;padding:3px 0 3px 7px}
+ .windowGrid span{grid-column:1/-1;text-align:start}
+ #carry{padding:10px 0}
+ p a{display:inline-block;padding:10px 0}
+}

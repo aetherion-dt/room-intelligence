@@ -12,6 +12,8 @@ The replay averages four observations per hour. Each hourly mean at or above 950
 
 ## Delivery sensitivity
 
-The replay compares the same source records against two hypothetical delivery faults during 08:00–09:59. One removes all samples in those hours. The other delays each by 30 minutes. Each decision uses only that hour’s samples received strictly before the following hour, with at least two required. Late records never enter another hour. The original timestamps are observation times, not actual arrival logs. Fewer boost hours do not imply savings or better ventilation.
+The late-reading view applies one assumed delay (none, 15, 30, 45 minutes, or never delivered) to all 168 recorded hours of 2025-03-17 to 2025-03-23. A decision at the end of an hour uses the readings of that hour that have arrived strictly before it, with at least two or three required. The recorded week has four CO₂ readings in every hour. The delays are hypothetical and the source contains no arrival times.
+
+The day comparison sets the same source records against two hypothetical delivery faults during 08:00–09:59 on 2025-03-22. One removes all samples in those hours. The other delays each by 30 minutes. Each decision uses only that hour’s samples received strictly before the following hour, with at least two required. Late records never enter another hour. The original timestamps are observation times, not actual arrival logs. Fewer boost hours do not imply savings or better ventilation.
 
 Each on-time reading strictly above 950 ppm represents an estimated 15 minutes of exceedance. Unavailable intervals are counted separately. This is a sampling approximation, not an exposure measurement. The hourly control rule uses the inclusive threshold on the mean. Initial state and holds do not count as changes. The next valid decision is compared with the last valid state. Reception resumes at 10:00 without backfilling prior decisions.

@@ -31,6 +31,7 @@ const summary=(wait,length,hold,data=day)=>{
 }
 assert.deepEqual([5,10,15,20,25].map(w=>summary(w,30,true).slice(1)),[[10,2,206.3],[9,2,158.6],[9,2,113.6],[7,1,59.8],[4,1,20]])
 assert.deepEqual([5,10,15,20,25].map(w=>summary(w,60,true).slice(1)),[[5,2,202.9],[4,2,180.2],[4,2,160.2],[4,2,140.2],[3,2,97.4]])
+assert.deepEqual(summary(16,30,true).slice(1),[9,1,104.6])
 assert.equal(summary(10,30,true)[0],24)
 // Silence after a release is reported apart from recovered time.
 const usual=measured.day(day,{wait:10,length:30,hold:true})

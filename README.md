@@ -28,11 +28,29 @@ Choose **Compare dates** in the sensor replay and set a reference day. The mean 
 
 [Explore the TalTech meeting room model](https://labs.atrn.ai/demo/room-intelligence/campus/twin/) and open its records tab. **TalTech sensor replay** compares a week of temperature, humidity, CO₂ and particulate measurements in 15-minute steps. Follow the link below the chart to carry the selected interval into the 3D operations model. The [sensor data](campus/twin/SOURCES.md) has no verified match to an individual meeting room. The reservation model stays independent.
 
-Open [visitor.html](visitor.html) and press **자동 시연** to replay a search for a meeting room. Adjust party size, equipment or start time, then select a row to inspect a conflict. The recommendation minimizes spare seats among eligible rooms. Confirmation rechecks availability against the current tab. Bookings, check-in, route guidance and operator actions are simulations. Reloading clears the session.
+Open [visitor.html](visitor.html) and press **자동 시연** to replay a search for a meeting room. Adjust party size, equipment or start time, then select a row to inspect a conflict. The recommendation minimizes spare seats among eligible rooms. Confirmation rechecks availability against the current tab. Bookings, check-in, route guidance and operator actions are simulations. The browser tab keeps the simulated day, so the [five role views](campus/visitor.html) show the same booking. Choose **처음으로** to start the day again.
 
 To inspect public UK committee schedules separately, run `python3 reference.py` with Python 3.10+ and time zone data, open the printed loopback URL and choose **공개 일정 조회**. This optional read-only tool caches results for 15 minutes. It requests up to 100 oral evidence events from the past 14 through the next 30 days. Times use London local time. A missing event does not imply an available room. These records do not alter the simulated schedule.
 
 Contains Parliamentary information licensed under the [Open Parliament Licence v3.0](https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/). [Committees API](https://committees-api.parliament.uk/). The software is MIT licensed. Run `node visitor-test.js` to exercise reservations and occupancy checks.
+
+## Test a release rule on one recorded day
+
+Open **실측 하루** in the [policy simulator](index.html#measured). It takes the people counted in one office on 23 December 2017 and the estimate made from its light sensors, and assumes the room was booked in back-to-back slots of 30 or 60 minutes. A booking is released when the estimate stays at zero until the wait is over. The release was wrong if somebody arrived before the slot ended.
+
+| 30-minute bookings, hold on outage | Released | Wrong | Minutes won back |
+| --- | ---: | ---: | ---: |
+| Wait 5 minutes | 10 | 2 | 206 |
+| Wait 10 minutes | 9 | 2 | 159 |
+| Wait 15 minutes | 9 | 2 | 114 |
+| Wait 16 minutes | 9 | 1 | 105 |
+| Wait 20 minutes | 7 | 1 | 60 |
+
+The two mistakes at 10 minutes are the 11:30 slot, whose first person came at 11:49, and the 15:00 slot, whose first person came at 15:26. Gaps of more than 60 seconds in the record stay unknown and are never read as an empty room. **센서가 1시간 멈췄다고 가정** silences the sensor for an hour of your choice. From 12:00 to 13:00, holding keeps the two affected bookings, while releasing on silence raises the wrong releases to four.
+
+The booking lengths are assumed, because the record has no reservations. One room on one day cannot set a rule for other rooms. The counts come from [Room Occupancy Estimation](https://doi.org/10.24432/C5P605) by Singh and Chaudhari, CC BY 4.0. `measured-day.js` is written by `export-day.js` in [Occupancy Engine](https://github.com/aetherion-dt/occupancy-engine), and `node measured.test.js` checks the figures above.
+
+## Compare release policies on six simulated rooms
 
 **When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This research preview helps facilities managers and workplace planners compare three room release policies.
 
@@ -100,19 +118,19 @@ In the staff view, select a room to reserve it. Expand your reservations to canc
 
 ## Quick start
 
-1. Open [the interactive demo](index.html) from your local copy in a browser with JavaScript enabled. Keep `settings.js`, `routes.js`, `editor.js`, `model.js` and `floor.js` beside it. No installation or server is required. All reservations are synthetic. The demo works offline and does not read or modify calendars.
-2. The Korean interface starts on **장애 시 보류** (hold on outage). Select **시간 기준** (release on silence) to reproduce the screenshot. Expand B or C below the map to inspect individual walking times.
+1. Open [the interactive demo](index.html) from your local copy in a browser with JavaScript enabled. Keep the other files of this repository beside it. No installation or server is required. All reservations are synthetic. The demo works offline and does not read or modify calendars.
+2. The Korean interface starts on **장애 시 보류** (hold on outage). Select **시간 기준** (release on silence) to reproduce the screenshot. Select B or C on the map to inspect its route. Individual walking times are under **대체 좌석과 통로**.
 3. Switch back to **장애 시 보류** and raise **해제 유예 시간** (grace period) to 14 minutes. Watch B’s routes disappear as the team arrives exactly at the cutoff. Reset the grace period to 10 minutes for the comparison below.
 
 ## Compare release policies under a false-release limit
 
-In the [local policy simulator](index.html), set **오해제 허용 한도** to the maximum number of mistaken releases among the six synthetic bookings. The preview compares the current result with the best eligible result across three policies and every whole-minute grace period from 5 to 25. Ties favor fewer mistakes, then fewer displaced people, then holding offline rooms. Seating and walking costs are evaluated separately. Select **추천 적용** to try the policy and **되돌리기** to restore the previous policy and grace period.
+In the [local policy simulator](index.html), open **비용과 추천** and set **허용할 잘못된 해제** to the maximum number of mistaken releases among the six synthetic bookings. The preview compares the current result with the best eligible result across three policies and every whole-minute grace period from 5 to 25. Ties favor fewer mistakes, then fewer displaced people, then holding offline rooms. Seating and walking costs are evaluated separately. Select **추천 적용** to try the policy and **되돌리기** to restore the previous policy and grace period.
 
 With the default outage and 14-minute arrival, a zero-error limit recovers 46 room-minutes. Allowing one mistake recovers 92 room-minutes but displaces three people from C. These comparisons use known simulated arrivals. They cannot guarantee future performance.
 
 ### Weigh recovered time against displacement
 
-The **회수 가치와 오해제 비용** table compares all policies at the current grace period. Open **비용 가정 조정** to change the value of a recovered room-minute, interruption time per displaced person and extra wait per unassigned person. One person-minute costs one point. Subtract interruption, assigned walking time and unassigned waiting costs from recovery value to get the net score.
+The **비용과 추천** table compares all policies at the current grace period. Change the value of a recovered room-minute, interruption time per displaced person and extra wait per unassigned person. One person-minute costs one point. Subtract interruption, assigned walking time and unassigned waiting costs from recovery value to get the net score.
 
 At the default 10-minute cutoff, releasing on silence recovers 100 room-minutes and displaces nine people. With one point per room-minute, five minutes of disruption per person and 7.90 total walking minutes, the net score is 47.10. Raising disruption to 15 minutes makes it −42.90. These illustrative weights are local to the session and do not change the time-based recommendation or saved settings.
 
@@ -128,11 +146,11 @@ Each preview reruns seat allocation and walking routes with the current layout, 
 
 ### Compare individual rooms
 
-In **회의실별 정책 비교**, select **결과가 다른 방만** to hide rooms with identical outcomes across the three policies. Under the default outage, releasing on silence recovers 50 room-minutes in D but displaces three people in C (−17.26 points). Holding offline rooms preserves both reservations. Costs follow the displaced team’s original room, including any unassigned people. Totals use unrounded values, so displayed scores may differ slightly due to rounding.
+In **방별 비교**, select **결과가 다른 방만** to hide rooms with identical outcomes across the three policies. Under the default outage, releasing on silence recovers 50 room-minutes in D but displaces three people in C (−17.26 points). Holding offline rooms preserves both reservations. Costs follow the displaced team’s original room, including any unassigned people. Totals use unrounded values, so displayed scores may differ slightly due to rounding.
 
 ## Reproduce the comparison
 
-From the repository root, run `node test.js` with a recent Node.js runtime. No package installation is needed. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.
+From the repository root, run `node test.js` with a recent Node.js runtime. No package installation is needed. `node page.test.js` checks that every control the scripts use exists in the pages and that each text has its English and Japanese version. The suite checks arrival at the cutoff, late arrivals and sensor failures across the slider ranges.
 
 Start with 12 seats open, the middle connector open and the outage toggle on. Six one-hour bookings start together. A and D never arrive. B arrives at minute 14 by default, E at minute 7, C and F at minute 0. C and D initially have no sensor feed. Healthy feeds detect arrivals through the cutoff inclusive.
 
@@ -163,7 +181,7 @@ The offline browser checks below passed at 1440 × 850 on desktop and at 390 × 
 | Open the default view | B receives six seats, totalling 406 m |
 | Close the middle connector | B takes a detour, totalling 496 m |
 | Select the second policy | B and C together travel 729 m |
-| Expand C below the map | B’s routes dim |
+| Select C on the map | B’s routes dim |
 | Reduce walking speed to 0.6 m/s | Total walking time reaches 20.25 person-minutes |
 | Reduce open seats to zero | All nine displaced people remain unassigned |
 
@@ -183,7 +201,7 @@ The image supplies geometry only. All bookings, group sizes, sensor failures and
 
 ### Save and replay an experiment
 
-After calibrating a local drawing or opening the practice layout, select **설정 JSON 저장** to download a settings file. Reopen the same original file or practice layout, then select **설정 JSON 불러오기**. The preview confirms the drawing match and compares room, seat, corridor, closure and junction counts alongside calibration and simulation controls. It flags layout changes even when counts stay the same. Choose **취소** or press Escape to keep the current experiment and undo history. Only **적용** replaces the editor state and clears undo history. Invalid files and mismatched drawings cannot be applied. No automatic saving or transmission occurs. Reloading discards unsaved edits.
+After calibrating a local drawing or opening the practice layout, select **설정 저장(JSON)** to download a settings file. Reopen the same original file or practice layout, then select **설정 불러오기(JSON)**. The preview confirms the drawing match and compares room, seat, corridor, closure and junction counts alongside calibration and simulation controls. It flags layout changes even when counts stay the same. Choose **취소** or press Escape to keep the current experiment and undo history. Only **적용** replaces the editor state and clears undo history. Invalid files and mismatched drawings cannot be applied. No automatic saving or transmission occurs. Reloading discards unsaved edits.
 
 The JSON includes scale points and distance, entrances, numbered seats, junctions, corridor closures, seat availability, walking speed, policy, timing and sensor settings. Routes are recomputed. It omits image pixels and filenames. Keep both files private and outside the project because coordinates can reveal the layout.
 

@@ -2,30 +2,15 @@
 ;(()=>{
  const root=document.getElementById('policyView')
  if(!root||!window.createSpatial)return
- const lang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang||navigator.language).slice(0,2)
- const tr=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
  const title=tr('합성 회의실과 이동 경로','Simulated rooms and walking routes','模擬会議室と移動経路')
- const policies=tr(['예약 유지','시간 기준','장애 시 보류'],['Keep bookings','Timed release','Hold on outage'],['予約維持','時間基準','障害時保留'])
  const ids='ABCDEF'
  const map=document.getElementById('map')
- root.innerHTML='<div class="pvHead"><button id="pv3">3D</button><button id="pv2">'+tr('2D · 편집','2D · Edit','2D・編集')+'</button><select aria-label="'+tr('정책','Policy','方針')+'"></select></div><div class="pvBody"><div class="pvHost"></div><div class="pvRooms"></div><div class="pvStatus" role="status"></div></div>'
- const find=s=>root.querySelector(s),host=find('.pvHost'),picker=find('select')
- policies.forEach((v,i)=>picker.add(new Option(v,i)))
- picker.onchange=()=>document.querySelector('nav').children[+picker.value].click()
+ root.innerHTML='<div class="pvHead"><button type="button" id="pv3">3D</button><button type="button" id="pv2">'+tr('2D · 도면','2D · Plan','2D・図面')+'</button><p class="pvStatus" role="status"></p></div><div class="pvBody"><div class="pvHost"></div><p class="pvNote"></p></div>'
+ const find=s=>root.querySelector(s),host=find('.pvHost')
  let active=1,show=true,view,lastPlan=null,score,plan,closed,speed,grace
- const buttons=Array.from(ids,(id,i)=>{
-  const b=document.createElement('button')
-  b.innerHTML=id+'<small></small>'
-  b.onclick=()=>choose(i)
-  find('.pvRooms').append(b)
-  return b
- })
- function choose(i){
-  active=i
-  update()
- }
+ const choose=i=>window.choosePolicyRoom(i)
  const tint=r=>r.error?0xb84426:r.release?0x0c8069:r.offline?0x895925:0x405f83
- const state=r=>r.error?tr('오해제','False release','誤解除'):r.release?tr('재사용','Reuse','再利用'):tr('유지','Keep','維持')
+ const state=r=>r.error?tr('잘못 해제','Wrongly released','誤った解除'):r.release?tr('해제됨','Released','解除'):tr('유지','Kept','維持')
  const pair=p=>plan?[30+(p.x-canvas.width/2)*unit(),-23-(p.y-canvas.height/2)*unit()]:[p[0],-p[1]]
  const unit=()=>Math.min(60/canvas.width,46/canvas.height)
  function locationOf(i){
@@ -43,28 +28,22 @@
   find('.pvBody').hidden=!show
   find('#pv3').setAttribute('aria-pressed',show)
   find('#pv2').setAttribute('aria-pressed',!show)
-  if(!show)return
   const r=score.rows[active],routes=score.paths.filter(a=>a.room===r.room)
   const distance=routes.reduce((m,a)=>m+a.meters,0)
   const arrival=r.arrival===null?tr('노쇼','No-show','未入室'):tr('도착 ','Arrival ','到着 ')+'09:'+String(r.arrival).padStart(2,'0')
   const signal=r.offline?tr('센서 장애','Sensor offline','センサー障害'):r.arrival!==null&&r.arrival<=grace?tr('감지','Detected','検知'):tr('감지 없음','No detection','検知なし')
-  buttons.forEach((b,i)=>{
-   const row=score.rows[i]
-   b.setAttribute('aria-pressed',i===active)
-   b.querySelector('small').textContent=state(row)+(row.offline?' !':'')
-   b.style.setProperty('--state','#'+tint(row).toString(16).padStart(6,'0'))
-  })
-  const line=[r.room+' · '+state(r),tr('예약 ','Booked: ','予約 ')+r.people+tr('명','','人'),arrival,signal]
+  const line=[roomLabel(r.room)+' '+state(r),peopleText(r.people),arrival,signal]
   if(!locationOf(active))line.push(tr('출입구 없음','No entrance','出入口なし'))
-  if(r.error)line.push(routes.length?distance.toFixed(1)+' m / '+(distance/speed/60).toFixed(2)+' min':tr('팀 미배정','Team unseated','全員未割当'))
-  const note=plan?tr('지정 지점·통로만 표시 · 편집은 2D','Mapped points and paths only · Edit in 2D','指定点と通路のみ表示 · 編集は2D'):tr('합성 배치 · 인물은 도착 후 배정 결과 · ! 센서 장애','Simulated layout · Figures show assignments after arrival · ! Sensor offline','模擬配置 · 人物は到着後の割当結果 · ! センサー障害')
-  find('.pvStatus').innerHTML=line.join(' · ')+'<small>09:'+String(grace).padStart(2,'0')+' · '+note+'</small>'
+  if(r.error)line.push(routes.length?tr(`대체 좌석까지 모두 ${distance.toFixed(0)} m`,`${distance.toFixed(0)} m to other seats`,`代わりの席まで合計${distance.toFixed(0)} m`):tr('앉을 자리 없음','No seats left','席なし'))
+  find('.pvStatus').textContent=line.join(' · ')
+  find('.pvNote').textContent=plan?tr('찍은 지점과 통로만 보입니다. 고치려면 2D 도면으로 바꾸세요.','Only placed points and paths are shown. Switch to the 2D plan to edit.','置いた点と通路だけを表示します。編集は2D図面で行います。'):tr('합성 배치입니다. 선은 방을 잃은 사람이 대체 좌석까지 걷는 길, 느낌표는 센서 장애입니다.','Simulated layout. Lines show where people without a room walk to; “!” marks a dead sensor.','合成の配置です。線は部屋を失った人が代わりの席まで歩く道、「!」はセンサー障害です。')
+  if(!show)return
   if(!view){
    view=window.createSpatial(host,{lang,title,target:[30,-23,0],yaw:-6,pitch:53,span:[81,52],distance:154,panLimit:38,aspect:1.62,mobileAspect:1.18})
    if(!view){fallback();return}
    host.querySelector('canvas').addEventListener('webglcontextlost',fallback,{once:true})
    view.onPick((x,y)=>{
-    const hits=buttons.map((_,i)=>({i,p:locationOf(i)})).filter(a=>a.p)
+    const hits=Array.from(ids,(_,i)=>({i,p:locationOf(i)})).filter(a=>a.p)
     for(const a of hits)a.d=Math.hypot(x-a.p[0],y-a.p[1])
     const hit=hits.sort((a,b)=>a.d-b.d)[0]
     if(hit&&hit.d<(plan?2:5)){choose(hit.i);return}
@@ -142,7 +121,7 @@
   })
   score.seats.forEach((s,i)=>{
    const [x,y]=plan?pair(s):[s.x,-s.y]
-   const open=plan?i<+get('limit').value:s.available
+   const open=plan?i<+el('limit').value:s.available
    const c=s.room===selected?blue:colors[s.room]||(open?0x8aa2b0:0xaa6358)
    plate(x,y,plan?1.6:5,plan?1.4:3,.42,0,c)
    if(s.room)person(x,y,ink)
@@ -150,12 +129,11 @@
   })
  }
  find('#pv3').onclick=()=>{show=true;update()}
- find('#pv2').onclick=()=>{show=false;update()}
- window.showPolicyView=(p,index,g,block,pace,layout)=>{
-  score=p;grace=g;closed=block;speed=pace;plan=layout
+ find('#pv2').onclick=()=>{show=false;update();if(plan)window.openSection('editing')}
+ window.showPolicyView=(p,room,g,block,pace,layout)=>{
+  score=p;active=room;grace=g;closed=block;speed=pace;plan=layout
   if(layout!==lastPlan){show=!layout;lastPlan=layout;view?.reset()}
   root.hidden=false
-  picker.value=index
   update()
  }
 })()

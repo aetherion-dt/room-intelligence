@@ -1,31 +1,30 @@
 let plan=null,bitmap=null,pending=null,historyStack=[],loadId=0
-const canvas=get('board'),ctx=canvas.getContext('2d')
+const canvas=el('board'),ctx=canvas.getContext('2d')
 let drawingKey
 function install(next,image=null,key='sample-1'){
  drawingKey=key
- get('feedback').textContent=''
+ el('feedback').textContent=''
  bitmap?.close()
  canvas.width=1
  bitmap=image
  plan=next
  pending=null
  historyStack=[]
- get('editing').hidden=!plan
- get('map').hidden=!!plan
- get('closed').parentElement.hidden=!!plan
- get('closed').parentElement.style.display=plan?'none':''
- get('limit').max=plan?plan.nodes.filter(n=>n.kind==='seat').length:12
- get('limit').value=get('limit').max
- get('notice').textContent=bitmap?'로컬 도면 · 합성 예약':plan?'합성 연습 도면':'기본 합성 배치'
+ el('editing').hidden=!plan
+ el('closed').parentElement.hidden=!!plan
+ el('limit').max=plan?plan.nodes.filter(n=>n.kind==='seat').length:12
+ el('limit').value=el('limit').max
+ el('notice').textContent=bitmap?tr('내 도면 · 합성 예약','Your plan · simulated bookings','自分の図面 · 合成予約'):plan?tr('합성 연습 도면','Simulated practice plan','合成の練習用図面'):tr('기본 합성 배치','Default simulated layout','標準の合成配置')
  if(plan){
   canvas.width=image?.width||900
   canvas.height=image?.height||760
-  get('meters').value=plan.meters
-  get('tool').value=image?'scale':'edge'
+  el('meters').value=plan.meters
+  el('tool').value=image?'scale':'edge'
  }
  draw()
 }
-get('file').onchange=async e=>{
+el('openImage').onclick=()=>el('file').click()
+el('file').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
  e.target.value=''
@@ -38,30 +37,30 @@ get('file').onchange=async e=>{
   if(id!==loadId||img.width*img.height>24000000){img.close();throw Error()}
   install({nodes:[],edges:[],scale:[],meters:5},img,key)
  }catch{
-  if(id===loadId)get('notice').textContent='열기 실패 · PNG/JPEG 20 MB, 24 MP 이하를 선택하세요. 기존 배치를 유지합니다.'
+  if(id===loadId)el('notice').textContent=tr('열지 못했습니다. 20 MB, 24 MP 이하의 PNG나 JPEG를 고르세요. 지금 배치는 그대로입니다.','Could not open it. Choose a PNG or JPEG up to 20 MB and 24 MP. The current layout is unchanged.','開けませんでした。20 MB、24 MP以下のPNGかJPEGを選んでください。現在の配置はそのままです。')
  }
 }
-get('sample').onclick=()=>{loadId++;install(samplePlan())}
-get('reset').onclick=()=>{loadId++;install(null)}
-get('tool').onchange=()=>{pending=null;draw()}
-get('meters').oninput=e=>{plan.meters=Number(e.target.value);draw()}
+el('sample').onclick=()=>{loadId++;install(samplePlan())}
+el('reset').onclick=()=>{loadId++;install(null)}
+el('tool').onchange=()=>{pending=null;draw()}
+el('meters').oninput=e=>{plan.meters=Number(e.target.value);draw()}
 function remember(){
  historyStack.push(structuredClone(plan))
  if(historyStack.length>60)historyStack.shift()
 }
-get('undo').onclick=()=>{
+el('undo').onclick=()=>{
  if(pending!==null)pending=null
  else if(historyStack.length){
   plan=historyStack.pop()
-  get('meters').value=plan.meters
-  get('limit').max=plan.nodes.filter(n=>n.kind==='seat').length
+  el('meters').value=plan.meters
+  el('limit').max=plan.nodes.filter(n=>n.kind==='seat').length
  }
  draw()
 }
 canvas.onclick=e=>{
  const box=canvas.getBoundingClientRect(),k=canvas.width/box.width
  const pt={x:(e.clientX-box.left)*k,y:(e.clientY-box.top)*k}
- const tool=get('tool').value,{nodes,edges}=plan
+ const tool=el('tool').value,{nodes,edges}=plan
  const d=n=>Math.hypot(n.x-pt.x,n.y-pt.y)
  const nearest=nodes.slice().sort((a,b)=>d(a)-d(b))[0]
  if(tool==='scale'){
@@ -69,7 +68,7 @@ canvas.onclick=e=>{
   remember()
   plan.scale=plan.scale.length===1?[plan.scale[0],pt]:[pt]
  }else if(tool==='edge'){
-  if(!nearest||d(nearest)>20*k){get('hint').textContent='연결할 지점을 눌러 주세요.';return}
+  if(!nearest||d(nearest)>20*k){el('hint').textContent=tr('연결할 지점을 눌러 주세요.','Tap a point to connect.','つなぐ点を押してください。');return}
   const b=nearest.index
   if(pending===null)pending=b
   else{
@@ -89,8 +88,8 @@ canvas.onclick=e=>{
   if(existing)Object.assign(existing,pt)
   else nodes.push({...pt,kind:tool,index:nodes.length})
   if(tool==='seat'){
-   get('limit').max=nodes.filter(n=>n.kind==='seat').length
-   get('limit').value=get('limit').max
+   el('limit').max=nodes.filter(n=>n.kind==='seat').length
+   el('limit').value=el('limit').max
   }
  }
  draw()
@@ -157,28 +156,29 @@ function paintPlan(p,speed){
    ctx.stroke()
   }
   dot(n,pending===n.index?'#ffdc42':seat?(colors[seat.room]||'#ccdfef'):'#90cafa',
-   seat?(seat.id>+get('limit').value?'×':seat.id):n.kind==='junction'?'':n.kind)
+   seat?(seat.id>+el('limit').value?'×':seat.id):n.kind==='junction'?'':n.kind)
  }
- const tool=get('tool').value
- get('hint').textContent=tool==='scale'?(scale.length===1?'두 번째 기준점을 선택하세요.':'거리를 입력하고 기준점 두 곳을 누르세요.'):
- tool==='edge'?(pending===null?'두 지점을 눌러 연결하세요. 다시 연결하면 폐쇄 또는 복구됩니다.':'끝 지점을 선택하세요.'):'도면을 눌러 배치하세요. 같은 회의실을 다시 찍으면 이동합니다.'
- get('result').innerHTML='<strong>'+p.name+' · '+p.paths.length+'명 배정 / '+p.missing+'명 미배정</strong><br>'+
- (p.ratio?'100 px = '+(100*p.ratio).toFixed(2)+' m · 총 '+p.distance.toFixed(2)+' m · '+p.walk.toFixed(2)+'분':'축척을 설정하세요.')+
- p.closures.map(c=>'<div style="color:#992719;margin-top:8px">'+c.room+'실 · 전체 통로 개방 시 배정된 좌석 중 접근 불가(빨간 테두리) '+c.blocked.join(', ')+'번'+
-  (c.replacements.length?'<br><strong>대체 좌석 '+c.replacements.join(', ')+'번 배정</strong>':'')+'</div>').join('')+
- '<br>'+p.issues.join(' / ')+p.paths.map(a=>'<br>'+a.room+' → '+a.seat.id+'번　'+a.meters.toFixed(2)+' m · '+(a.meters/speed).toFixed(1)+'초').join('')
+ const tool=el('tool').value
+ el('hint').textContent=tool==='scale'?(scale.length===1?tr('두 번째 기준점을 누르세요.','Tap the second scale point.','2つ目の基準点を押してください。'):tr('거리를 입력하고 기준점 두 곳을 누르세요.','Enter the distance and tap two points.','距離を入力し、基準点を2か所押してください。')):
+ tool==='edge'?(pending===null?tr('두 지점을 눌러 연결하세요. 이미 연결된 두 지점을 누르면 막거나 다시 엽니다.','Tap two points to connect them. Tapping a connected pair closes or reopens it.','2点を押してつなぎます。つながっている2点を押すと閉鎖・復旧します。'):tr('끝 지점을 누르세요.','Tap the end point.','終点を押してください。')):tr('도면을 눌러 배치하세요. 같은 방의 출입구는 하나이며 다시 누르면 옮겨집니다.','Tap the plan to place it. Each room has one door; tapping again moves it.','図面を押して配置します。出入口は部屋ごとに1つで、もう一度押すと移動します。')
+ el('result').innerHTML=`<p><b>${policyNames[selected]} · ${tr(`${p.paths.length}명 배정, ${p.missing}명 미배정`,`${p.paths.length} seated, ${p.missing} without a seat`,`${p.paths.length}人を割当、${p.missing}人は未割当`)}</b><br>`+
+ (p.ratio?tr('100 px는 ','100 px is ','100 pxは')+(100*p.ratio).toFixed(2)+' m · '+tr('모두 ','','合計')+p.distance.toFixed(1)+' m · '+p.walk.toFixed(1)+tr('분',' min','分'):tr('축척을 설정하세요.','Set the scale first.','縮尺を設定してください。'))+'</p>'+
+ p.closures.map(c=>`<p class="warnText">${roomLabel(c.room)} · ${tr('막힌 통로 때문에 갈 수 없는 자리','Seats cut off by the closure','閉鎖で行けない席')} ${c.blocked.join(', ')}`+(c.replacements.length?`<br><b>${tr('대체 좌석','Seats used instead','代わりの席')} ${c.replacements.join(', ')}</b>`:'')+'</p>').join('')+
+ (p.issues.length?'<p>'+p.issues.map(issueText).join('<br>')+'</p>':'')+
+ (p.paths.length?'<ul class="rows">'+p.paths.map(a=>`<li>${roomLabel(a.room)} → ${tr(a.seat.id+'번','seat '+a.seat.id,a.seat.id+'番')} · ${a.meters.toFixed(1)} m · ${(a.meters/speed).toFixed(0)}${tr('초',' s','秒')}</li>`).join('')+'</ul>':'')
 }
 window.addEventListener('resize',()=>{if(plan)draw()})
 
-const feedback=get('feedback')
+const feedback=el('feedback')
+const geometryNames=tr({},{'축척':'scale','회의실 위치':'room positions','좌석 위치·순서':'seat positions and order','분기점':'junctions','통로 연결·폐쇄':'paths and closures'},{'축척':'縮尺','회의실 위치':'会議室の位置','좌석 위치·순서':'席の位置・順序','분기점':'分岐点','통로 연결·폐쇄':'通路の接続・閉鎖'})
 function currentSettings(){
- const controls={limit:+get('limit').value,speed:+get('speed').value,grace:+get('g').value,
-  late:+get('l').value,fault:get('f').checked,policy:selected}
+ const controls={limit:+el('limit').value,speed:+el('speed').value,grace:+el('g').value,
+  late:+el('l').value,fault:el('f').checked,policy:selected}
  const edges=plan.edges.map(({a,b,closed=false})=>({a,b,closed}))
  return {version:1,source:drawingKey,plan:{...plan,edges},controls}
 }
-get('savePlan').onclick=()=>{
- if(!drawingKey){feedback.textContent='이 브라우저에서는 원본 도면 확인을 지원하지 않습니다.';return}
+el('savePlan').onclick=()=>{
+ if(!drawingKey){feedback.textContent=tr('이 브라우저에서는 원본 도면을 확인할 수 없어 저장하지 못합니다.','This browser cannot verify the plan, so saving is off.','このブラウザーでは図面を確認できないため保存できません。');return}
  const text=JSON.stringify(currentSettings())
  try{
   readSettings(text,drawingKey,canvas.width,canvas.height)
@@ -189,11 +189,11 @@ get('savePlan').onclick=()=>{
   link.download='room-settings.json'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-  feedback.textContent='설정 파일 다운로드를 요청했습니다.'
- }catch{feedback.textContent='저장할 수 없습니다. 축척 기준점 두 곳과 거리, 통로 및 설정 크기를 확인하세요.'}
+  feedback.textContent=tr('설정 파일을 내려받습니다.','Downloading the settings file.','設定ファイルをダウンロードします。')
+ }catch{feedback.textContent=tr('저장할 수 없습니다. 축척 기준점 두 곳과 거리, 통로를 확인하세요.','Cannot save yet. Check the two scale points, the distance and the paths.','保存できません。基準点2か所と距離、通路を確認してください。')}
 }
-get('openPlan').onclick=()=>get('jsonFile').click()
-get('jsonFile').onchange=async e=>{
+el('openPlan').onclick=()=>el('jsonFile').click()
+el('jsonFile').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
  e.target.value=''
@@ -206,35 +206,35 @@ get('jsonFile').onchange=async e=>{
   data=readSettings(text,drawingKey,canvas.width,canvas.height)
  }catch(error){
   if(id===loadId)feedback.textContent=error.message==='Source mismatch'
-   ?'도면 불일치 · 같은 원본 도면에서만 복원할 수 있습니다. 기존 상태를 유지합니다.'
-   :'불러오기 실패 · 도면과 설정 파일을 확인하세요. 기존 상태를 유지합니다.'
+   ?tr('다른 도면의 설정입니다. 같은 도면을 먼저 여세요. 지금 상태는 그대로입니다.','These settings belong to another plan. Open that plan first. Nothing changed.','別の図面の設定です。同じ図面を先に開いてください。現在の状態はそのままです。')
+   :tr('설정을 읽지 못했습니다. 파일을 확인하세요. 지금 상태는 그대로입니다.','Could not read the settings. Check the file. Nothing changed.','設定を読み込めませんでした。ファイルを確認してください。現在の状態はそのままです。')
   return
  }
- const dialog=get('review')
+ const dialog=el('review')
  const before=currentSettings()
  const values=({plan:p,controls:c})=>[
   p.nodes.filter(n=>n.kind.length===1).length,p.nodes.filter(n=>n.kind==='seat').length,
   p.edges.length,p.edges.filter(e=>e.closed).length,p.nodes.filter(n=>n.kind==='junction').length,
-  p.scale.length===2&&p.meters>0?p.meters+' m':'미설정',c.limit,policies[c.policy],
-  c.grace+'분',c.late+'분',c.fault?'발생':'없음',c.speed+' m/s']
- const labels=['회의실','좌석','통로','폐쇄 통로','분기점','기준 거리','개방 좌석','정책','해제 유예','B실 지연','센서 장애','보행 속도']
+  p.scale.length===2&&p.meters>0?p.meters+' m':tr('미설정','Not set','未設定'),c.limit,policyNames[c.policy],
+  minutesText(c.grace),minutesText(c.late),c.fault?tr('있음','Yes','あり'):tr('없음','None','なし'),c.speed+' m/s']
+ const labels=tr(['회의실','좌석','통로','폐쇄 통로','분기점','기준 거리','개방 좌석','해제 방식','해제 유예','B실 지연','센서 장애','보행 속도'],['Rooms','Seats','Paths','Closed paths','Junctions','Scale distance','Open seats','Rule','Wait','Delay in B','Sensor outage','Walking speed'],['会議室','席','通路','閉鎖した通路','分岐点','基準の距離','開放する席','解除方法','猶予','B室の遅れ','センサー障害','歩行速度'])
  const left=values(before),right=values(data)
- get('match').textContent=bitmap?'원본 도면 일치 · 파일 지문 확인':'도면 일치 · 같은 합성 연습 도면'
- const table=get('comparison')
+ el('match').textContent=bitmap?tr('같은 도면입니다(파일 지문 일치).','Same plan (file fingerprint matches).','同じ図面です（ファイル指紋が一致）。'):tr('같은 합성 연습 도면입니다.','Same practice plan.','同じ練習用図面です。')
+ const table=el('comparison')
  table.replaceChildren()
  labels.forEach((label,i)=>{
   const row=table.insertRow()
   for(const v of [label,left[i],right[i]])row.insertCell().textContent=v
-  if(left[i]!==right[i])row.style.color='#00695e'
+  if(left[i]!==right[i])row.className='differs'
  })
  const changes=geometryChanges(before.plan,data.plan)
- get('differences').textContent=changes.length?'배치 변경 · '+changes.join(', '):'배치 변경 없음'
+ el('differences').textContent=changes.length?tr('배치 변경 · ','Layout changes · ','配置の変更 · ')+changes.map(c=>geometryNames[c]||c).join(', '):tr('배치 변경 없음','No layout change','配置の変更なし')
  dialog.returnValue='cancel'
  dialog.onclose=()=>{
   dialog.onclose=null
   if(id!==loadId||drawingKey!==data.source)return
   if(dialog.returnValue==='apply')applySettings(data)
-  else feedback.textContent='복원을 취소했습니다. 기존 상태를 유지합니다.'
+  else feedback.textContent=tr('취소했습니다. 지금 상태는 그대로입니다.','Cancelled. Nothing changed.','キャンセルしました。現在の状態はそのままです。')
  }
  dialog.showModal()
 }
@@ -243,14 +243,14 @@ function applySettings(data){
  plan=data.plan
  pending=null
  historyStack=[]
- get('meters').value=plan.meters
- get('limit').max=plan.nodes.filter(n=>n.kind==='seat').length
- get('limit').value=c.limit
- get('speed').value=c.speed
- get('g').value=c.grace
- get('l').value=c.late
- get('f').checked=c.fault
+ el('meters').value=plan.meters
+ el('limit').max=plan.nodes.filter(n=>n.kind==='seat').length
+ el('limit').value=c.limit
+ el('speed').value=c.speed
+ el('g').value=c.grace
+ el('l').value=c.late
+ el('f').checked=c.fault
  selected=c.policy
  draw()
- feedback.textContent='설정을 복원했습니다.'
+ feedback.textContent=tr('설정을 적용했습니다.','Settings applied.','設定を適用しました。')
 }

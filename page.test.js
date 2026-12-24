@@ -1,0 +1,25 @@
+'use strict'
+// Static checks on the pages: every control a script looks up exists, every Korean text has its English and Japanese
+// counterpart, and nothing on a page needs an inline script or style, which its content policy would block.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8')
+const hangul=/[가-힣]/
+for(const file of ['index.html','visitor.html','campus/visitor.html','campus/campus.html']){
+ const html=read(file),sources=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>read(path.join(path.dirname(file),m[1]).split('?')[0]))
+ const code=sources.join('\n')
+ const ids=new Set([...(html+code).matchAll(/\bid="([\w-]+)"/g),...code.matchAll(/\bid:'([\w-]+)'/g),...code.matchAll(/\.id='([\w-]+)'/g),...code.matchAll(/\bfield\('([\w-]+)'/g)].map(m=>m[1]))
+ for(const id of [...ids])ids.add(id+'Tab')
+ const begins=[...code.matchAll(/\bid="([\w-]+)\$\{/g)].map(m=>m[1])
+ const missing=[...new Set([...code.matchAll(/\bel\('([\w-]+)'\)(?!\n if\()/g)].map(m=>m[1]))].filter(id=>!ids.has(id)&&!begins.some(b=>id.startsWith(b)))
+ assert.deepEqual(missing,[],file+' lacks controls its scripts look up')
+ const untranslated=[]
+ for(const [,tag,attributes,text] of html.matchAll(/<(\w+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*>([^<]*)/g)){
+  assert.equal(/\bdata-en=/.test(attributes),/\bdata-ja=/.test(attributes),`${file} translates only one language: ${text||attributes}`)
+  if(hangul.test(text)&&tag!=='title'&&!/\bdata-en=/.test(attributes))untranslated.push(text.trim())
+ }
+ // The site that hosts the 600-room search translates it.
+ if(file!=='campus/campus.html')assert.deepEqual(untranslated,[],file+' has text without English and Japanese')
+ assert.doesNotMatch(html,/<[^>]+\sstyle="/,file+' uses an inline style')
+ assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>/,file+' uses an inline script')
+}
+console.log('pages OK')

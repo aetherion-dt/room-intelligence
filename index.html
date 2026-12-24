@@ -1,282 +1,52 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Room Intelligence · Aetherion</title>
-<style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:1360px;padding:0 3vw 40px;color:#183348;background:#fafbf9;font:15px/1.5 system-ui;word-break:keep-all}
-header,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header{padding:18px 0;border-bottom:1px solid #b7c8cc;font-size:12px;letter-spacing:1.5px}
-strong,em{color:#00665c;font-style:normal}
-h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em;margin:22px 0 0}
-p,small,footer{color:#465e6c}
-p{margin:6px 0 18px}
-h2{font-size:16px;margin:0 0 10px}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:32px}
-.panel{grid-area:1/2;border-left:1px solid #c5d3d7;padding-left:22px}
-.sheet{grid-area:1/1;min-width:0}
-section,article,footer{border-top:1px solid #b7c8cc;padding:15px 0}
-section{margin-top:14px}
-section div{margin-bottom:10px}
-input{margin:0;accent-color:#006c64;min-width:0}
-input[type=range]{width:100%;height:30px}
-input[type=checkbox]{width:20px;height:20px}
-section>label{justify-content:start;min-height:38px}
-button,input,select{font:inherit;cursor:pointer}
-button,select,.tools input{color:inherit;background:white;border:1px solid #a2b7bf;border-radius:5px;padding:9px;max-width:100%;min-height:44px}
-nav button{display:block;width:100%;background:none;font-size:13px;text-align:left;border:none;border-radius:0;border-top:1px solid #cfdbde;padding:10px}
-nav b{float:right;font-size:17px}
-nav button[aria-pressed=true]{background:#def2ec;box-shadow:inset 4px 0 #007766;color:#005a51}
-i,u{display:block;height:3px}
-i{margin:10px 0 6px;background:#d2dddf}
-u{background:#008374}
-button:hover,summary:hover{background:#e6f1f4}
-summary{cursor:pointer;padding:10px 0}
-details{border-top:1px solid #cbd7da}
-svg,#board{display:block;width:100%;margin:14px 0;background:#fff;border:1px solid #bdcdd3}
-#board{cursor:crosshair;touch-action:manipulation;border:none;outline:1px solid #bdcdd3}
-.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
-.tools>*{flex:auto}
-.tools input[type=number]{width:95px}
-#notice,#feedback,#hint{display:block;margin:8px 0}
-#result{margin:14px 0;font-variant-numeric:tabular-nums}
-main{display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0}
-aside{border-top:2px solid currentColor;padding:10px 4px}
-aside b{margin-right:8px}
-aside small{display:block;margin-top:5px}
-footer{font-size:14px}
-#review{background:white;color:inherit;border:1px solid #b7c8cc;border-radius:10px;width:min(94vw,490px);padding:16px;max-height:90dvh}
-#review::backdrop{background:#12273388}
-#review table{width:100%;font-size:14px;border-collapse:collapse}
-#review td,#review th{padding:5px;text-align:left;border-bottom:1px solid #cddadc;overflow-wrap:anywhere}
-#review form{position:sticky;bottom:0;background:white;margin-bottom:0}
-#review #applySettings{background:#00685d;color:white}
-@media(max-width:850px){
-.workspace{display:flex;flex-direction:column;gap:12px}
-.panel{order:2;border:0;padding:0}
-main{grid-template-columns:repeat(3,1fr)}
-header{letter-spacing:0;font-size:10px}
-body{font-size:14px}
-.tools>*{min-width:0;max-width:100%}
-aside{font-size:13px}
-}
-@media(max-width:450px){main{grid-template-columns:repeat(2,1fr)}}
- .roomLinks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0}
-.roomLinks a{margin:0!important;padding:6px 10px!important;font-size:14px!important;text-decoration:none;min-height:44px;display:flex;align-items:center;border-radius:10px}
-.bookLink{color:#135749;background:#def2ea}
-#costs table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-collapse:collapse}
-#costs :is(th,td){padding:8px 2px;text-align:right;border-bottom:1px solid #cad8db}
-#costs th:first-child{text-align:left}
-#costs tr.active{background:#def2ec;color:#005a51}
-#costs select{min-width:78px}
-#costs #costBreakdown{margin:10px 0}
-#roomCompare table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:12px 0}
-#roomCompare :is(td,th){text-align:center;padding:9px 2px;border-bottom:1px solid #ccdadd;overflow-wrap:anywhere}
-#roomCompare th:first-child{width:16%}
-#roomCompare .chosen{background:#e2f3ee}
-#roomCompare .mistake{color:#9f3418;font-weight:650}
-#roomCompare small{display:block}
-#roomCompare label span:last-child{display:flex;align-items:center;gap:6px;min-height:44px}
-@media(max-width:480px){#roomCompare table{font-size:12px}#roomCompare small{font-size:12px}}
-#queue summary{padding:13px 4px;min-height:46px;font-weight:600}
-#queue details:first-child{margin-top:10px;border-top:2px solid #00695e}
-#queue p{margin:5px 8px 12px}
-</style>
-<link rel="stylesheet" href="common/spatial.css"><link rel="stylesheet" href="policy-view.css">
-<header><strong>◈ AETHERION</strong> ROOM INTELLIGENCE <em>합성 실험</em></header><div class="roomLinks"><a data-campus-entry href="campus/campus.html?role=staff" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>600실 예약표</span><span aria-hidden="true">→</span></a>
-<a data-twin-entry href="campus/twin/index.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#245673;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>3D 운영실</span><span aria-hidden="true">→</span></a><a class="bookLink" href="visitor.html">이용자 예약 체험 ↗</a></div>
-<h1>빈 회의실을 언제 열까요?</h1>
-<p>09:00–10:00 · 회의실 6개 · 합성 예약 데이터만 사용합니다.</p>
-<div class="workspace"><div class="panel"><h2>예약 조건</h2><section><div><label for="g">해제 유예 시간<strong id="gv"></strong></label><input type="range" min="5" max="25" value="10" id="g"></div>
-<div><label for="l">B실 도착 지연<strong id="lv"></strong></label><input type="range" min="0" max="30" value="14" id="l"></div>
-<label><input type="checkbox" checked id="f">C·D실 센서 장애</label></section>
-<h2>정책별 재사용 시간</h2>
-
-<nav></nav>
-<section id="costs">
-<h2>회수 가치와 오해제 비용</h2>
-<small id="costBasis"></small>
-<table aria-label="동일 유예 시간의 정책별 모의 점수"><thead><tr><th>정책</th><th>가치</th><th>비용</th><th>순점수</th></tr></thead><tbody id="costRows"></tbody></table>
-<p id="costBreakdown" role="status"></p>
-<details><summary>비용 가정 조정</summary>
-<label>회수 1실·분당 점수<select id="roomRate"><option>0.5</option><option selected>1</option><option>2</option></select></label>
-<label>중단 시간 · 1인당 분<select id="interrupt"><option>0</option><option selected>5</option><option>10</option><option>15</option></select></label>
-<label>미배정 추가 · 1인당 분<select id="unseated"><option>5</option><option selected>15</option><option>30</option></select></label>
-<small>1인·분을 1점으로 환산합니다. 오해제된 팀 전원의 중단 시간에 배정자의 보행 시간과 미배정자의 추가 대기 시간을 더합니다. 순점수는 가치에서 비용을 뺀 값입니다. 실측 비용이 아니며 아래 회수 시간 추천과 저장 설정에는 반영되지 않습니다.</small>
-</details></section>
-<section id="balance">
-<label>오해제 허용 한도<select id="budget">
-<option value="0">0건</option><option value="1">1건</option><option value="2">2건</option><option value="3">3건</option>
-</select></label>
-<p id="threshold" role="status"></p>
-<p id="advice" role="status"></p>
-<button id="applyPolicy">추천 적용</button> <button id="rollback" hidden>되돌리기</button>
-<details><summary>추천 기준과 한계</summary>합성 예약 6건의 도착 결과를 알고 비교한 실험입니다. 유예 5~25분과 세 정책 중 한도 안에서 재사용 시간이 가장 긴 조합을 찾습니다. 동률이면 오해제와 이동 인원이 적은 순이며, 그래도 같으면 장애 시 보류를 우선합니다. 좌석과 이동 거리는 적용 후 확인하세요.</details>
+<link rel="stylesheet" href="common/spatial.css"><link rel="stylesheet" href="sections.css"><link rel="stylesheet" href="visitor.css"><link rel="stylesheet" href="policy.css">
+<header class="pageTitle"><h1 data-en="When should an unused room be released?" data-ja="使われない会議室をいつ解除しますか">빈 회의실을 언제 열까요?</h1></header>
+<main id="policyPage" translate="no" data-tabs="evidence" data-ko="기준을 시험할 자료" data-en="Evidence for the rule" data-ja="基準を試すデータ">
+<div id="six" data-ko="모의 회의실 6개" data-en="Six simulated rooms" data-ja="模擬会議室6室">
+<section class="card" id="rule">
+<div class="head"><label for="g" data-en="Wait before releasing" data-ja="解除までの猶予時間">해제 유예 시간</label><b id="gv"></b></div>
+<div id="curve"><div class="bars" aria-hidden="true"></div><input type="range" min="5" max="25" value="10" id="g"></div>
+<div class="ticks" aria-hidden="true"></div>
+<p class="keys"><span class="k back" data-en="Minutes won back" data-ja="取り戻した時間">되찾은 시간</span><span class="k miss" data-en="One wrong release" data-ja="誤った解除1件">잘못된 해제 1건</span></p>
+<p id="answer" aria-live="polite"></p><button type="button" id="better"></button>
+<div id="policies" role="group" data-ko-label="해제 방식"></div>
 </section>
-<section>
-<div><label for="limit">개방 좌석<strong id="lv2"></strong></label><input id="limit" type="range" min="0" max="12" value="12"></div>
-<div><label for="speed">보행 속도<strong id="sv"></strong></label><input id="speed" type="range" min="0.6" max="1.8" step="0.1" value="1.2"></div>
-<label><input type="checkbox" id="closed">중앙 통로 폐쇄</label></section>
-</div><div class="sheet"><div id="policyView" translate="no" hidden></div><article id="map" aria-live="polite"></article><article>
-<strong>평면도 실험</strong>
-<div class="tools"><input id="file" type="file" accept="image/png,image/jpeg" aria-label="로컬 도면 열기"><button id="sample">연습 도면</button><button id="reset">도면 지우기 · 기본 배치</button></div>
-<small>PNG / JPEG · 이 탭에서만 처리합니다. 도면 교체나 새로고침 시 편집 내용이 사라집니다.</small>
-<em id="notice" role="status">기본 합성 배치</em>
+<section class="card" id="oneHour">
+<div class="head"><h2 data-en="09:00–10:00, six rooms" data-ja="9:00–10:00、会議室6室">09:00–10:00, 회의실 6개</h2><label class="check"><input type="checkbox" checked id="f"><span data-en="Sensors down in C and D" data-ja="C・D室のセンサー障害">C·D실 센서 장애</span></label></div>
+<div id="lanes"></div>
+<p class="keys" id="laneKeys"></p>
+</section>
+<section class="card" id="space"><div id="policyView" hidden></div><div id="map"></div></section>
+<details class="fold" id="queueFold"><summary><span id="queueTitle"></span></summary><p><small data-en="A review of six simulated bookings after the hour. Unseated teams first, then wrong releases, sensor outages and missed time." data-ja="合成予約6件の事後点検です。未割当、誤った解除、センサー障害、未回収の順に並べます。">합성 예약 6건의 사후 점검입니다. 미배정, 잘못된 해제, 센서 장애, 미회수 순으로 늘어놓습니다.</small></p><ol id="queue"></ol></details>
+<div class="folds">
+<details class="fold" id="roomCompare"><summary><span id="compareTitle"></span></summary><label class="check"><input type="checkbox" id="diffOnly"><span data-en="Only rooms with different results" data-ja="結果が違う部屋だけ">결과가 다른 방만</span></label><table><thead id="compareHead"></thead><tbody id="compareBody"></tbody></table><p><small data-en="Points per room: minutes won back minus interruption, walking and unseated costs, charged to the room that was released. When several teams ask for the same seats, the order of seating changes the cost." data-ja="部屋別の点数は、取り戻した時間の価値から中断・歩行・未割当の費用を引いた値で、解除された部屋に付けます。同じ席を複数のチームが求めると、割当の順で費用が変わります。">방별 점수는 되찾은 시간의 가치에서 중단·보행·미배정 비용을 뺀 값이며, 해제된 방에 매깁니다. 여러 팀이 같은 자리를 신청하면 배정 순서에 따라 비용이 달라집니다.</small></p></details>
+<details class="fold" id="costs"><summary><span id="costTitle"></span></summary><table><thead id="costHead"></thead><tbody id="costRows"></tbody></table><p id="costBreakdown"></p>
+<div class="fields"><label><span data-en="Points per room-minute" data-ja="1室・1分の点数">되찾은 1실·분 점수</span><select id="roomRate"><option>0.5</option><option selected>1</option><option>2</option></select></label><label><span data-en="Interruption per person" data-ja="1人あたりの中断（分）">1인당 중단(분)</span><select id="interrupt"><option>0</option><option selected>5</option><option>10</option><option>15</option></select></label><label><span data-en="Extra per unseated person" data-ja="未割当1人の追加（分）">미배정 1인 추가(분)</span><select id="unseated"><option>5</option><option selected>15</option><option>30</option></select></label></div>
+<p><small data-en="One person-minute counts as one point. These weights are assumptions, not measured costs, and do not change the suggestion below." data-ja="1人・1分を1点とします。重みは仮定で実測の費用ではなく、下の推奨には影響しません。">1인·분을 1점으로 셉니다. 점수는 가정이며 실측 비용이 아닙니다. 아래 추천에는 반영하지 않습니다.</small></p>
+<div class="advice"><label><span data-en="Wrong releases allowed" data-ja="誤った解除の許容数">허용할 잘못된 해제</span><select id="budget"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><p id="advice"></p><div class="actions"><button type="button" class="primary" id="applyPolicy"></button><button type="button" id="rollback" hidden data-en="Undo" data-ja="元に戻す">되돌리기</button></div><p id="threshold"></p></div></details>
+<details class="fold" id="seats"><summary><span id="seatsTitle"></span></summary><div class="fields three"><label for="limit"><span data-en="Open seats" data-ja="開放する席">개방 좌석</span> <b id="lv2"></b><input id="limit" type="range" min="0" max="12" value="12"></label><label for="speed"><span data-en="Walking speed" data-ja="歩行速度">보행 속도</span> <b id="sv"></b><input id="speed" type="range" min="0.6" max="1.8" step="0.1" value="1.2"></label><label class="check"><input type="checkbox" id="closed"><span data-en="Close the middle aisle" data-ja="中央通路を閉鎖">중앙 통로 폐쇄</span></label></div><div id="teams"></div></details>
+<details class="fold" id="planLab"><summary><span data-en="Try your own floor plan" data-ja="自分の図面で試す">내 도면으로 실험</span><small id="notice" role="status"></small></summary>
+<div class="tools"><button type="button" id="openImage" data-en="Open PNG or JPEG" data-ja="PNG・JPEGを開く">PNG·JPEG 열기</button><input id="file" type="file" accept="image/png,image/jpeg" hidden><button type="button" id="sample" data-en="Practice plan" data-ja="練習用の図面">연습 도면</button><button type="button" id="reset" data-en="Back to the default layout" data-ja="標準の配置に戻す">기본 배치로</button></div>
+<p><small data-en="Files stay in this tab. Replacing the plan or reloading discards your edits." data-ja="ファイルはこのタブだけで処理します。図面の差し替えや再読み込みで編集内容は消えます。">파일은 이 탭에서만 처리합니다. 도면을 바꾸거나 새로고침하면 편집 내용이 사라집니다.</small></p>
 <div id="editing" hidden>
-<div class="tools"><button id="savePlan">설정 JSON 저장</button><button id="openPlan">설정 JSON 불러오기</button><input hidden type="file" id="jsonFile" accept=".json,application/json"></div>
-<small>도면 이미지는 제외합니다. 좌표와 실험 조건이 포함되므로 파일을 안전하게 보관하세요. 같은 원본 도면에서 불러오면 현재 설정을 대체합니다.</small>
-<em id="feedback" role="status"></em>
-<dialog id="review" aria-labelledby="reviewTitle">
-<strong id="reviewTitle">복원 전 설정 비교</strong>
-<p id="match"></p>
-<table><thead><tr><th>항목</th><th>현재</th><th>불러올 값</th></tr></thead><tbody id="comparison"></tbody></table>
-<p id="differences"></p>
-<small>적용하면 현재 편집 내용과 실행 취소 기록이 사라집니다.</small>
-<form method="dialog" class="tools"><button autofocus value="cancel">취소</button><button value="apply" id="applySettings">적용</button></form>
-</dialog>
-<p>① 축척 설정　② 출입구·좌석·분기점 배치　③ 통로 연결</p>
-<div class="tools"><select id="tool" aria-label="배치 도구">
-<option value="scale">축척 기준점</option><option value="junction">통로 분기점</option><option value="seat">좌석</option>
-<option value="A">A실 출입구</option><option value="B">B실 출입구</option><option value="C">C실 출입구</option><option value="D">D실 출입구</option><option value="E">E실 출입구</option><option value="F">F실 출입구</option>
-<option value="edge">통로 연결 / 차단</option></select>
-<label>기준 거리(m)<input id="meters" type="number" min="0.01" step="any"></label><button id="undo">실행 취소</button></div>
-<small id="hint"></small>
+<p class="steps"><span data-en="① Set the scale" data-ja="① 縮尺を設定">① 축척 설정</span> <span data-en="② Place doors, seats, junctions" data-ja="② 出入口・席・分岐点を配置">② 출입구·좌석·분기점 배치</span> <span data-en="③ Connect the paths" data-ja="③ 通路をつなぐ">③ 통로 연결</span></p>
+<div class="tools"><label><span data-en="Tool" data-ja="ツール">도구</span><select id="tool"><option value="scale" data-en="Scale points" data-ja="縮尺の基準点">축척 기준점</option><option value="junction" data-en="Path junction" data-ja="通路の分岐点">통로 분기점</option><option value="seat" data-en="Seat" data-ja="席">좌석</option><option value="A" data-en="Door of Room A" data-ja="A室の出入口">A실 출입구</option><option value="B" data-en="Door of Room B" data-ja="B室の出入口">B실 출입구</option><option value="C" data-en="Door of Room C" data-ja="C室の出入口">C실 출입구</option><option value="D" data-en="Door of Room D" data-ja="D室の出入口">D실 출입구</option><option value="E" data-en="Door of Room E" data-ja="E室の出入口">E실 출입구</option><option value="F" data-en="Door of Room F" data-ja="F室の出入口">F실 출입구</option><option value="edge" data-en="Connect or block a path" data-ja="通路をつなぐ・ふさぐ">통로 연결·차단</option></select></label><label><span data-en="Scale distance (m)" data-ja="基準の距離（m）">기준 거리(m)</span><input id="meters" type="number" min="0.01" step="any"></label><button type="button" id="undo" data-en="Undo" data-ja="取り消す">실행 취소</button></div>
+<p id="hint" role="status"></p>
 <canvas id="board" aria-label="도면 편집 및 이동 경로"></canvas>
-<small>파랑은 통로, 빨간 점선은 폐쇄, 황토색 점선은 축척입니다. 통로가 교차할 때는 공통 분기점을 찍으세요. 좌석과 출입구는 경유할 수 없습니다.</small>
-<div id="result" aria-live="polite"></div></div></article>
-</div></div><article id="triage">
-<h2 id="queueTitle"></h2>
-<small>합성 예약 6건의 사후 점검입니다. 미배정 → 오해제 → 센서 장애 → 미회수 순이며 같은 단계에서는 미배정 인원과 모의 비용이 큰 방부터 표시합니다.</small>
-<div id="queue"></div>
-</article><article id="roomCompare">
-<h2>회의실별 정책 비교</h2>
-<label><span id="compareTime"></span><span><input type="checkbox" id="diffOnly"> 결과가 다른 방만</span></label>
-<table aria-label="회의실별 회수 시간과 순점수"><thead id="compareHead"></thead><tbody id="compareBody"></tbody></table>
-<p id="compareSummary" role="status"></p>
-<small>방별 순점수는 회수 가치에서 중단·보행·미배정 비용을 뺀 값입니다. 비용은 이동 전 회의실에 귀속합니다. 같은 자리를 여러 팀이 신청하면 배정 순서에 따라 비용이 달라질 수 있습니다.</small>
-</article><article id="rooms"></article>
-<footer>해제 즉시 대기 팀이 입실한다고 가정합니다. 노쇼 방의 남은 시간만 재사용으로 인정하며, 참석 예정인 팀의 방을 열면 오해제입니다. 이동 시간은 합성 도면에서 각 출입구부터 좌석까지 통로 거리의 합을 보행 속도로 나눈 값입니다. 기본 배치에서는 먼저 도착한 팀부터 같은 줄에 배정하며 미배정자는 합계에서 제외합니다.
-<details><summary>정책과 센서 판정 방식</summary>예약 유지는 항상 방을 보존합니다. 시간 기준은 유예 종료 시 감지 기록이 없으면 장애 중에도 해제합니다. 장애 시 보류는 센서가 정상인 방만 판정합니다. 판정 시각에 도착하면 참석으로 처리합니다.</details></footer>
-<script src="common/orbit.js"></script><script src="common/spatial.js"></script><script src="policy-view.js"></script><script src="settings.js"></script><script src="routes.js"></script><script src="floor.js"></script><script src="model.js"></script>
-<script>
-const get=id=>document.getElementById(id)
-</script><script src="editor.js"></script><script>
-let selected=2
-let previousPolicy=null
-get('diffOnly').onchange=()=>draw()
-function showPriorities(scores,current,g,weights){
- const before=recoveryCost(current,...weights)
- function comparison(preview){
-  const next=assignSeats(preview,get('closed').checked,+get('limit').value,+get('speed').value,plan)
-  const after=recoveryCost(next,...weights)
-  const delta=+(after.net-before.net).toFixed(2)
-  return '<br>미배정 '+current.missing+' → '+next.missing+'명 · 오해제 비용 '+before.cost.toFixed(2)+' → '+after.cost.toFixed(2)+'점'+
-   '<br><strong>순효과 '+before.net.toFixed(2)+' → '+after.net.toFixed(2)+'점 ('+(delta>0?'+':'')+delta.toFixed(2)+'점)</strong>'
- }
- const items=roomPriorities(scores,selected,g,+get('l').value,get('f').checked)
- get('queueTitle').textContent=current.name+' · 우선 점검 '+items.length+'실'
- get('queue').innerHTML=items.map((r,i)=>{
-  const flags=[r.missing?'미배정 '+r.missing+'명':'',r.error?'오해제 '+r.moved+'명':'',
-   r.offline?'센서 장애':'',r.missed?'미회수 '+(60-g)+'분':''].filter(Boolean)
-  const preview=r.preview
-  const effect=preview?'전체 6실 예상 · 회수 '+current.minutes+' → '+preview.minutes+'실·분 / 오해제 '+current.errors+' → '+preview.errors+'건'+comparison(preview):''
-  return `<details ${i===0?'open':''}><summary>${i+1}. ${r.room}실 · ${flags.join(' · ')}</summary>
-  <p>${r.missing?'대체 좌석과 접근 경로를 먼저 확인하세요. ':''}오해제 비용 ${r.cost.toFixed(2)}점</p>
-  <p><strong>${r.action}</strong>${r.offline?' (C·D실 동시 복구 가정)':''}<br>${effect}</p></details>`
- }).join('')||'<p>현재 조건에서 점검할 이상이 없습니다.</p>'
-}
-function compareRooms(data,g,weights){
- const columns=data.map(p=>roomScores(p,+get('speed').value,...weights))
- showPriorities(columns[selected],data[selected],g,weights)
- const highlight=i=>i===selected?'chosen':''
- get('compareTime').textContent='유예 '+g+'분 · 합성 6실'
- get('compareHead').innerHTML='<tr><th>공간</th>'+data.map((p,i)=>
-  `<th scope="col" class="${highlight(i)}">${p.name}${i===selected?'<small>선택됨</small>':''}</th>`).join('')+'</tr>'
- const rows=[]
- const changed=[]
- for(const [j,base] of columns[0].entries()){
-  const cells=columns.map(c=>c[j])
-  if(cells.some(c=>c.release!==base.release))changed.push(base.room)
-  else if(get('diffOnly').checked)continue
-  rows.push(`<tr><th scope="row">${base.room}${base.offline?'<small>장애</small>':''}</th>`+
-   cells.map((c,i)=>{
-    const result=c.error?'오해제 '+c.moved+'명':c.release?'회수 '+c.minutes+'분':'유지'
-    return `<td class="${highlight(i)}"><span class="${c.error?'mistake':''}">${result}</span><small>${c.net.toFixed(2)}점</small>${c.missing?'<small>미배정 '+c.missing+'명</small>':''}</td>`
-   }).join('')+'</tr>')
- }
- get('compareBody').innerHTML=rows.join('')
- get('compareSummary').textContent=changed.length?'정책에 따라 판정이 달라지는 방 '+changed.length+'실 · '+changed.join(', '):'모든 정책에서 판정이 같습니다.'
-}
-function showCosts(data,g){
- const weights=[+get('roomRate').value,+get('interrupt').value,+get('unseated').value]
- compareRooms(data,g,weights)
- const scores=data.map(p=>recoveryCost(p,...weights))
- const fmt=n=>n.toFixed(2)
- get('costBasis').textContent='유예 '+g+'분 · 모의 점수 · 예약 유지 기준 0점'
- get('costRows').innerHTML=scores.map((v,i)=>
-  `<tr class="${i===selected?'active':''}"><th scope="row">${data[i].name}</th><td>${fmt(v.benefit)}</td><td>${fmt(v.cost)}</td><td>${fmt(v.net)}</td></tr>`).join('')
- const v=scores[selected],p=data[selected]
- const rates=Array.from(get('roomRate').options,o=>Number(o.value))
- const {threshold,excess,minimum}=releaseThreshold(p,v.cost,+get('budget').value,rates)
- const basis=threshold===null?'회수 시간 없음 · 손익분기 산정 불가':'손익분기 약 '+threshold.toFixed(3)+'점/실·분'
- const check=excess?'오해제 한도 '+excess+'건 초과 · 점수와 무관하게 제외':
-  minimum===null?'선택 가능한 손익분기 점수 없음':
-  '한도 충족 · 비용을 충당하는 최소 선택값 '+minimum+'점/실·분 · 현재 '+(v.net<0?'손실':v.net===0?'손익 균형':'이익')
- get('threshold').textContent='현재 선택 · '+p.name+' · '+basis+' / '+check
- get('costBreakdown').textContent=p.name+' · '+p.minutes+'실·분 회수 / 오해제 '+p.errors+'건 · '+p.moved+'명 영향. 비용은 중단 '+fmt(v.disruption)+'점, 보행 '+fmt(v.walking)+'점, 미배정 '+fmt(v.shortage)+'점입니다.'
-}
-for(const input of document.querySelectorAll('#costs select'))input.onchange=()=>draw()
-function advise(current,g,l){
- const best=recommendPolicy(l,get('f').checked,+get('budget').value,g)
- const rooms=best.rows.filter(r=>r.error).map(r=>r.room).join(', ')
- const title=best.index===0?'예약 유지 · 한도 내 회수 불가':best.name+' · 유예 '+best.grace+'분'
- get('advice').textContent=title+' | 재사용 '+current.minutes+' → '+best.minutes+'분 · 오해제 '+current.errors+' → '+best.errors+'건'+
-  (rooms?' ('+rooms+'실, '+best.moved+'명 이동 대상)':'')
- const same=selected===best.index&&g===best.grace
- get('applyPolicy').disabled=same
- get('applyPolicy').textContent=same?'추천과 일치':'추천 적용'
- get('applyPolicy').onclick=()=>{
-  previousPolicy={selected,g}
-  selected=best.index
-  get('g').value=best.grace
-  get('rollback').hidden=false
-  draw()
- }
-}
-get('budget').onchange=()=>draw()
-get('rollback').onclick=()=>{
- selected=previousPolicy.selected
- get('g').value=previousPolicy.g
- get('rollback').hidden=true
- draw()
-}
-function draw(){
- const g=+get('g').value,l=+get('l').value
- get('gv').textContent=g+'분'
- get('lv').textContent=l+'분'
- const closed=get('closed').checked,limit=+get('limit').value,speed=+get('speed').value
- get('lv2').textContent=limit+'석'
- get('sv').textContent=speed+' m/s'
- const data=simulate(g,l,get('f').checked,closed,limit,speed,plan)
- if(plan)paintPlan(data[selected],speed)
- else floor(data[selected],closed,speed)
- const nav=document.querySelector('nav')
- if(!nav.children.length)data.forEach((_,i)=>{
-  const btn=document.createElement('button')
-  btn.onclick=()=>{selected=i;draw()}
-  nav.append(btn)
- })
- data.forEach((p,i)=>{
-  const btn=nav.children[i]
-  btn.setAttribute('aria-pressed',i===selected)
-  btn.innerHTML=p.name+'<b>'+p.minutes+'분</b><i><u style="width:'+p.minutes/120*100+'%"></u></i>오해제 '+p.errors+'건 · 이동 '+p.walk.toFixed(2)+'분 · 미배정 '+p.missing+'명'
- })
- window.showPolicyView?.(data[selected],selected,g,closed,speed,plan)
- const p=data[selected]
- showCosts(data,g)
- advise(p,g,l)
- get('rooms').innerHTML='<label><strong>'+p.name+'</strong>09:'+String(g).padStart(2,'0')+' 판정</label><main>'+p.rows.map(r=>
- '<aside style="color:'+(r.error?'#b23d23':r.release?'#006958':'#415c72')+'"><b>'+r.room+'</b>'+(r.error?'오해제':r.release?'재사용':'유지')+'<small>'+(r.arrival===null?'노쇼':r.arrival+'분 후 도착 · '+r.people+'명')+'<br>'+(r.offline?'센서 장애':r.arrival!==null&&r.arrival<=g?'참석 감지':'감지 없음')+'</small></aside>').join('')+'</main>'+ (p.errors?'오해제된 방은 '+p.rows.filter(r=>r.error).map(r=>r.room).join(', ')+'입니다. '+p.moved+'명이 이동 대상입니다.':'오해제된 방이 없습니다.')
-}
-document.querySelectorAll('section input').forEach(el=>el.oninput=draw)
-draw()
-</script></html>
+<p><small data-en="Blue: path. Dashed red: closed. Dashed ochre: scale. Put a junction where paths cross. Doors and seats are ends, not crossings." data-ja="青は通路、赤い破線は閉鎖、黄土色の破線は縮尺です。交差する場所には分岐点を置いてください。席と出入口は通り抜けできません。">파랑은 통로, 빨간 점선은 폐쇄, 황토색 점선은 축척입니다. 통로가 만나는 곳에는 분기점을 찍으세요. 좌석과 출입구는 지나갈 수 없습니다.</small></p>
+<div id="result" aria-live="polite"></div>
+<div class="tools"><button type="button" id="savePlan" data-en="Save settings (JSON)" data-ja="設定を保存（JSON）">설정 저장(JSON)</button><button type="button" id="openPlan" data-en="Load settings (JSON)" data-ja="設定を読み込む（JSON）">설정 불러오기(JSON)</button><input hidden type="file" id="jsonFile" accept=".json,application/json"></div>
+<p><small data-en="The file holds coordinates and settings, not the image. It only opens on the same plan and replaces the current settings." data-ja="ファイルには座標と設定だけが入り、画像は含みません。同じ図面でだけ開き、現在の設定を置き換えます。">파일에는 좌표와 설정만 담기고 도면 이미지는 빠집니다. 같은 도면에서만 열리며 현재 설정을 대체합니다.</small></p>
+<p id="feedback" role="status"></p>
+</div></details>
+<details class="fold" id="method"><summary><span data-en="How this is calculated" data-ja="計算方法と限界">계산 방식과 한계</span></summary><p id="methodText"></p></details>
+</div>
+</div>
+<div id="measured" data-ko="실측 하루" data-en="One recorded day" data-ja="実測の1日"></div>
+</main>
+<div class="ruleNow" data-follow="#curve" translate="no"><button type="button" id="less" aria-label="유예 1분 줄이기">−</button><b id="nowWait"></b><button type="button" id="more" aria-label="유예 1분 늘리기">+</button><span id="nowResult"></span><button type="button" data-up aria-label="기준으로 올라가기">↑</button></div>
+<dialog id="review" aria-labelledby="reviewTitle" translate="no"><h2 id="reviewTitle" data-en="Compare before restoring" data-ja="復元前に比較">복원 전 설정 비교</h2><p id="match"></p><table><thead><tr><th data-en="Setting" data-ja="項目">항목</th><th data-en="Now" data-ja="現在">현재</th><th data-en="File" data-ja="ファイル">불러올 값</th></tr></thead><tbody id="comparison"></tbody></table><p id="differences"></p><p><small data-en="Applying discards your current edits and undo history." data-ja="適用すると現在の編集内容と取り消し履歴が消えます。">적용하면 현재 편집 내용과 실행 취소 기록이 사라집니다.</small></p><form method="dialog" class="actions"><button autofocus value="cancel" data-en="Cancel" data-ja="キャンセル">취소</button><button value="apply" class="primary" data-en="Apply" data-ja="適用">적용</button></form></dialog>
+<nav class="next" translate="no"><a href="campus/visitor.html?role=desk"><span data-en="Release a no-show at the front desk" data-ja="管理室で未利用の予約を解除する">관리실에서 노쇼 예약 해제해 보기</span><span aria-hidden="true">→</span></a><a href="visitor.html"><span data-en="Book a room yourself" data-ja="会議室を予約してみる">직접 방 예약해 보기</span><span aria-hidden="true">→</span></a><a data-campus-entry href="campus/campus.html?role=staff"><span data-en="Schedule of 600 rooms" data-ja="600室の予約表">600실 예약표</span><span aria-hidden="true">→</span></a><a data-twin-entry href="campus/twin/index.html"><span data-en="3D operations room" data-ja="3D管理室">3D 운영실</span><span aria-hidden="true">→</span></a></nav>
+<script src="visitor-words.js"></script><script src="sections.js"></script><script src="common/orbit.js"></script><script src="common/spatial.js"></script><script src="settings.js"></script><script src="routes.js"></script><script src="model.js"></script><script src="measured.js"></script><script src="measured-day.js"></script><script src="floor.js"></script><script src="editor.js"></script><script src="policy-view.js"></script><script src="policy.js"></script><script src="measured-view.js"></script></html>

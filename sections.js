@@ -62,6 +62,13 @@
   show(Math.max(0,panels.findIndex(p=>p.id===recall(key))))
  }
 
+ // Folds stay open or closed the way they were left.
+ for(const fold of document.querySelectorAll('details.fold[id]')){
+  const key='fold '+location.pathname+' '+fold.id,kept=recall(key)
+  if(kept)fold.open=kept==='open'
+  fold.addEventListener('toggle',()=>store(key,fold.open?'open':'closed'))
+ }
+
  // Open whatever hides the node: its tab first, then every closed fold around it.
  function reveal(node){
   let anchor=null
@@ -78,7 +85,9 @@
   const node=document.getElementById(id)
   if(!node)return false
   const anchor=reveal(node)
-  if(scroll)anchor.scrollIntoView({block:'start'})
+  // A tab bar that already shows on the first screen keeps the title above it.
+  if(scroll&&anchor!==node&&anchor.getBoundingClientRect().top+scrollY<innerHeight/2)scrollTo({top:0})
+  else if(scroll)anchor.scrollIntoView({block:'start'})
   return true
  }
  function followHash(){

@@ -46,6 +46,8 @@ Open **실측 하루** in the [policy simulator](index.html#measured). It takes 
 | Wait 16 minutes | 9 | 1 | 105 |
 | Wait 20 minutes | 7 | 1 | 60 |
 
+![Release wait of 10 minutes on the recorded day, with two wrong releases marked](docs/measured.png)
+
 The two mistakes at 10 minutes are the 11:30 slot, whose first person came at 11:49, and the 15:00 slot, whose first person came at 15:26. Gaps of more than 60 seconds in the record stay unknown and are never read as an empty room. **센서가 1시간 멈췄다고 가정** silences the sensor for an hour of your choice. From 12:00 to 13:00, holding keeps the two affected bookings, while releasing on silence raises the wrong releases to four.
 
 The booking lengths are assumed, because the record has no reservations. One room on one day cannot set a rule for other rooms. The counts come from [Room Occupancy Estimation](https://doi.org/10.24432/C5P605) by Singh and Chaudhari, CC BY 4.0. `measured-day.js` is written by `export-day.js` in [Occupancy Engine](https://github.com/aetherion-dt/occupancy-engine), and `node measured.test.js` checks the figures above.

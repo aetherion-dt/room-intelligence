@@ -50,4 +50,6 @@ assert.match(read('visitor.css'),/body:has\(#controls\)>:not\(#controls\) :is\([
   assert.equal(added[0]?.textContent.split('부터')[0],shown)
  }
 }
+// One wide control must not push the cards of the 3D page past the right margin.
+assert.match(read('campus/twin/style.css'),/\.desk\{display:grid;grid-template-columns:minmax\(0,1fr\);/)
 console.log('pages OK')

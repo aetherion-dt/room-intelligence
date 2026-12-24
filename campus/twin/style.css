@@ -5,17 +5,18 @@ html[data-theme=dark]{--gone:#ff9f82;--goneSoft:#80503f;--mixed:#f0c05a;--mixedS
 /* Each tab answers its own question, so the page shows a title of its own below the site bar. */
 body header.pageTitle,body:has(>#labsPath) header.pageTitle{position:static;width:auto;height:auto;margin:0 0 12px;overflow:visible;clip-path:none;white-space:normal}
 header.pageTitle h1{font-size:21px;line-height:28px}
+body:has(>#labsPath) header.pageTitle h1{margin:12px 0 8px}
 header.pageTitle p{font-size:14px;line-height:21px;color:var(--quiet)}
+@media(max-width:345px){:lang(en) header.pageTitle{min-height:76px}}
+@media(max-width:330px){:lang(en) header.pageTitle{min-height:102px}}
 @media(min-width:760px){header.pageTitle h1{font-size:26px;line-height:34px}header.pageTitle p{font-size:15px}}
-@media(max-width:369px){:lang(en) header.pageTitle h1{min-height:56px}:lang(en) header.pageTitle p{min-height:42px}}
-@media(max-width:329px){:lang(ko) header.pageTitle h1{min-height:56px}}
 .source{margin:0 0 8px;font-size:14px;line-height:21px;color:var(--quiet)}
 .fold,.fold small,.fold p{font-size:14px;line-height:1.55}
 .fold>p{margin:0 0 10px;color:var(--quiet)}
 .primary:disabled{opacity:1;background:var(--wash);border-color:var(--edge);color:var(--quiet)}
 
 /* Task: the rooms to check, the drawing, the reason and the button share one screen. */
-.desk{display:grid;gap:8px;min-width:0}
+.desk{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .desk h2{font-size:17px;line-height:24px}
 .reviewList{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:6px}
 .reviewList[data-more]{grid-auto-columns:30.5%;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px}

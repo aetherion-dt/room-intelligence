@@ -19,6 +19,7 @@ for(const file of ['index.html','visitor.html','campus/visitor.html','campus/cam
  }
  // The site that hosts the 600-room search translates it.
  if(file!=='campus/campus.html')assert.deepEqual(untranslated,[],file+' has text without English and Japanese')
+ assert.match(html,/img-src 'self'/,file+' blocks the icon of the site that hosts it')
  assert.doesNotMatch(html,/<[^>]+\sstyle="/,file+' uses an inline style')
  assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>/,file+' uses an inline script')
 }

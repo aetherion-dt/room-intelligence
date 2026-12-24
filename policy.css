@@ -10,7 +10,7 @@ input[type=range]{accent-color:var(--key)}
 .k.back::before,.k.free::before{background:var(--free)}.k.miss::before,.k.clash::before{background:var(--clash)}.k.in::before{background:var(--use)}
 .k.wait::before{background:repeating-linear-gradient(135deg,var(--taken) 0 2px,transparent 2px 5px);border:1px solid var(--taken)}
 .k:is(.gap,.held)::before{background:repeating-linear-gradient(135deg,var(--gap) 0 3px,var(--gapSoft) 3px 6px)}
-.wrong{color:var(--clashText)}.ok{color:var(--free)}.held{color:var(--warn)}
+.wrong{color:var(--clashText)}.ok{color:#0b6a5c}.held{color:var(--warn)}
 .choice{display:grid;grid-auto-flow:column;gap:4px}
 .choice button{min-width:64px;min-height:40px;white-space:nowrap;padding:4px 10px;font-size:13px}
 .choice button[aria-pressed=true],.pvHead button[aria-pressed=true]{background:var(--key);border-color:var(--key);color:var(--keyInk)}
@@ -103,6 +103,7 @@ input[type=range]{accent-color:var(--key)}
 .pvNote{margin-top:6px;font-size:13px;color:var(--quiet)}
 #policyView .spatialStage .spatialLabels>*{font-size:12px}
 #policyView .spatialLabels small{font-size:12px;color:inherit}
+#policyView .spatialLabels button::after{content:'';position:absolute;inset:-12px -4px -9px}
 #policyView .orbitBar .orbitKeys :is(button,select){min-height:40px;height:40px;font-size:12px}
 #policyView .orbitBar .orbitKeys button:not([data-orbit=home]){width:40px;font-size:18px}
 #policyView .orbitBar .orbitKeys select{display:inline-block}

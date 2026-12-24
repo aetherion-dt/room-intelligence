@@ -107,6 +107,8 @@ input[type=range]{accent-color:var(--key)}
 #policyView .orbitBar .orbitKeys :is(button,select){min-height:40px;height:40px;font-size:12px}
 #policyView .orbitBar .orbitKeys button:not([data-orbit=home]){width:40px;font-size:18px}
 #policyView .orbitBar .orbitKeys select{display:inline-block}
+@media(max-width:420px){#policyView .orbitBar .orbitKeys button:not([data-orbit=home]){width:36px}}
+@media(max-width:350px){#policyView .orbitBar .orbitKeys button:not([data-orbit=home]){width:100%}}
 #map{margin:0}
 #map.pvMode{display:none}
 #map svg{display:block;width:100%;border:1px solid var(--edge);border-radius:12px;background:#fff}

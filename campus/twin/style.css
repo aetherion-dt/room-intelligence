@@ -5,7 +5,7 @@ html[data-theme=dark]{--gone:#ff9f82;--goneSoft:#80503f;--mixed:#f0c05a;--mixedS
 /* Each tab answers its own question, so the page shows a title of its own below the site bar. */
 body header.pageTitle,body:has(>#labsPath) header.pageTitle{position:static;width:auto;height:auto;margin:0 0 12px;overflow:visible;clip-path:none;white-space:normal}
 header.pageTitle h1{font-size:21px;line-height:28px}
-body:has(>#labsPath) header.pageTitle h1{margin:12px 0 8px}
+body:has(>#labsPath) header.pageTitle h1{margin:10px 0 8px}
 header.pageTitle p{font-size:14px;line-height:21px;color:var(--quiet)}
 @media(max-width:345px){:lang(en) header.pageTitle{min-height:76px}}
 @media(max-width:330px){:lang(en) header.pageTitle{min-height:102px}}

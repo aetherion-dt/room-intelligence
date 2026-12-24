@@ -38,7 +38,7 @@ Contains Parliamentary information licensed under the [Open Parliament Licence v
 
 Open **실측 하루** in the [policy simulator](index.html#measured). It takes the people counted in one office on 23 December 2017 and the estimate made from its light sensors, and assumes the room was booked in back-to-back slots of 30 or 60 minutes. A booking is released when the estimate stays at zero until the wait is over. The release was wrong if somebody arrived before the slot ended.
 
-| 30-minute bookings, hold on outage | Released | Wrong | Minutes won back |
+| 30-minute bookings, hold on outage | Right releases | Wrong releases | Minutes won back |
 | --- | ---: | ---: | ---: |
 | Wait 5 minutes | 10 | 2 | 206 |
 | Wait 10 minutes | 9 | 2 | 159 |

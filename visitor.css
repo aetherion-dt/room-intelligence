@@ -202,7 +202,9 @@ footer .fold p+p{margin-top:8px}
  #bookingQuick :is(select,button){padding-inline:8px;font-size:13px}
  #bookingQuick button{min-width:80px}
  #bookingQuick b{font-size:14px}
- .roomRow>button em{max-width:92px;text-align:right}
+ /* The state shares the first line with the name, so its length never wraps the line below. */
+ .roomRow>button>span:nth-child(2){grid-area:1/2/2/-1}
+ .roomRow>button em{grid-area:1/3;align-self:start;white-space:nowrap;text-align:right}
  .clockBar{flex-wrap:nowrap;gap:8px}
  .clockBar small{display:block;font-size:12px;line-height:1.2;white-space:nowrap}
  .clockBar time{margin:0;font-size:18px;line-height:1.2}

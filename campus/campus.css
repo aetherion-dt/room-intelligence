@@ -109,3 +109,8 @@ html[data-theme=dark] :is(#_ #_,#plan,#chart,#content,#nearby){background-color:
 html[data-theme=dark] :is(#_ #_,#reservations){background-color:var(--soft)}
 html[data-theme=dark] :is(#_ #_,#results strong,details summary,#results button){color:var(--key)}
 html[data-theme=dark] :is(#_ #_,#results button){color:var(--ink);background:transparent}
+/* Rows kept for texts whose length changes with the filters. */
+@media(max-width:480px){#chart b:lang(en){min-height:2.9em;display:flex;align-items:flex-end}}
+@media(max-width:350px){#nearby{min-height:58px}}
+/* The open form already shows what is chosen. */
+#advanced[open] #activeFilters{display:none}

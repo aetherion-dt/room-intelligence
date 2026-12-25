@@ -227,3 +227,4 @@ html[data-theme=dark] :is(#_ #_ #_,#status){background-color:transparent!importa
 html[data-theme=dark] :is(#_ #_ #_,#play,#run,#release:not(.primary)){background-color:var(--paper)!important;border-color:var(--edge)!important;color:var(--ink)!important}
 html[data-theme=dark] :is(#_ #_ #_,#release.primary:enabled){background-color:var(--key)!important;border-color:var(--key)!important;color:var(--keyInk)!important}
 html[data-theme=dark] :is(#_ #_ #_,#release:disabled){background-color:var(--wash)!important;border-color:var(--edge)!important;color:var(--quiet)!important}
+@media(max-width:350px){#question:lang(en){min-height:2.6em}#firstStep:lang(en){min-height:3em}}

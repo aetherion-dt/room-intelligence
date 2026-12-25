@@ -108,6 +108,7 @@ html[data-theme=dark] #message{background:#dff6ef;color:#0f2c33}
 .clockBar button svg{display:block}
 .booking>div>*+*{margin-top:10px}
 .booking header,.queue header{display:flex;align-items:center;gap:10px}
+@media(max-width:480px){.booking header{min-height:46.5px}}
 .booking header em,.queue header em{margin-left:auto;text-align:right}
 .booking .big{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
 .booking.closed{background:transparent}

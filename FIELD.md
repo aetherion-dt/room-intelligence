@@ -40,3 +40,21 @@ cmp booking-data.js "$WORK/booking-data.js"
 ```
 
 The browser reads derived counts and short presence sequences without timestamps. Inputs are S. P. Melgaard et al. (2024), [Aalborg University office measurements](https://doi.org/10.5281/zenodo.10673763), and L. Candanedo (2016), [Occupancy Detection](https://doi.org/10.24432/C5X01N). Both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Protecting long bookings
+
+[Explore a short review window](index.html?lang=en#longMeetings). The original reservation stays in place. After a complete initial wait with no positive motion status, flag a five-, ten- or fifteen-minute window for confirmation. Any missing status or earlier activity protects the whole booking. No cancellation or calendar write occurs. The review ends exactly at its upper bound. A person arriving then has not overlapped it.
+
+For 60-, 90- and 120-minute hypothetical slots anchored at 08:00, exclude incomplete slots and missing reference counts. With a ten-minute initial wait and a ten-minute review, 672 of 1,779 fully labelled hour slots qualified. Opening their entire remainder would overlap recorded occupancy 110 times, versus 14 for the shorter window. Total time in wholly vacant openings falls from 28,100 to 6,580 minutes. The time exposed is shorter by design. This is not a measured improvement in real reservation accuracy.
+
+### Independent activity traces
+
+H. Kim, [DOO-RE v3](https://doi.org/10.6084/m9.figshare.24558619.v3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The downloadable statistics are derived event gaps. Use the original archive for reproduction. Select lab meetings, seminars, group study and technical discussions of at least one hour. Of 61 annotated activities, 33 had no positive motion event and are reported separately. Among the other 28, six contained at least ten minutes without a new positive motion event, including gaps at activity boundaries. Adding positive seat events reduced that count to four. A state can persist without a new event. These traces provide no reservation calendar, no negative controls and no proof of absence.
+
+```sh
+node --test protected.test.js
+node protected-windows.js "$WORK/intervals.json" > "$WORK/windows-data.js"
+cmp windows-data.js "$WORK/windows-data.js"
+python3 meeting-traces.py "$DATA/doore.zip" > "$WORK/meeting-gaps.js"
+cmp meeting-gaps.js "$WORK/meeting-gaps.js"
+```

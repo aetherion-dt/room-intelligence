@@ -1,6 +1,10 @@
 # Room Intelligence
 
-[Try different waiting times](index.html?lang=en#fieldStudy) on simulated bookings over measured office use. Compare incorrect releases, later arrivals and vacant minutes. [Methods and limitations](FIELD.md)
+[Review long bookings](https://labs.atrn.ai/demo/room-intelligence/?lang=en#longMeetings) in a measured occupancy replay. Change the appointment length and compare the exposure to later arrivals with vacant time available. [Data and evaluation](FIELD.md)
+
+![An hour-long booking with a ten-minute review window and the remaining forty minutes protected](docs/protected-window.png)
+
+[Try fixed waiting times](https://labs.atrn.ai/demo/room-intelligence/?lang=en#fieldStudy) on simulated bookings over measured office use. Compare incorrect releases and later arrivals.
 
 [Find a room](https://labs.atrn.ai/demo/room-intelligence/visitor.html) · [Policy simulator](https://labs.atrn.ai/demo/room-intelligence/) · [한국어](https://labs.atrn.ai/ko/room-intelligence/) · [日本語](https://labs.atrn.ai/ja/room-intelligence/)
 

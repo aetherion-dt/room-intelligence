@@ -4,10 +4,10 @@ const measured=require('./measured')
 // All samples are interpreted as half-open bins. Decide at the END of an
 // observed prefix, never by looking at later activity or the reference count.
 function bins(rows,step,length) {
- if (![1,5].includes(step)||![30,60].includes(length)) throw RangeError('Invalid grid')
+ if (![1,5].includes(step)||![30,60,90,120].includes(length)) throw RangeError('Invalid grid')
  const slots=new Map()
  for(const r of rows){
-  const start=Math.floor(r.minute/length)*length
+  const start=480+Math.floor((r.minute-480)/length)*length
   const key=[r.room,r.date,start].join('/')
   if(!slots.has(key))slots.set(key,{key,start,block:[]})
   slots.get(key).block.push(r)

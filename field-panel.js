@@ -1,7 +1,7 @@
 'use strict'
 // Format only trusted, generated aggregates. The original sensor files stay outside the browser.
-function fieldPanel(){
- const root=document.getElementById('fieldStudy')
+function fieldPanel(id='fieldStudy'){
+ const root=document.getElementById(id)
  const locale=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
  const t=(ko,en,ja)=>({ko,en,ja})[locale]||en
  const num=x=>x.toLocaleString(locale)

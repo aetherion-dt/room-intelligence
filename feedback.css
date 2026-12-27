@@ -1,0 +1,22 @@
+/* Pointer feedback stays inside the control and never reflows a chart. */
+button.soundCue,button.soundCue:enabled{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;
+ min-width:100px;min-height:42px;padding:5px 8px;margin-left:auto;
+ font:600 12px/1.3 system-ui;letter-spacing:0;color:var(--subtext,var(--quiet,var(--sub,#426271)));
+ background:transparent;border:1px solid transparent;border-radius:9px;white-space:nowrap;cursor:pointer
+}
+button.soundCue:before{
+ content:"";width:15px;height:15px;background:currentColor;
+ clip-path:polygon(0% 35%,20% 35%,51% 7%,51% 93%,20% 65%,0% 65%,0% 35%,67% 35%,67% 65%,74% 65%,74% 35%,90% 35%,90% 18%,100% 18%,100% 82%,90% 82%,90% 35%)
+}
+button.soundCue[aria-pressed=true]:enabled{background:#09675f;color:white}
+button.soundCue:hover:enabled{border-color:currentColor}
+:is(#bookingAudit,#meteredStudy,#longMeetings,#lightPolicy,#fieldStudy)>.eyebrow{display:flex;align-items:center;gap:6px;margin-top:-6px}
+#desk .timeline>.soundCue{display:flex}
+#desk .timeline>.soundCue[aria-pressed=false]{color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+ :is(#viewer,#policyPage,#desk,#owner) button:not([data-scene]){transition:background-color .16s,border-color .16s,box-shadow .2s,transform .13s}
+ :is(#viewer,#policyPage,#desk,#owner) button:enabled:active:not([data-scene]){transform:scale(.975)}
+ :is(#viewer,#policyPage,#desk,#owner) button.soundCue[aria-pressed=true]:before{animation:cue-in .28s ease-out}
+ @keyframes cue-in{from{opacity:.4;transform:scale(.7)}}
+}

@@ -1,24 +1,84 @@
 'use strict'
 ;(()=>{
  const panel=document.getElementById('bookingAudit')
- const {t,stat,bar,pct,mount}=fieldPanel(panel.id)
+ const {t,stat,pct,mount}=fieldPanel(panel.id)
  const detected=t('예약 중 감지','Booked, detected','予約中に検知')
  const silent=t('예약 중 미감지','Booked, no detection','予約中に未検知')
  const walk=t('예약 없이 감지','Unbooked use','予約なしで検知')
  const empty=t('예약·감지 없음','Neither','予約も検知もなし')
+ const labels=[detected,silent,walk,empty]
  const sites=[['all',t('8곳 평균','8-room mean','8室平均')],...Object.keys(bookingAudit.rooms).map(k=>[k,k])]
- mount(t('예약과 실제 사용은 얼마나 다를까요?','Do bookings match room use?','予約と実際の利用にどれほど差がある？'),
- t('우메오대 강의실 8곳에서 예약과 10분 간격의 움직임 감지를 대조했습니다. 방을 바꾸면 같은 기준으로 비교할 수 있습니다.','Compare bookings and motion sensed every ten minutes in eight lecture halls at Umeå University. Choose a room to inspect the difference.','ウメオ大学の講義室8室で予約と10分間隔の人感記録を照合。部屋を選んで差を確認できます。'),
- [[t('강의실','Lecture hall','講義室'),sites],[t('비율의 기준','Denominator','割合の基準'),[['all',t('전체 이용 가능 시간','Available time','利用可能時間')],['booked',t('예약 시간만','Booked time only','予約時間のみ')]]]],
+ const baseLabel=t('시간 기준','Time basis','集計範囲')
+ const bases=[['all',t('전체 시간','All hours','全時間')],['booked',t('예약 시간만','Booked only','予約のみ')]]
+ let focus=1
+ const controls=()=>panel.querySelectorAll('.filters select')
+ panel.addEventListener('click',e=>{
+  const pick=e.target.closest('[data-room],[data-share],[data-arc]')
+  if(!pick)return
+  const [room]=controls()
+  if(pick.dataset.room)room.value=pick.dataset.room
+  else focus=Number(pick.dataset.share??pick.dataset.arc)
+  const sel=pick.dataset.room?'[data-room="'+room.value+'"]':'[data-share="'+focus+'"]'
+  room.dispatchEvent(new Event('change',{bubbles:true}))
+  panel.querySelector(sel)?.focus({preventScroll:true})
+ })
+ function fractions(room,reserved){
+  const values=bookingAudit.shares(room).slice(0,reserved?2:4)
+  const total=values.reduce((s,n)=>s+n,0)
+  return values.map(v=>v/total)
+ }
+ function wheel(parts){
+  const len=2*Math.PI*74
+  let cursor=0
+  const arcs=parts.map((p,j)=>{
+   const start=cursor
+   cursor+=p*len
+   return `<circle data-arc="${j}" class="part${j}" r="74" cx="100" cy="100" stroke="currentColor" stroke-width="${focus===j?25:17}" stroke-dasharray="${p*len-3} ${len}" stroke-dashoffset="${-start-1.5}"/>`
+  }).join('')
+  return `<div class="wheel">
+   <svg aria-hidden="true" viewBox="0 0 200 200" fill="none">
+    <circle r="95" cx="100" cy="100" stroke="var(--edge)" pathLength="120" stroke-dasharray=".22 1.78" stroke-width="4"/>
+    <g transform="rotate(-90 100 100)">${arcs}</g>
+   </svg>
+   <div class="wheelValue part${focus}"><b>${pct(parts[focus])}</b><span>${labels[focus]}</span></div>
+  </div>`
+ }
+ function row(key,values,active){
+  let cursor=0
+  const bars=values.map((v,j)=>{
+   const x=cursor
+   cursor+=v*1000
+   return `<rect class="part${j}" x="${x+2}" width="${Math.max(0,v*1000-4)}" y="2" height="16" fill="currentColor" opacity="${j===focus?1:.58}"/>`
+  }).join('')
+  return `<button type="button" data-room="${key}" aria-pressed="${active}" class="hallRow">
+   <span>${key}</span><svg aria-hidden="true" viewBox="0 0 1000 20" preserveAspectRatio="none">${bars}</svg>
+   <b>${pct(values[focus])}</b></button>`
+ }
+ mount(t('우메오대 강의실 8곳','Eight lecture halls at Umeå','ウメオ大学の講義室8室'),
+ t('항목을 누르면 강의실별 비율을 비교할 수 있습니다.','Pick a category to compare its share across rooms.','項目を選んで部屋ごとの割合を比べます。'),
+ [[t('강의실','Lecture hall','講義室'),sites],[baseLabel,bases]],
  (room,base)=>{
-  const [a,b,c,d]=bookingAudit.shares(room)
-  const reserved=base==='booked',den=reserved?a+b:100
-  const draw=(name,n,cls='')=>bar(name,n,den,pct(n/den),cls)
-  return {body:`<div class="stats">${stat(silent,pct(b/den))}${stat(detected,pct(a/den))}${stat(reserved?t('전체 중 예약','Booked / available','全体の予約率'):walk,pct((reserved?a+b:c)/100))}</div>
-   <h3>${reserved?t('예약 시간의 구성','Breakdown of booked time','予約時間の内訳'):t('전체 시간의 구성','Breakdown of available time','利用可能時間の内訳')}</h3>
-   ${draw(detected,a)}${draw(silent,b,'mistake')}${reserved?'':draw(walk,c,'mutedBar')+draw(empty,d,'idleHours')}
-   <p>${t('움직임이 없을 때도 사람이 있을 수 있습니다. 이 비율은 시간 기준입니다. 미입실 예약 건수나 자동 해제의 오류율을 알 수는 없습니다.','A still person can go undetected. These are time shares. They cannot establish the number of missed bookings or incorrect releases.','静止中の人を検知できない場合があります。時間の割合から未入室件数や誤解除率は求められません。')}</p>`,
-   note:`<p>Azizi et al. (2020) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5">Building and Environment · Fig. 5</a></p><p>${t('그림의 반올림된 비율을 사용합니다. 평균은 방별 비중을 같게 두고 합산한 뒤 선택한 기준으로 계산합니다.','Uses rounded shares from the figure. The mean weights rooms equally before normalizing by the selected denominator.','図の丸められた割合を使用。各室を等しく重み付けしてから選択した基準で計算します。')}</p>`}
+  const reserved=base==='booked',parts=fractions(room,reserved)
+  if(focus>=parts.length)focus=1
+  const caption=sites.find(([k])=>k===room)[1]
+  const total=bases[+reserved][1]
+  const rows=Object.keys(bookingAudit.rooms).map(key=>row(key,fractions(key,reserved),room===key)).join('')
+  const note=t('10분 간격으로 감지한 움직임과 예약 기록을 비교했습니다. 움직임이 없더라도 사람이 있을 수 있습니다.','Motion was sampled every ten minutes. Someone sitting still can go undetected.','10分間隔の動きと予約を照合しました。静止中の人を検知できないことがあります。')
+  return {body:`<div class="auditPlot">
+   <div class="breakdown">
+    <div class="plotHead"><b>${caption}</b><span>${total}</span></div>
+    <div class="wheelGrid">
+    ${wheel(parts)}
+    <div class="shareList" role="group" aria-label="${t('비교 항목','Measure','比較項目')}">
+     ${parts.map((v,i)=>`<button type="button" class="part${i}" data-share="${i}" aria-pressed="${i===focus}"><i></i><span>${labels[i]}</span><b>${pct(v)}</b></button>`).join('')}
+    </div></div>
+   </div>
+   <div class="hallCompare">
+    <div class="plotHead"><b>${t('강의실별 비교','By lecture hall','講義室別の比較')}</b><span class="part${focus}"><i></i>${labels[focus]}</span></div>
+    ${rows}
+   </div>
+   </div><p>${note}</p>`,
+   note:`<p>Azizi et al. (2020) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5">Building and Environment · Fig. 5</a></p><p>${t('시간 비중으로 개별 미입실 건수나 오해제율을 알 수는 없습니다. 그림의 반올림된 비율을 사용합니다. 평균은 방별 비중을 같게 두고 합산한 뒤 선택한 기준으로 계산합니다.','Time shares cannot establish missed bookings or incorrect releases. Values are rounded in the figure. The mean weights rooms equally before normalizing by the selected denominator.','時間の比率から未入室の件数や誤解除率は求められません。図の丸められた割合を使用。各室を等しく重み付けしてから選択した基準で計算します。')}</p>`}
  })
  const block=document.createElement('details')
  block.className='localAudit'

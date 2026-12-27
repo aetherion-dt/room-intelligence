@@ -4,6 +4,12 @@
 
 ![Booked and unbooked time split by recorded motion in eight lecture halls](docs/booking-coverage.png)
 
+Select a segment of the ring to highlight that category in every hall. Select a row to inspect its breakdown.
+
+[Replay a seating change in six simulated rooms](https://labs.atrn.ai/demo/room-intelligence/?lang=en#space). Choose **Play route** and switch between the plan and 3D at the same elapsed time. Counts show how many people share a path before they split up. The simulation uses its own floor layout and runs at 8× speed. Sound is off by default.
+
+![Six people leaving room B in two groups on their way to available seats](docs/seat-routes.png)
+
 ### What the booking data can establish
 
 [Azizi et al., Building and Environment, Fig. 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5) report actual booking data paired with ten-minute motion sensor readings. The display recalculates time shares from the rounded values. It weights each room equally before dividing by the selected time base. A still person can go undetected. The published shares cannot establish individual arrival times, missed appointments or false releases.

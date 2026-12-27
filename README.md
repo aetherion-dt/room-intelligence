@@ -2,6 +2,10 @@
 
 [Find a room](https://labs.atrn.ai/demo/room-intelligence/visitor.html) · [Policy simulator](https://labs.atrn.ai/demo/room-intelligence/) · [한국어](https://labs.atrn.ai/ko/room-intelligence/) · [日本語](https://labs.atrn.ai/ja/room-intelligence/)
 
+[Compare three evenings](https://labs.atrn.ai/demo/room-intelligence/?lang=en#evenings) in the same office. The headcounts are recorded, the bookings are simulated. Try a 19-minute wait instead of 10 minutes. Check both the time recovered and the mistaken releases on each date before choosing a rule.
+
+![Three evening windows showing confirmed vacant time and mistaken releases by date](docs/evenings.png)
+
 Choose a meeting duration and move the time slider. Each bar counts the rooms available for the full meeting starting at that five-minute mark. The same comparison is available in the [campus room finder](https://labs.atrn.ai/demo/room-intelligence/campus/visitor.html). Both schedules are synthetic.
 
 ![Interactive room schedule and suggested meeting space](docs/guided.png)

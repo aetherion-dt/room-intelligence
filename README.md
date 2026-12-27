@@ -1,5 +1,7 @@
 # Room Intelligence
 
+[Try different waiting times](index.html?lang=en#fieldStudy) on simulated bookings over measured office use. Compare incorrect releases, later arrivals and vacant minutes. [Methods and limitations](FIELD.md)
+
 [Find a room](https://labs.atrn.ai/demo/room-intelligence/visitor.html) · [Policy simulator](https://labs.atrn.ai/demo/room-intelligence/) · [한국어](https://labs.atrn.ai/ko/room-intelligence/) · [日本語](https://labs.atrn.ai/ja/room-intelligence/)
 
 [Compare three evenings](https://labs.atrn.ai/demo/room-intelligence/?lang=en#evenings) in the same office. The headcounts are recorded, the bookings are simulated. Try a 19-minute wait instead of 10 minutes. Check both the time recovered and the mistaken releases on each date before choosing a rule.

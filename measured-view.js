@@ -24,10 +24,17 @@
  <p><a class="tap" id="slotSource" target="_blank" rel="noopener"></a></p>
  <div class="examples" id="slotJump"></div>
  </section>
+ <section id="evenings" class="card">
+ <h2>${tr('다른 날도 같은 규칙이 통할까요?','Does the rule hold on other days?','別の日でも同じルールが通用する？')}</h2>
+ <p id="eveningBasis"></p>
+ <div id="eveningResults" role="list"></div>
+ <div id="eveningTrade" tabindex="-1"><p id="eveningDelta" role="status"></p><button id="eveningTry" type="button" hidden></button></div>
+ <p><small id="eveningNote"></small></p>
+ </section>
  <details class="fold" id="dayMethod"><summary>${tr('자료와 계산 방식','Data and method','データと計算方法')}</summary>
  <p>${tr('판정에는 센서 추정만 쓰고, 결과가 맞았는지는 실제 인원 기록으로 확인합니다. 유예 시간 내내 비어 보이면 해제합니다. 예약이 끝나기 전에 사람이 기록되면 잘못된 해제입니다.','The rule only sees the sensor estimate. The recorded headcount decides afterwards whether it was right. A booking is released once the room has looked empty for the whole wait. If anybody is recorded before the booking ends, the release was wrong.','判定にはセンサー推定だけを使い、正しかったかは実際の人数記録で確かめます。猶予の間ずっと空室に見えれば解除します。予約の終了前に人が記録されれば誤った解除です。')}</p>
  <p>${tr('60초 넘게 기록이 끊기면 미상입니다. 장애 시 보류는 그때 유예를 처음부터 다시 재고, 시간 기준은 빈 것으로 봅니다. 해제 뒤 기록이 없는 시간은 되찾은 시간에 넣지 않습니다.','More than 60 seconds without a sample is unknown. Hold on outage then restarts the wait, while Timed release treats it as empty. Unrecorded time after a release is not counted as won back.','60秒を超えて記録が途切れると不明です。障害時は保留はそこで猶予を測り直し、時間基準は空室とみなします。解除後の記録がない時間は取り戻した時間に含めません。')}</p>
- <p>${tr('방 한 곳의 하루뿐이며 예약표와 센서 멈춤은 실제 있었던 일이 아닙니다. 다른 방의 기준으로 그대로 쓸 수 없습니다.','This is one room on one day. The timetable and the outage did not happen. Do not carry the result over to other rooms.','1室の1日だけの記録です。予約表とセンサー停止は実際の出来事ではありません。他の部屋の基準としてそのまま使えません。')}</p>
+ <p>${tr('세 날짜 모두 같은 방의 기록입니다. 예약과 센서 장애는 가정입니다. 12월 22일에 학습한 조도 기준을 세 날짜에 똑같이 적용했습니다.','All three dates use the same room and the same light model fitted on 22 December. Bookings and the added outage are hypothetical.','3日とも同じ部屋で、12月22日に学習した照度の基準を使います。予約とセンサー停止は仮定です。')}</p>
  <p><small>Singh, A. &amp; Chaudhari, S. (2018). <a href="https://doi.org/10.24432/C5P605" target="_blank" rel="noopener">Room Occupancy Estimation</a> · UCI Machine Learning Repository · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${tr('12월 23일의 시각과 인원, 조도 추정을 구간으로 묶었습니다.','Times, headcount and light-based estimates of 23 December, merged into runs.','12月23日の時刻・人数・照度推定を区間にまとめました。')}</small></p></details>`
  const halves=Array.from(el('dayTracks').children,(box,i)=>({from:(9+6*i)*3600,to:(15+6*i)*3600,box,find:name=>box.querySelector('.'+name)}))
  for(const {box,from,find} of halves)find('hours').append(...Array.from({length:7},(_,k)=>node('span','',from/3600+k+(k?'':tr('시','h','時')))))
@@ -109,6 +116,43 @@
   const groups=[[tr('잘못된 해제','Wrong releases','誤った解除'),list.filter(b=>b.kind==='wrong')],[tr('보류','Held','保留'),list.filter(b=>b.kind==='held')]].filter(([,items])=>items.length)
   el('slotJump').innerHTML=groups.map(([name,items])=>`<div role="group" aria-label="${name}"><span>${name}</span>${items.map(b=>`<button type="button" data-start="${b.start}" aria-pressed="${b===picked}">${hm(b.start)}</button>`).join('')}</div>`).join('')||`<span>${selected?tr('잘못된 해제와 보류가 없습니다.','No wrong or held release.','誤った解除と保留はありません。'):tr('해제한 예약이 없습니다.','No booking was released.','解除した予約はありません。')}</span>`
  }
+ function paintEvenings(wait,outage){
+  const minutes=n=>tr(n+'분',n+' min',n+'分')
+  const overlap=outage!==null&&outage+3600>16*3600&&outage<21*3600
+  const basis=['16:00–21:00',policyNames[selected],minutes(length)+' × '+(300/length)]
+  if(selected)basis.push(tr('유예 ','Wait ','猶予 ')+minutes(wait))
+  if(overlap)basis.push(tr('센서 멈춤 ','Outage ','停止 ')+span(Math.max(outage,16*3600),Math.min(outage+3600,21*3600)))
+  el('eveningBasis').replaceChildren(...basis.map(v=>node('span','',v)))
+  const {now,next}=measured.compareWait(Object.values(measuredEvenings),{length,wait,rule:selected,outage})
+  el('eveningResults').replaceChildren(...Object.keys(measuredEvenings).map((date,i)=>{
+   const r=now.days[i]
+   const card=node('div','evening')
+   card.setAttribute('role','listitem')
+   const count=node('strong',r.wrong?'hasWrong':'',tr('오해제 ','Wrong releases ','誤解除 ')+r.wrong)
+   const bar=node('progress')
+   bar.max=5*3600;bar.value=r.back
+   bar.setAttribute('aria-label',date+' · '+tr('회수 시간','Recovered time','回収時間'))
+   bar.setAttribute('aria-valuetext',minutes(whole(r.back)))
+   const note=tr('사용 ','Occupied ','在室 ')+minutes(whole(r.occupied))+' · '+tr('미상 ','Unknown ','不明 ')+minutes(whole(r.unknown))
+   card.append(node('b','',date),count,node('span','',tr('회수 ','Recovered ','回収 ')+minutes(whole(r.back))),bar,node('small','',note))
+   return card
+  }))
+  const change=el('eveningTry')
+  change.hidden=!next
+  el('eveningTrade').hidden=!selected
+  const summary=tr('세 날짜 합계','Three dates combined','3日間の合計')
+  const mistakes=tr('잘못된 해제','Wrong releases','誤解除')
+  const reclaimed=tr('회수 시간','Recovered','回収時間')
+  el('eveningDelta').textContent=summary+' · '+mistakes+' '+now.wrong+(next?' → '+next.wrong:'')+' · '+reclaimed+' '+minutes(whole(now.back))+(next?' → '+minutes(whole(next.back)):'')
+  if(next){
+   change.textContent=tr('유예를 ','Try a ','猶予を')+minutes(next.wait)+tr('으로 바꿔 보기',' wait','に変更して比較')
+   change.onclick=()=>{
+    el('g').value=next.wait;draw()
+    el('eveningTrade').focus({preventScroll:true})
+   }
+  }else change.onclick=null
+  el('eveningNote').textContent=tr('같은 방의 공통 5시간만 비교합니다. 막대는 예약 해제 후 실제로 비어 있던 시간입니다. 인원 기록이 없는 구간은 제외합니다.','The bars show confirmed vacant time recovered within the same five hours in one room. Gaps in headcounts earn no credit.','同じ部屋で共通の5時間を比較。棒は解除後に空室を確認できた時間です。人数の記録がない区間は含みません。')
+ }
  function choose(at){
   start=at
   evidence.measured.paint()
@@ -129,6 +173,7 @@
    paintSlot(list,picked)
    paintJump(list,picked)
    const on=el('quietOn').checked,from=el('quietAt').value*60
+   paintEvenings(g,on?from:null)
    el('quietRow').hidden=!on
    el('quietTime').textContent=span(from,from+3600)
    el('quietAt').setAttribute('aria-valuetext',span(from,from+3600))

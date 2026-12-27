@@ -48,6 +48,12 @@ The two mistakes at 10 minutes are the 11:30 slot, whose first person came at 11
 
 The booking lengths are assumed, because the record has no reservations. One room on one day cannot set a rule for other rooms. The counts come from [Room Occupancy Estimation](https://doi.org/10.24432/C5P605) by Singh and Chaudhari, CC BY 4.0. `measured-day.js` is written by `export-day.js` in [Occupancy Engine](https://github.com/aetherion-dt/occupancy-engine), and `node measured.test.js` checks the figures above.
 
+### Compare the same hours on three dates
+
+In the recorded-day panel, **Does the rule hold on other days?** compares 16:00–21:00 on 23 and 25 December 2017 and 10 January 2018. All three dates use the same room, light model trained on 22 December, assumed booking length and simulated outage. The counts come from [Singh & Chaudhari, Room Occupancy Estimation](https://doi.org/10.24432/C5P605) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Occupancy Engine’s `export-evenings.js` converts the CSV to intervals in `measured-evenings.js`. A gap longer than 60 seconds earns no recovered time.
+
+With 30-minute slots, **Hold on outage** and no added outage, extending the wait from 10 to 19 minutes moves the combined results from two wrong releases to one, and from 321 minutes recovered to 136. The control offers the shortest longer wait through 25 minutes that reduces mistakes without raising them on any date. This small replay cannot establish a building-wide policy.
+
 ## Compare release policies on six simulated rooms
 
 **When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This research preview helps facilities managers and workplace planners compare three room release policies.

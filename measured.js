@@ -62,6 +62,41 @@ const measured={
   const sum=key=>of('freed').reduce((n,b)=>n+b[key],0)
   return {bookings,back:sum('back'),blank:sum('blank'),freed:of('freed').length,wrong:of('wrong'),held:of('held')}
  },
+ // Compare only clock hours that are covered on all three dates. A gap is not recovered time.
+ evening(runs,{length,wait,rule,outage=null}){
+  const first=16*3600,last=21*3600
+  if(![30,60].includes(length)||![0,1,2].includes(rule)||!Number.isInteger(wait)||wait<5||wait>25)
+   throw RangeError('Invalid release setting')
+  if(!runs.length||runs[0][0]!==first||runs.at(-1)[1]!==last||
+   runs.some(([a,b],i)=>a>=b||(i&&runs[i-1][1]!==a)))throw RangeError('Incomplete observation window')
+  const data=outage===null?runs:measured.outage(runs,outage,outage+3600)
+  const summary={back:0,wrong:0,released:0,bookings:0,
+   unknown:measured.spent(data,first,last,n=>n===null),
+   occupied:measured.spent(data,first,last,n=>n>0)}
+  for(let start=first;start<last;start+=length*60){
+   summary.bookings++
+   if(!rule)continue
+   const b=measured.judge(data,start,start+length*60,wait,rule===2)
+   if(b.at!==null)summary.released++
+   if(b.kind==='wrong')summary.wrong++
+   if(b.kind==='freed')summary.back+=b.back
+  }
+  return summary
+ },
+ // Only suggest a longer grace period when no date has more wrong releases.
+ compareWait(dates,settings){
+  if(!dates.length)throw RangeError('No comparison dates')
+  const at=wait=>{
+   const days=dates.map(rows=>measured.evening(rows,{...settings,wait}))
+   return {wait,days,wrong:days.reduce((s,r)=>s+r.wrong,0),back:days.reduce((s,r)=>s+r.back,0)}
+  }
+  const now=at(settings.wait)
+  if(now.wrong)for(let w=settings.wait+1;w<=25;w++){
+   const next=at(w)
+   if(next.wrong<now.wrong&&next.days.every((r,i)=>r.wrong<=now.days[i].wrong))return {now,next}
+  }
+  return {now,next:null}
+ },
  // The same day for every waiting time, and the shortest longer wait that makes fewer mistakes.
  curve(runs,{length,hold},waits){
   return waits.map(wait=>{

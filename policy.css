@@ -217,3 +217,20 @@ html[data-theme=dark] :is(#_ #_,.lane button[aria-pressed=true] .room){color:var
 html[data-theme=dark] :is(#_ #_,#policyView .spatialLabels small){color:inherit}
 html[data-theme=dark] :is(#_ #_,.chosen :is(td,th),:is(td,th).chosen){background-color:var(--soft)}
 html[data-theme=dark] #map svg{background:#e9f0f4}
+
+#eveningBasis{font-weight:650}
+#eveningResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-variant-numeric:tabular-nums}
+.evening{display:grid;gap:5px;padding:12px;border-radius:12px;background:var(--wash)}
+.evening .hasWrong{color:var(--clashText)}
+.evening progress{accent-color:var(--key);width:100%;min-width:0;height:10px}
+.evening small,#eveningNote{color:var(--quiet)}
+@media(max-width:760px){
+ #eveningResults{grid-template-columns:1fr}
+ .evening{grid-template-columns:auto 1fr;align-items:center;font-size:14px;gap:5px 9px;padding:10px}
+ .evening strong{text-align:right}
+ .evening small{grid-column:1/-1}
+}
+#eveningBasis{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:14px}
+#eveningTrade{background:var(--soft);margin-top:10px;padding:10px;border-radius:10px}
+#eveningDelta{margin:0;font-size:14px;line-height:1.6}
+#eveningTry{margin-top:8px;font-weight:650;color:var(--key);min-height:44px}

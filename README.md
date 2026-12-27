@@ -1,5 +1,27 @@
 # Room Intelligence
 
+[Compare bookings with recorded use](https://labs.atrn.ai/demo/room-intelligence/?lang=en#bookingAudit) in eight lecture halls at Umeå University. Switch from available hours to booked hours. In room S2 the same undetected period accounts for 28% of available time and 35% of booked time.
+
+![Booked and unbooked time split by recorded motion in eight lecture halls](docs/booking-coverage.png)
+
+### What the booking data can establish
+
+[Azizi et al., Building and Environment, Fig. 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5) report actual booking data paired with ten-minute motion sensor readings. The display recalculates time shares from the rounded values. It weights each room equally before dividing by the selected time base. A still person can go undetected. The published shares cannot establish individual arrival times, missed appointments or false releases.
+
+For a local check, use two UTF-8 CSVs covering the same rooms and period, up to 2 MB per file. Use anonymous room codes (R followed by one to six digits), one interval per line, no extra columns or quotes, and ISO timestamps with a numeric offset or Z. The example below is synthetic.
+
+```csv
+room,start,end
+R1,2025-01-01T09:00+09:00,2025-01-01T10:00+09:00
+```
+
+```csv
+room,entered,exited
+R1,2025-01-01T09:17+09:00,2025-01-01T09:59+09:00
+```
+
+At a 15-minute wait this example shows a late visit with 42 minutes of overlap. At 20 minutes it is within the wait. Each interval includes its start and excludes its end. Visits in the same room are merged before scoring. Overlapping bookings are rejected. Unmatched bookings stay unknown. Room-level overlap does not identify who used the room. Files are read in the browser and no reservation is changed.
+
 [Review long bookings](https://labs.atrn.ai/demo/room-intelligence/?lang=en#longMeetings) in a measured occupancy replay. Change the appointment length and compare the exposure to later arrivals with vacant time available. [Data and evaluation](FIELD.md)
 
 ![An hour-long booking with a ten-minute review window and the remaining forty minutes protected](docs/protected-window.png)

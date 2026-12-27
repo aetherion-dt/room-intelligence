@@ -48,6 +48,7 @@
 <div id="measured" data-ko="실측 비교" data-en="Recorded data" data-ja="実測比較"></div>
 <div id="fieldStudy" data-ko="다른 건물" data-en="Other offices" data-ja="他の建物"></div>
 <div id="longMeetings" data-ko="장시간 예약" data-en="Long bookings" data-ja="長時間予約"></div>
+<div id="bookingAudit" data-ko="예약과 입실" data-en="Bookings and visits" data-ja="予約と入室"></div>
 </main>
 <div class="ruleNow" data-follow="#curve" translate="no"><button type="button" id="less" aria-label="유예 1분 줄이기">−</button><b id="nowWait"></b><button type="button" id="more" aria-label="유예 1분 늘리기">+</button><span id="nowResult"></span><button type="button" data-up aria-label="기준으로 올라가기">↑</button></div>
 <dialog id="review" aria-labelledby="reviewTitle" translate="no"><h2 id="reviewTitle" data-en="Compare before restoring" data-ja="復元前に比較">복원 전 설정 비교</h2><p id="match"></p><table><thead><tr><th data-en="Setting" data-ja="項目">항목</th><th data-en="Now" data-ja="現在">현재</th><th data-en="File" data-ja="ファイル">불러올 값</th></tr></thead><tbody id="comparison"></tbody></table><p id="differences"></p><p><small data-en="Applying discards your current edits and undo history." data-ja="適用すると現在の編集内容と取り消し履歴が消えます。">적용하면 현재 편집 내용과 실행 취소 기록이 사라집니다.</small></p><form method="dialog" class="actions"><button autofocus value="cancel" data-en="Cancel" data-ja="キャンセル">취소</button><button value="apply" class="primary" data-en="Apply" data-ja="適用">적용</button></form></dialog>
@@ -55,4 +56,5 @@
 <script src="visitor-words.js"></script><script src="sections.js"></script><script src="common/orbit.js"></script><script src="common/spatial.js"></script><script src="settings.js"></script><script src="routes.js"></script><script src="model.js"></script><script src="measured.js"></script><script src="measured-day.js"></script><script src="measured-evenings.js"></script><script src="floor.js"></script><script src="editor.js"></script><script src="policy-view.js"></script><script src="policy.js"></script><script src="measured-view.js"></script>
 <script src="field-panel.js"></script><script src="booking-data.js"></script><script src="field-booking-view.js"></script>
 <script src="meeting-gaps.js"></script><script src="windows-data.js"></script><script src="window-view.js"></script>
+<script src="booking-audit.js"></script><script src="audit-view.js"></script>
 </html>

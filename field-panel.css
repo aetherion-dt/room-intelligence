@@ -1,61 +1,61 @@
 /* Measurements in a separate panel, with the same controls at each width. */
-:is(#fieldStudy,#longMeetings) {--fg:#122f3c;--subtext:#456071;--edge:#cbdbe2;--sheet:#fff;--subtle:#eff5f7;--accent:#006b5e;--error:#ae4511;--alt:#466ead;display:block;box-sizing:border-box;background:var(--sheet);color:var(--fg);border:1px solid var(--edge);border-radius:14px;padding:clamp(12px,2vw,21px);text-align:left;margin:12px 0;min-width:0;font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:keep-all;scroll-margin-top:78px;container-type:inline-size}
-:is(#fieldStudy,#longMeetings)[hidden]{display:none}
-:root[data-theme=dark] :is(#fieldStudy,#longMeetings),:root.dark :is(#fieldStudy,#longMeetings),body.dark :is(#fieldStudy,#longMeetings) {--fg:#edf8fe;--subtext:#b6cbd7;--edge:#466172;--sheet:#152839;--subtle:#1e3848;--accent:#75e3ca;--error:#ffb889;--alt:#9bbefa;color-scheme:dark}
-:is(#fieldStudy,#longMeetings) * {box-sizing:border-box}
-:is(#fieldStudy,#longMeetings) h2 {font:730 20px/1.3 system-ui;color:var(--fg);margin:4px 0 8px;letter-spacing:-.025em}
-:is(#fieldStudy,#longMeetings) h3 {font:700 16px/1.4 system-ui;color:var(--fg);margin:14px 0 6px}
-:is(#fieldStudy,#longMeetings) p {font:400 14px/1.55 system-ui;color:var(--subtext);margin:7px 0}
-:is(#fieldStudy,#longMeetings) .eyebrow {font-size:14px;color:var(--accent);font-weight:700}
-:is(#fieldStudy,#longMeetings) .filters {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:13px 0}
-:is(#fieldStudy,#longMeetings) label {display:grid;flex:1 1 186px;gap:4px;min-width:0;font-size:14px;font-weight:600;color:var(--subtext)}
-:is(#fieldStudy,#longMeetings) select {display:block;background:var(--sheet);color:var(--fg);border:1px solid var(--edge);border-radius:9px;min-height:44px;width:100%;min-width:0;max-width:100%;padding:6px 8px;font:600 15px system-ui;appearance:auto;cursor:pointer}
-:is(#fieldStudy,#longMeetings) select:focus-visible,:is(#fieldStudy,#longMeetings) summary:focus-visible{outline:3px solid var(--alt);outline-offset:2px}
-:is(#fieldStudy,#longMeetings) .stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none}
-:is(#fieldStudy,#longMeetings) .datum {border-radius:10px;background:var(--subtle);padding:11px;font-size:14px;color:var(--subtext)}
-:is(#fieldStudy,#longMeetings) .datum strong{display:block;font-size:clamp(18px,4.5cqw,25px);line-height:1.3;color:var(--fg);margin-top:2px;font-weight:730}
-:is(#fieldStudy,#longMeetings) .datum:first-child strong{color:var(--accent)}
-:is(#fieldStudy,#longMeetings) .metricLine{display:grid;grid-template-columns:minmax(115px,27%) 1fr auto;align-items:center;gap:10px;font-size:14px;margin:6px 0}
-:is(#fieldStudy,#longMeetings) progress{display:block;width:100%;height:10px;appearance:none;background:var(--subtle);color:var(--accent);border:0;border-radius:4px;overflow:hidden}
-:is(#fieldStudy,#longMeetings) progress::-webkit-progress-bar{background:var(--subtle)}
-:is(#fieldStudy,#longMeetings) progress::-webkit-progress-value{background:currentColor}
-:is(#fieldStudy,#longMeetings) progress::-moz-progress-bar{background:currentColor}
-:is(#fieldStudy,#longMeetings) .mutedBar progress{color:var(--alt)}
-:is(#fieldStudy,#longMeetings) .mistake progress{color:var(--error)}
-:is(#fieldStudy,#longMeetings) .metricLine b {font-size:15px;min-width:6ch;text-align:right;white-space:nowrap;color:var(--fg)}
-:is(#fieldStudy,#longMeetings) details{margin:12px 0 0;border:0;border-top:1px solid var(--edge);padding:0;background:none;border-radius:0}
-:is(#fieldStudy,#longMeetings) summary{display:list-item;list-style:revert;cursor:pointer;color:var(--accent);min-height:44px;font-size:14px;padding:11px 0;background:none}
-:is(#fieldStudy,#longMeetings) a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-:is(#fieldStudy,#longMeetings) .sample{display:flex;gap:1px;height:18px;margin:4px 0}
-:is(#fieldStudy,#longMeetings) .sample i{flex:1;border-radius:2px;background:var(--edge)}
-:is(#fieldStudy,#longMeetings) .sample i.yes{background:var(--accent)}
-:is(#fieldStudy,#longMeetings) .sample i.gap{background:var(--error)}
-:is(#fieldStudy,#longMeetings) .sample i.at{box-shadow:inset 3px 0 var(--error)}
-:is(#fieldStudy,#longMeetings) .caution{color:var(--error)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) {--fg:#122f3c;--subtext:#456071;--edge:#cbdbe2;--sheet:#fff;--subtle:#eff5f7;--accent:#006b5e;--error:#ae4511;--alt:#466ead;display:block;box-sizing:border-box;background:var(--sheet);color:var(--fg);border:1px solid var(--edge);border-radius:14px;padding:clamp(12px,2vw,21px);text-align:left;margin:12px 0;min-width:0;font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:keep-all;scroll-margin-top:78px;container-type:inline-size}
+:is(#fieldStudy,#longMeetings,#bookingAudit)[hidden]{display:none}
+:root[data-theme=dark] :is(#fieldStudy,#longMeetings,#bookingAudit),:root.dark :is(#fieldStudy,#longMeetings,#bookingAudit),body.dark :is(#fieldStudy,#longMeetings,#bookingAudit) {--fg:#edf8fe;--subtext:#b6cbd7;--edge:#466172;--sheet:#152839;--subtle:#1e3848;--accent:#75e3ca;--error:#ffb889;--alt:#9bbefa;color-scheme:dark}
+:is(#fieldStudy,#longMeetings,#bookingAudit) * {box-sizing:border-box}
+:is(#fieldStudy,#longMeetings,#bookingAudit) h2 {font:730 20px/1.3 system-ui;color:var(--fg);margin:4px 0 8px;letter-spacing:-.025em}
+:is(#fieldStudy,#longMeetings,#bookingAudit) h3 {font:700 16px/1.4 system-ui;color:var(--fg);margin:14px 0 6px}
+:is(#fieldStudy,#longMeetings,#bookingAudit) p {font:400 14px/1.55 system-ui;color:var(--subtext);margin:7px 0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .eyebrow {font-size:14px;color:var(--accent);font-weight:700}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .filters {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:13px 0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) label {display:grid;flex:1 1 186px;gap:4px;min-width:0;font-size:14px;font-weight:600;color:var(--subtext)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) select {display:block;background:var(--sheet);color:var(--fg);border:1px solid var(--edge);border-radius:9px;min-height:44px;width:100%;min-width:0;max-width:100%;padding:6px 8px;font:600 15px system-ui;appearance:auto;cursor:pointer}
+:is(#fieldStudy,#longMeetings,#bookingAudit) select:focus-visible,:is(#fieldStudy,#longMeetings,#bookingAudit) summary:focus-visible{outline:3px solid var(--alt);outline-offset:2px}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .datum {border-radius:10px;background:var(--subtle);padding:11px;font-size:14px;color:var(--subtext)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .datum strong{display:block;font-size:clamp(18px,4.5cqw,25px);line-height:1.3;color:var(--fg);margin-top:2px;font-weight:730}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .datum:first-child strong{color:var(--accent)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .metricLine{display:grid;grid-template-columns:minmax(115px,27%) 1fr auto;align-items:center;gap:10px;font-size:14px;margin:6px 0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) progress{display:block;width:100%;height:10px;appearance:none;background:var(--subtle);color:var(--accent);border:0;border-radius:4px;overflow:hidden}
+:is(#fieldStudy,#longMeetings,#bookingAudit) progress::-webkit-progress-bar{background:var(--subtle)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) progress::-webkit-progress-value{background:currentColor}
+:is(#fieldStudy,#longMeetings,#bookingAudit) progress::-moz-progress-bar{background:currentColor}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .mutedBar progress{color:var(--alt)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .mistake progress{color:var(--error)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .metricLine b {font-size:15px;min-width:6ch;text-align:right;white-space:nowrap;color:var(--fg)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) details{margin:12px 0 0;border:0;border-top:1px solid var(--edge);padding:0;background:none;border-radius:0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) summary{display:list-item;list-style:revert;cursor:pointer;color:var(--accent);min-height:44px;font-size:14px;padding:11px 0;background:none}
+:is(#fieldStudy,#longMeetings,#bookingAudit) a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample{display:flex;gap:1px;height:18px;margin:4px 0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample i{flex:1;border-radius:2px;background:var(--edge)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample i.yes{background:var(--accent)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample i.gap{background:var(--error)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample i.at{box-shadow:inset 3px 0 var(--error)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .caution{color:var(--error)}
 @container(max-width:440px){
- :is(#fieldStudy,#longMeetings) .stats{grid-template-columns:1fr;gap:4px}
- :is(#fieldStudy,#longMeetings) .datum{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px}
- :is(#fieldStudy,#longMeetings) .datum strong{font-size:17px;margin:0;white-space:nowrap}
- :is(#fieldStudy,#longMeetings) .metricLine{grid-template-columns:1fr auto;gap:2px 6px;margin:10px 0}
- :is(#fieldStudy,#longMeetings) .metricLine progress{grid-row:2;grid-column:1/-1}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .stats{grid-template-columns:1fr;gap:4px}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .datum{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .datum strong{font-size:17px;margin:0;white-space:nowrap}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .metricLine{grid-template-columns:1fr auto;gap:2px 6px;margin:10px 0}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .metricLine progress{grid-row:2;grid-column:1/-1}
 }
 @media(prefers-reduced-motion:no-preference){
- :is(#fieldStudy,#longMeetings) progress::-webkit-progress-value{transition:width .22s ease-out}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) progress::-webkit-progress-value{transition:width .22s ease-out}
 }
-:is(#fieldStudy,#longMeetings) .decision{display:grid;grid-template-columns:1.6fr 1fr .9fr 1fr;text-align:right;align-items:center;gap:8px;padding:9px;border-bottom:1px solid var(--edge);font-size:14px}
-:is(#fieldStudy,#longMeetings) .decision>:first-child{text-align:left}
-:is(#fieldStudy,#longMeetings) .decision.picked{background:var(--subtle);color:var(--accent)}
-:is(#fieldStudy,#longMeetings) .decision.labels{color:var(--subtext);font-size:13px}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .decision{display:grid;grid-template-columns:1.6fr 1fr .9fr 1fr;text-align:right;align-items:center;gap:8px;padding:9px;border-bottom:1px solid var(--edge);font-size:14px}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .decision>:first-child{text-align:left}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .decision.picked{background:var(--subtle);color:var(--accent)}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .decision.labels{color:var(--subtext);font-size:13px}
 @container(max-width:620px){
- :is(#fieldStudy,#longMeetings) .decision{grid-template-columns:1fr .8fr 1fr;gap:4px;font-size:13px;padding:8px 3px}
- :is(#fieldStudy,#longMeetings) .decision>:first-child{grid-column:1/-1;font-weight:700}
- :is(#fieldStudy,#longMeetings) .decision>:nth-child(2){text-align:left}
- :is(#fieldStudy,#longMeetings) .decision.labels>:first-child{display:none}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .decision{grid-template-columns:1fr .8fr 1fr;gap:4px;font-size:13px;padding:8px 3px}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .decision>:first-child{grid-column:1/-1;font-weight:700}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .decision>:nth-child(2){text-align:left}
+ :is(#fieldStudy,#longMeetings,#bookingAudit) .decision.labels>:first-child{display:none}
 }
 
-:is(#fieldStudy,#longMeetings) .decisionNote{padding:10px 13px;background:var(--subtle);border-radius:9px;color:var(--fg);margin:12px 0}
-:is(#fieldStudy,#longMeetings) .sample i.at{box-shadow:inset 3px 0 var(--error),inset 4px 0 var(--sheet)}
-@container(max-width:405px){:is(#fieldStudy,#longMeetings) .filters{display:grid;grid-template-columns:minmax(0,1fr)}}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .decisionNote{padding:10px 13px;background:var(--subtle);border-radius:9px;color:var(--fg);margin:12px 0}
+:is(#fieldStudy,#longMeetings,#bookingAudit) .sample i.at{box-shadow:inset 3px 0 var(--error),inset 4px 0 var(--sheet)}
+@container(max-width:405px){:is(#fieldStudy,#longMeetings,#bookingAudit) .filters{display:grid;grid-template-columns:minmax(0,1fr)}}
 
 #longMeetings .slotSteps{display:flex;gap:2px;height:20px;margin:18px 0 6px}
 #longMeetings .slotSteps i{flex:1;min-width:0;background:var(--edge);border-radius:2px}
@@ -65,3 +65,10 @@
 @container(min-width:292px) and (max-width:600px){
  #longMeetings .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+#bookingAudit .localAudit{border-top:1px solid var(--edge);margin-top:10px;padding-top:10px}
+#bookingAudit .localAudit input{max-width:100%;min-width:0;width:100%;padding-block:8px;color:var(--fg)}
+#bookingAudit .localAudit code{overflow-wrap:anywhere}
+#bookingAudit .localAudit button{background:#006b5e;color:#fff;border-radius:9px;border:none;font-weight:650;padding:8px 20px;min-height:44px;margin-bottom:12px}
+#bookingAudit .localAudit .filters label{grid-template-columns:minmax(0,1fr);align-content:end}
+#bookingAudit .idleHours progress{color:var(--subtext)}
+#bookingAudit .stats .datum:first-child strong{color:var(--error)}

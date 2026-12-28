@@ -249,3 +249,25 @@ html[data-theme=dark] #map svg{background:#e9f0f4}
  .pvHead .pvStatus{order:2;flex:1 0 100%;margin:0}
  .pvHead .soundCue:enabled{min-width:0;padding-inline:4px}
 }
+
+.waitPair{font-variant-numeric:tabular-nums}
+.waitRow{display:grid;grid-template-columns:5.6em minmax(22px,1fr) 4.3em 7.5em;align-items:center;gap:6px;min-height:25px;font-size:13px;line-height:1.25}
+.waitRow div{height:8px;border-radius:3px;background:var(--wash);overflow:hidden}
+.waitRow i{display:block;background:var(--free);height:100%}
+.waitRow b,.waitRow small{font:inherit;text-align:right}
+.waitRow b{font-weight:700;color:var(--key)}
+.waitRow:nth-child(2) i{opacity:.65}
+.waitOptions{display:flex;align-items:center;gap:6px;margin-top:4px}
+.waitOptions button{min-height:36px;padding:3px 8px;font-size:13px;color:var(--key)}
+@media(max-width:480px){
+ .waitRow{font-size:12px;grid-template-columns:5.3em minmax(20px,1fr) 4.1em 7.5em;gap:4px}
+ .waitRow:lang(en){grid-template-columns:6.2em minmax(16px,1fr) 4em 7.6em}
+}
+@media(max-width:350px){.waitRow:lang(en){font-size:11.5px;line-height:1.2}.waitOptions button{padding-inline:5px}}
+@media(prefers-reduced-motion:no-preference){.waitRow i,#curve .back{transition:width .18s ease,height .18s ease}}
+
+@media(max-width:530px){
+ #policyPage:lang(en)>.tabBar{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}
+ #policyPage:lang(en)>.tabBar [role=tab]{grid-column:span 2;padding:4px;overflow-wrap:normal}
+ #policyPage:lang(en)>.tabBar [role=tab]:nth-child(n+4){grid-column:span 3}
+}

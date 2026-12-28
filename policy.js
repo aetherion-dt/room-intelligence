@@ -50,6 +50,42 @@ function answer(points,now){
  if(shorter)return [first+gap+tr(`${shorter.wait}분으로 줄여도 잘못된 해제는 늘지 않고 ${shorter.back}분을 되찾습니다.`,`${shorter.wait} minutes makes no more mistakes and wins back ${shorter.back}.`,`${shorter.wait}分に縮めても誤った解除は増えず、${shorter.back}分を取り戻せます。`),shorter.wait]
  return [first+gap+(wrong?tr(`25분까지 늘려도 ${wrong}건은 남습니다.`,`${wrong} remain${wrong===1?'s':''} even at 25 minutes.`,`25分まで延ばしても${wrong}件は残ります。`):tr('잘못된 해제 없이 가장 짧은 유예입니다.','This is the shortest wait without a wrong release.','誤った解除のない最短の猶予です。')),null]
 }
+// Hold a reference from the current evidence set. Re-evaluate both waits
+// on the same inputs whenever the schedule or sensor assumptions change.
+let pinned=null
+const preview=node('div','waitPair')
+el('answer').before(preview)
+const headline=node('div','waitOptions')
+const pin=node('button'),restore=node('button')
+pin.type=restore.type='button'
+pin.onclick=()=>{pinned={shown,selected,wait:+el('g').value};drawRule()}
+restore.onclick=()=>{if(pinned){el('g').value=pinned.wait;pinned=null;draw();el('g').focus({preventScroll:true})}}
+headline.append(pin,restore)
+const compareRows=[0,1].map(()=>{
+ const row=node('div','waitRow')
+ row.innerHTML='<span></span><div><i></i></div><b></b><small></small>'
+ preview.append(row)
+ return row
+})
+preview.append(headline)
+function previewWait(points,now,next,top){
+ if(pinned&&(shown!==pinned.shown||selected!==pinned.selected))pinned=null
+ preview.hidden=!selected
+ if(!selected)return
+ const compare=pinned?.wait??next??(now.wait===10?15:10)
+ pin.textContent=tr('현재 값 고정','Pin this wait','現在値を固定')
+ pin.disabled=compare===now.wait&&!!pinned
+ restore.hidden=!pinned
+ restore.textContent=tr(minutesText(compare)+'으로 복귀','Restore '+minutesText(compare),minutesText(compare)+'に戻す')
+ ;[now,points[waits.indexOf(compare)]].forEach(({wait,back,wrong},i)=>{
+  const [name,track,minutes,errors]=compareRows[i].children
+  name.textContent=(i?(pinned?tr('고정','Pinned','固定'):tr('비교','Try','比較')):tr('현재','Now','現在'))+' '+minutesText(wait)
+  track.firstChild.style.width=back/top*100+'%'
+  minutes.textContent=minutesText(back)
+  errors.textContent=lang==='en'?wrong+(wrong===1?' error':' errors'):wrongText(wrong)
+  errors.className=wrong?'wrong':''
+ })
+}
 function drawRule(){
  const g=+el('g').value,source=evidence[shown]
  const table=policyNames.map((_,k)=>waits.map(wait=>({wait,...source.result(k,wait)})))
@@ -65,11 +101,12 @@ function drawRule(){
  el('gv').textContent=minutesText(g)
  el('g').setAttribute('aria-valuetext',`${minutesText(g)}, ${tr(`${now.back}분 되찾음`,`${now.back} minutes won back`,`${now.back}分を回収`)}, ${wrongText(now.wrong)}`)
  const [text,next]=answer(points,now)
+ previewWait(points,now,next,top)
  el('answer').textContent=text
  const better=el('better')
  better.disabled=next===null
  better.textContent=!selected?tr('유예를 쓰지 않는 방식입니다','This rule has no wait','猶予を使わない方法です'):next===null?tr('더 나은 유예가 없습니다','No better wait','これより良い猶予はありません'):tr(`${next}분으로 바꾸기`,`Use ${next} minutes`,`${next}分にする`)
- better.onclick=()=>{el('g').value=next;draw();el('g').focus({preventScroll:true})}
+ better.onclick=()=>{if(!pinned)pinned={shown,selected,wait:g};el('g').value=next;draw();el('g').focus({preventScroll:true})}
  el('nowWait').textContent=tr(`유예 ${g}분`,`${g} min wait`,`猶予 ${g}分`)
  el('nowResult').textContent=selected?tr(`${now.back}분 되찾음`,`${now.back} min back`,`${now.back}分を回収`)+'\n'+wrongText(now.wrong):policyNames[0]
  el('less').disabled=g===5

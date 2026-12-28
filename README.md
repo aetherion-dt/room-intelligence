@@ -92,6 +92,12 @@ In the recorded-day panel, **Does the rule hold on other days?** compares 16:00â
 
 With 30-minute slots, **Hold on outage** and no added outage, extending the wait from 10 to 19 minutes moves the combined results from two wrong releases to one, and from 321 minutes recovered to 136. The control offers the shortest longer wait through 25 minutes that reduces mistakes without raising them on any date. This small replay cannot establish a building-wide policy.
 
+### Compare two waiting times
+
+[Open the six-room example](https://labs.atrn.ai/demo/room-intelligence/?lang=en). Select **Pin this wait** at 10 minutes and drag to 14. The available time recovered drops from 50 to 46 minutes, while the single mistaken release disappears. Choose **Restore 10 min** to return. Both rows use the same rule and inputs. Switching rule or dataset clears the reference. These results apply to the simulated bookings only.
+
+![The ten-minute wait compared with a fourteen-minute wait](docs/release-window.png)
+
 ## Compare release policies on six simulated rooms
 
 **When should a workplace team release an apparently empty meeting room?** A late arrival and a failed occupancy sensor can both look like a no-show. This research preview helps facilities managers and workplace planners compare three room release policies.

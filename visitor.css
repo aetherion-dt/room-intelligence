@@ -292,3 +292,11 @@ dialog.visit3d{width:min(720px,calc(100vw - 16px));padding:12px;color:var(--ink)
 .visit3d button{min-height:44px}
 .visit3d .primary{flex:1}
 .visit3d .visitMap>.plan{max-height:45dvh}
+.visit3d .visitClock{margin-top:4px;background:var(--wash);border-radius:12px;padding:5px}
+.visitChoices:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.visitChoices button{padding:4px;font-size:14px}
+.visitChoices [aria-pressed=true]{background:var(--pick);color:var(--paper);border-color:var(--pick)}
+.visitOutcome{font-size:14px;min-height:3.2em;padding:2px 5px;color:var(--ink)}
+.visit3d [role=status]{min-height:1.6em}
+.visit3d .visitClock:has([hidden]){padding-top:8px}
+.visitLine{display:block;width:calc(100% - 10px);height:6px;margin:6px 5px 3px}.visitChoices[hidden]+.visitLine{margin-top:47px}

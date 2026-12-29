@@ -14,7 +14,20 @@ with sync_playwright() as e:
    hit('[data-cmd=visit]')
    if lang=='ja':p.evaluate("document.documentElement.dataset.theme='dark'")
    n='.visit3d .primary'
+   for case,time in [(1,'09:10'),(2,'09:10'),(0,'09:00')]:
+    hit(f'.visitChoices [data-case="{case}"]')
+    result=p.inner_text('.visitOutcome')
+    assert time in result and ('20' if case else '10') in result,result
+    assert p.evaluate("state.now===540 && state.bookings.find(b=>b.mine).status==='예약'")
+    assert float(p.get_attribute('.remaining','width'))==(200 if case else 300)
+   for signal in ['미상','재실']:
+    p.evaluate('(v)=>state.signals[3]=v',signal)
+    hit('.visitChoices [data-case="2"]')
+    assert '20' not in p.inner_text('.visitOutcome')
+   p.evaluate("state.signals[3]='비어 있음'")
+   hit('.visitChoices [data-case="0"]')
    for k in range(5):
+    assert p.locator('.visitChoices').is_visible()==(k<3)
     print(w,lang,k,p.inner_text('.visit3d [role=status]'),p.locator(n).bounding_box()['y'])
     assert p.locator('.visit3d canvas').count()==1
     assert p.locator(n).bounding_box()['y']+44<=h

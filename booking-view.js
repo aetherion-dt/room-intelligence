@@ -171,7 +171,9 @@ function planSvg(r,{people=1,here}={}){
   dialog.setAttribute('aria-labelledby','visitTitle')
   dialog.innerHTML=`<header><strong id="visitTitle">${tr('모의 이동','Simulated visit','模擬移動')} · ${rooms[b.room].id} · ${spanText(b)}</strong><button class="dismiss">${tr('닫기','Close','閉じる')}</button></header>
    <div class="visitMap"></div><progress max="${meters}" aria-label="${tr('이동 거리','Distance walked','移動距離')}"></progress>
-   <div role="status"></div><div class="actions"><button class="back">${tr('뒤로','Back','戻る')}</button><button class="primary"></button></div>`
+   <div role="status"></div>
+   <div class="visitClock"><div class="visitChoices" role="group" aria-label="${tr('모의 결과 비교','Compare simulated outcomes','模擬結果の比較')}"></div><svg class="visitLine" viewBox="0 0 300 6" preserveAspectRatio="none" aria-hidden="true"><rect width="300" height="6" rx="3" fill="var(--edge)"/><rect class="remaining" height="6" rx="3"/><path class="threshold" stroke="var(--ink)" stroke-width="2"/></svg><div class="visitOutcome" aria-live="polite"></div></div>
+   <div class="actions"><button class="back">${tr('뒤로','Back','戻る')}</button><button class="primary"></button></div>`
   document.body.append(dialog)
   dialog.showModal()
   const mount=dialog.querySelector('.visitMap'),next=dialog.querySelector('.primary'),back=dialog.querySelector('.back')
@@ -180,7 +182,44 @@ function planSvg(r,{people=1,here}={}){
   let leg=b.status==='체크인'?end:0,frame=0
   const inside=()=>b.status==='체크인'
   const pos=()=>({...points[leg],y:points[leg].y+(inside()?(b.room<3?-2:2):0)})
+  const choices=dialog.querySelector('.visitChoices'),outcome=dialog.querySelector('.visitOutcome')
+  const review=Math.max(state.now,b.start+state.grace)
+  const canCompare=b.status==='예약'&&review<b.end
+  const labels=[tr('현재','Now','現在'),tr('늦은 입실','Late arrival','遅れて入室'),tr('빈방 반환','Release','空室返却')]
+  function previewAt(index){
+   Array.from(choices.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===index)))
+   const time=index?review:state.now,left=b.end-Math.max(time,b.start)
+   const check=diagnosis({...state,now:time},b.room)
+   const at=clock(time)+' · '
+   let result
+   if(b.status==='퇴실')result=tr('퇴실 완료 · 예약 종료','Checked out · booking ended','退室済み・予約終了')
+   else if(inside())result=tr(clock(b.end)+'까지 이용 · '+left+'분 남음',left+' min left · ends '+clock(b.end),clock(b.end)+'まで利用可・残り'+left+'分')
+   else if(index===1)result=tr('가정 · 예약 유지 시 '+left+'분 이용 가능','If still booked: '+left+' min available','予約が残っていれば'+left+'分利用可')
+   else if(index===2)result=check==='노쇼 확인 필요'
+     ?tr('가정 · 관리자가 공실 확인 후 반환하면 '+left+'분 재예약 가능','If staff confirm vacancy and release: '+left+' min free','管理者が空室を確認し返却した場合、'+left+'分予約可')
+     :tr('반환 보류','Release on hold','返却保留')+' · '+say(check)
+   else if(time<b.start)result=tr(clock(b.start)+'부터 체크인','Check in from '+clock(b.start),clock(b.start)+'から入室可')
+   else if(check==='유예 중')result=tr('공실 확인까지 '+(review-time)+'분 · 자동 반환 없음','Vacancy review in '+(review-time)+' min · no auto-release','空室確認まで'+(review-time)+'分・自動返却なし')
+   else result=say(check)+' · '+tr('예약 유지 중','Still booked','予約継続中')
+   const line=dialog.querySelector('.visitLine'),bar=line.querySelector('.remaining')
+   const width=b.status==='퇴실'?0:300*left/(b.end-b.start)
+   bar.setAttribute('x',300-width)
+   bar.setAttribute('width',width)
+   bar.setAttribute('fill',index===2?'var(--warn)':'var(--key)')
+   line.querySelector('.threshold').setAttribute('d',canCompare?'M'+(300*state.grace/(b.end-b.start))+' 0v6':'')
+   outcome.textContent=at+result
+  }
+  if(canCompare)labels.forEach((label,j)=>{
+   const btn=document.createElement('button')
+   btn.type='button'
+   btn.dataset.case=j
+   btn.textContent=label
+   btn.onclick=()=>previewAt(j)
+   choices.append(btn)
+  })
   function update(from){
+   choices.hidden=!canCompare||b.status!=='예약'
+   previewAt(0)
    const to=pos(),done=b.status==='퇴실',arrived=leg===end
    const distance=points.slice(1,leg+1).reduce((sum,p,k)=>sum+Math.hypot(p.x-points[k].x,p.y-points[k].y),0)
    dialog.querySelector('progress').value=distance

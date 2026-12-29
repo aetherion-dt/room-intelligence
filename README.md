@@ -80,6 +80,8 @@ Book F and propose moving to B at the same time. A conflict blocks confirmation.
 
 <img src="docs/booking-visit.png" width="360" alt="A simulated walk from the lobby to booked room D">
 
+**Compare arrival outcomes.** In the guide, switch from **Now** to **Late arrival** or **Release**. A 09:00–09:30 booking with a ten-minute grace period has 20 minutes left at 09:10. The guest can use that time if still booked. Staff could return it to inventory only after confirming vacancy. The preview checks the existing signal at the later of the review threshold and the current clock, holding the signal constant. Unknown or occupied signals block release. No preview changes time or bookings. Moving resets the preview to Now.
+
 Optional browser regression: run `python3 visitor-walk-test.py` with Playwright for Python and a local Chrome installation. It opens the local page offline at three viewport sizes in Korean, English and Japanese.
 
 To inspect public UK committee schedules separately, run `python3 reference.py` with Python 3.10+ and time zone data, open the printed loopback URL and choose **공개 일정 조회**. This optional read-only tool caches results for 15 minutes. It requests up to 100 oral evidence events from the past 14 through the next 30 days. Times use London local time. A missing event does not imply an available room. These records do not alter the simulated schedule.

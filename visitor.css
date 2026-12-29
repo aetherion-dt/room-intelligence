@@ -284,3 +284,11 @@ html[data-labs-skin] body #message:not(:empty){top:auto}
 .roomImpact [hidden],.roomImpact[hidden]{display:none}
 .roomImpact :focus-visible{outline:3px solid var(--pick);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.roomImpact *{transition:none;animation:none}}
+
+dialog.visit3d{width:min(720px,calc(100vw - 16px));padding:12px;color:var(--ink)}
+.visit3d header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.visit3d progress{display:block;width:100%;height:10px;accent-color:var(--key)}
+.visit3d [role=status]{min-height:3.2em;font-weight:600}
+.visit3d button{min-height:44px}
+.visit3d .primary{flex:1}
+.visit3d .visitMap>.plan{max-height:45dvh}

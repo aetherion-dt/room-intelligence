@@ -66,6 +66,7 @@ function bookingCard({b,i},route=true){
   buttons.push(act(tr('같은 조건으로 다시 찾기','Search again','同じ条件で探す'),'repeat',i))
  }
  const way=directions(b.room,state.closed,b.people).door
+ if(open&&way&&window.walkBooking&&!window.renderRoles)buttons.unshift(act(tr('3D 입실·퇴실','3D room visit','3D入退室'),'visit',i,'primary'))
  return `<article class="card booking ${open?'':'closed'} ${open&&route?'route':''}" data-booking="${i}" tabindex="-1"><div><header>${roomTitle(b.room)}<em class="${open?'ok':'no'}">${say(b.status)}</em></header>
  <p class="big">${spanText(b)}</p>${hint?`<p>${hint}</p>`:''}<div class="actions">${buttons.join('')}</div>
  ${open&&route?`<h3>${way?routeTitle(b.room,way):tr('입구가 막혀 있습니다','The entrance is blocked','入口が閉鎖されています')}</h3>${way?stepList(way.points,arrival(b.room)):''}${act(tr('통로가 막혔을 때 보기','If a passage is closed','通路が閉鎖されたとき'),'way',i)}</div><div>${planSvg(b.room,{people:b.people})}`:''}</div></article>`
@@ -127,6 +128,7 @@ function render(text=''){
  if(mark&&!document.contains(at))(home&&document.getElementById(home.id)||document).querySelector(mark)?.focus({preventScroll:true})
 }
 const commands={
+ visit:i=>window.walkBooking(i),
  wait:i=>{advance(state,i);render()},
  until:i=>{advance(state,i-state.now);render()},
  reset:startOver,

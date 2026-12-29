@@ -86,7 +86,7 @@ function planSvg(r,{people=1,here}={}){
     if(i>=0)last.pick(i)
    })
   }
-  view.draw(draw)
+  view.draw(g=>draw(g,route,chosen,last))
  }
  window.showRoom=(i,next)=>{
   last=next;chosen=i
@@ -99,7 +99,7 @@ function planSvg(r,{people=1,here}={}){
   paint()
  }
  if(fold)box.addEventListener('toggle',paint)
- function draw(g){
+ function draw(g,route,chosen,last,visit){
   const {nodes,edges,door}=route
   const ink=0x315061,teal=0x138173,blue=0x315dce,wood=0xd5ac79
   g.box(-3,-46,-.65,56,51,.62,0xd8e1e4)
@@ -118,7 +118,7 @@ function planSvg(r,{people=1,here}={}){
   }
   if(door)door.points.slice(1).forEach((p,j)=>path(door.points[j],p,.48,.06,blue))
   g.box(2,-23,.03,6,1.6,1.1,wood)
-  g.label('entry',[5,-21,1.3],tr('로비','Lobby','ロビー'),'',ink)
+  if(!visit)g.label('entry',[5,-21,1.3],tr('로비','Lobby','ロビー'),'',ink)
   function chair(x,y,side,color){
    g.box(x-.48,y-.46,.06,.96,.92,.56,color)
    g.box(x-.48,y+side*.42-.08,.6,.96,.16,.6,color)
@@ -132,7 +132,7 @@ function planSvg(r,{people=1,here}={}){
   rooms.forEach((room,i)=>{
    const p=nodes[7+i],s=i<3?1:-1,x=p.x,y=-p.y+4*s
    const active=i===chosen,ok=['',ownTime].includes(last.reason(i))
-   const accent=active?blue:ok?teal:0x788490
+   const accent=visit?(active?blue:0x899ba6):active?blue:ok?teal:0x788490
    g.box(x-7,y-4,0,14,8,.12,active?0xb8d4ff:ok?0xbde5d9:0xe5e8ed)
    for(const side of [-1,1]){
     g.box(x+side*6.9-.1,y-4,.12,.2,8,2.2,0xf6f6f1)
@@ -146,7 +146,78 @@ function planSvg(r,{people=1,here}={}){
     g.box(x+side*(count-.6)-.15,y-.72,.1,.3,1.44,.75,ink)
     for(let j=0;j<count;j++)chair(x-count+1+j*2,y+side*1.75,side,accent)
    }
-   if((i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,label(i),accent,()=>last.pick(i),active)
+   if(!visit&&(i<3)===(chosen<3))g.label('room'+i,[x,y,host.clientWidth<520?(i<3?12:14):9],room.id+' · '+room.size,label(i),accent,()=>last.pick(i),active)
   })
+  if(visit){
+   const {x,y,leg}=visit
+   for(let j=1;j<=leg;j++)path(door.points[j-1],door.points[j],.85,.09,teal)
+   const goal=door.points.at(-1)
+   g.label('destination',[goal.x+(chosen%3===2?-8:8),-goal.y+(chosen<3?6:-6),5],rooms[chosen].id,say(visit.status),blue)
+   g.cylinder(x,-y,.14,1.65,.12,0xffffff)
+   g.cylinder(x,-y,.27,1.32,.12,0xc5460c)
+   g.cylinder(x,-y,.4,.78,2.1,0x973409)
+   g.cylinder(x,-y,2.6,.72,1.28,0xffa448)
+  }
+ }
+ window.walkBooking=i=>{
+  const b=state.bookings[i]
+  if(!b?.mine||!live(b))return
+  const map=directions(b.room,state.closed,b.people)
+  if(!map.door)return
+  const {points,meters}=map.door,end=points.length-1
+  const dialog=document.createElement('dialog')
+  dialog.className='visit3d'
+  dialog.translate=false
+  dialog.setAttribute('aria-labelledby','visitTitle')
+  dialog.innerHTML=`<header><strong id="visitTitle">${tr('모의 이동','Simulated visit','模擬移動')} · ${rooms[b.room].id} · ${spanText(b)}</strong><button class="dismiss">${tr('닫기','Close','閉じる')}</button></header>
+   <div class="visitMap"></div><progress max="${meters}" aria-label="${tr('이동 거리','Distance walked','移動距離')}"></progress>
+   <div role="status"></div><div class="actions"><button class="back">${tr('뒤로','Back','戻る')}</button><button class="primary"></button></div>`
+  document.body.append(dialog)
+  dialog.showModal()
+  const mount=dialog.querySelector('.visitMap'),next=dialog.querySelector('.primary'),back=dialog.querySelector('.back')
+  const scene=window.createSpatial?.(mount,{lang,title:dialog.querySelector('strong').textContent,target:[25,-20.5,0],yaw:-9,pitch:51,span:[74,55],distance:118,panLimit:26,aspect:1.55,mobileAspect:1.15})
+  const steps=points.slice(1).map((p,j)=>routeSteps([points[j],p])[0])
+  let leg=b.status==='체크인'?end:0,frame=0
+  const inside=()=>b.status==='체크인'
+  const pos=()=>({...points[leg],y:points[leg].y+(inside()?(b.room<3?-2:2):0)})
+  function update(from){
+   const to=pos(),done=b.status==='퇴실',arrived=leg===end
+   const distance=points.slice(1,leg+1).reduce((sum,p,k)=>sum+Math.hypot(p.x-points[k].x,p.y-points[k].y),0)
+   dialog.querySelector('progress').value=distance
+   const where=inside()?tr('회의실 안','Inside','室内'):arrived?tr('입구','Door','入口'):leg?tr('통로','Hall','通路'):tr('로비','Lobby','ロビー')
+   const waiting=arrived&&!done&&!inside()&&!active(state,b)
+   const hint=waiting?tr(clock(b.start)+'부터 입실','Check in from '+clock(b.start),clock(b.start)+'から入室可'):arrived?'':steps[leg]
+   dialog.querySelector('[role=status]').textContent=[say(b.status),where,distance+' / '+meters+' m',hint].filter(Boolean).join(' · ')
+   back.hidden=!leg||inside()||done
+   next.textContent=done?tr('완료','Done','完了'):inside()?tr('퇴실','End meeting','退室'):waiting?tr('시작 시각으로','Go to start time','開始時刻へ'):arrived?tr('체크인','Check in','チェックイン'):leg===end-1?tr('입구까지 이동','Walk to door','入口へ進む'):tr('다음 지점','Next stop','次の地点へ')
+   if(!scene){mount.innerHTML=planSvg(b.room,{here:leg});return}
+   const start=performance.now()
+   function tick(time){
+    const t=from?Math.min(1,Math.max(0,(time-start)/520)):1
+    const at=t===1?to:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t}
+    scene.draw(g=>draw(g,map,b.room,{reason:()=>''},{...at,leg:t===1?leg:Math.min(leg,from.leg),status:b.status}))
+    frame=t<1?requestAnimationFrame(tick):0
+   }
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)from=null
+   tick(start)
+  }
+  back.onclick=()=>{if(frame||!leg||inside())return;const from={...pos(),leg};leg--;update(from);if(!leg)next.focus()}
+  next.onclick=()=>{
+   if(frame)return
+   if(!live(b))return dialog.close()
+   const from={...pos(),leg}
+   if(leg<end)leg++
+   else if(!active(state,b)){commands.until(b.start);return update()}
+   else commands[inside()?'퇴실':'체크인'](i)
+   update(from)
+  }
+  dialog.querySelector('.dismiss').onclick=()=>dialog.close()
+  dialog.onclose=()=>{
+   cancelAnimationFrame(frame)
+   scene?.destroy()
+   dialog.remove()
+   document.querySelector('[data-booking="'+i+'"] [data-cmd=visit], [data-booking="'+i+'"].closed')?.focus({preventScroll:true})
+  }
+  update()
  }
 })()

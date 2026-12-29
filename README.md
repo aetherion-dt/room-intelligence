@@ -76,6 +76,12 @@ Open [visitor.html](visitor.html) and press **자동 시연** to replay a search
 
 Book F and propose moving to B at the same time. A conflict blocks confirmation. Select D to compare the current and proposed rooms before confirming. Run `node visitor-test.js` to check these values, a detour and an unreachable door. A missing route has no walking estimate.
 
+**Walk to a booking.** Book D in the same [visitor demo](visitor.html?lang=en#find) on a fresh day and open **3D room visit** under **My bookings**. Follow the orange marker from the lobby via the junction (8 m) to the door (16 m). Back retraces a leg. At the door, check in explicitly, then end the meeting. Closing the guide keeps the booking state but resets an unfinished walk. For a future booking, advancing to its start changes the simulated time for the entire tab. Walking itself does not advance the clock or track a device. Reduced motion skips interpolation. A floor plan replaces the scene when WebGL is unavailable.
+
+<img src="docs/booking-visit.png" width="360" alt="A simulated walk from the lobby to booked room D">
+
+Optional browser regression: run `python3 visitor-walk-test.py` with Playwright for Python and a local Chrome installation. It opens the local page offline at three viewport sizes in Korean, English and Japanese.
+
 To inspect public UK committee schedules separately, run `python3 reference.py` with Python 3.10+ and time zone data, open the printed loopback URL and choose **공개 일정 조회**. This optional read-only tool caches results for 15 minutes. It requests up to 100 oral evidence events from the past 14 through the next 30 days. Times use London local time. A missing event does not imply an available room. These records do not alter the simulated schedule.
 
 Contains Parliamentary information licensed under the [Open Parliament Licence v3.0](https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/). [Committees API](https://committees-api.parliament.uk/). The software is MIT licensed. Run `node visitor-test.js` to exercise reservations and occupancy checks.

@@ -8,7 +8,7 @@ function createOrbit(surface,home,update,tap){
  const rad=Math.PI/180
  const state={}
  const pointers=new Map()
- let drag,frame,skipClick=false
+ let drag,frame,glide,skipClick=false
  let enabled=true
  const ac=new AbortController()
  function on(node,event,listener,options={}){
@@ -17,7 +17,31 @@ function createOrbit(surface,home,update,tap){
  function refresh(){
   if(!frame)frame=requestAnimationFrame(()=>{frame=null;update()})
  }
+ function stopFocus(){
+  if(glide)cancelAnimationFrame(glide)
+  glide=0
+ }
+ // Fly to a world-space point while preserving the viewing angles. Interrupt
+ // on any manual input. Embedded demos retain the original zoom bounds.
+ const near=home.distance*(home.minZoomFactor??.42)
+ function focus(x,y,factor){
+  if(home.screen)return
+  stopFocus()
+  const from=state.target.slice(),before=state.distance
+  const after=clamp(home.distance*factor,near,home.distance*1.9)
+  const start=performance.now(),instant=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  function tick(now){
+   const f=instant?1:clamp((now-start)/460,0,1)
+   const u=f*f*(3-2*f)
+   center(from[0]+u*(x-from[0]),from[1]+u*(y-from[1]))
+   state.distance=before+(after-before)*u
+   refresh()
+   glide=f<1?requestAnimationFrame(tick):0
+  }
+  tick(start)
+ }
  function reset(){
+  stopFocus()
   Object.assign(state,home,{target:home.target.slice(),dx:0,dy:0})
   refresh()
  }
@@ -52,8 +76,9 @@ function createOrbit(surface,home,update,tap){
   state.target[1]=cy+(y-cy)*f
  }
  function zoom(factor,x,y){
+  stopFocus()
   const {distance,target}=state
-  const next=clamp(distance*factor,home.distance*.42,home.distance*1.9)
+  const next=clamp(distance*factor,near,home.distance*1.9)
   if(home.screen&&x!=null){
    const ratio=distance/next
    translate((1-ratio)*(x-surface.clientWidth/2-state.dx),(1-ratio)*(y-surface.clientHeight/2-state.dy))
@@ -69,6 +94,7 @@ function createOrbit(surface,home,update,tap){
   state.dy=clamp(state.dy+dy,-surface.clientHeight*.75,surface.clientHeight*.75)
  }
  function pan(x,y,dx,dy){
+  stopFocus()
   if(home.screen){translate(dx,dy);refresh();return}
   const {hit,target}=view(),z=target[2]
   const a=hit(x,y,z),b=hit(x+dx,y+dy,z)
@@ -76,6 +102,7 @@ function createOrbit(surface,home,update,tap){
   refresh()
  }
  function turn(dx,dy){
+  stopFocus()
   state.yaw=(state.yaw-dx)%360
   state.pitch=clamp(state.pitch+dy,home.minPitch??Math.min(24,home.pitch),home.maxPitch??88)
   refresh()
@@ -89,9 +116,10 @@ function createOrbit(surface,home,update,tap){
   return [(x+u)/2,(y+v)/2,Math.hypot(x-u,y-v)]
  }
  on(surface,'contextmenu',e=>e.preventDefault())
- // One finger moving up or down scrolls the page (touch-action: pan-y). Two fingers always belong to the drawing.
+ // Embedded views allow vertical page scrolling. A fullTouch surface uses touch-action: none for both axes.
  on(surface,'touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false})
  on(surface,'pointerdown',e=>{
+  stopFocus()
   if(e.button>2||pointers.size>=2)return
   skipClick=false
   const p=point(e)
@@ -116,7 +144,7 @@ function createOrbit(surface,home,update,tap){
   }
   if(!drag.moved&&Math.hypot(p[0]-drag.start[0],p[1]-drag.start[1])<3)return
   // Until the finger goes sideways it may be scrolling past, so the view stays as it is.
-  if(drag.wait&&Math.abs(p[0]-drag.start[0])<=Math.abs(p[1]-drag.start[1]))return
+  if(!home.fullTouch&&drag.wait&&Math.abs(p[0]-drag.start[0])<=Math.abs(p[1]-drag.start[1]))return
   drag.wait=false
   drag.moved=true
   const dx=p[0]-old[0],dy=p[1]-old[1]
@@ -160,12 +188,12 @@ function createOrbit(surface,home,update,tap){
   e.preventDefault()
  })
  reset()
- return {view,reset,zoom,turn,
+ return {view,reset,zoom,turn,focus,
   screenView:()=>({azimuth:(home.yaw-state.yaw)*rad,elevation:(state.pitch-home.pitch)*rad,
    scale:home.distance/state.distance,dx:state.dx,dy:state.dy}),
   enable(on){enabled=on;if(!on){pointers.clear();drag=null;delete surface.dataset.drag;skipClick=false}},
   projection(value){state.perspective=value;refresh()},
-  dispose(){ac.abort();cancelAnimationFrame(frame);pointers.clear()}}
+  dispose(){stopFocus();ac.abort();cancelAnimationFrame(frame);pointers.clear()}}
 }
 
 // Common controls for projected canvases and depth-tested scenes.

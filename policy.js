@@ -158,7 +158,81 @@ function roomStory(r,g){
   r.arrival===null?[tr('빈 채로 유지','Kept empty','空室のまま維持'),'held']:[tr('유지','Kept','維持'),'']
  return {who:`${who} · ${peopleText(r.people)}`,state,tone}
 }
+// The hour comparison stays visible while the visitor inspects one instant.
+const journey=node('div','journey')
+journey.id='journey'
+const cursor=node('input')
+Object.assign(cursor,{type:'range',min:0,max:60,step:1,value:10,id:'bookingMinute'})
+cursor.setAttribute('aria-label',tr('모의 예약 시각','Simulated booking time','模擬予約の時刻'))
+const instant=node('b'),roomPick=node('select'),summary=node('div','momentSummary')
+roomPick.setAttribute('aria-label',tr('예약을 살펴볼 방','Booking to inspect','予約を確認する部屋'))
+for(const id of 'ABCDEF')roomPick.add(new Option(roomLabel(id),id))
+roomPick.onchange=()=>choosePolicyRoom(roomPick.selectedIndex)
+const heading=node('div','momentHeading')
+heading.append(roomPick,instant,node('span','',tr('선택 시점 · 모의','Simulation at cursor','選択時点・模擬')))
+const jumps=node('div','momentJumps')
+summary.setAttribute('role','status')
+journey.append(heading,cursor,jumps,summary)
+el('laneKeys').after(journey)
+const timeAt=m=>m===60?'10:00':'09:'+String(m).padStart(2,'0')
+const events=[
+ tr('예약 시작','Start','予約開始'),tr('판정','Decision','判定'),
+ tr('도착','Arrival','到着'),tr('종료','End','終了')
+].map(label=>{
+ const button=node('button')
+ button.type='button'
+ button.append(node('span','',label),node('small'))
+ button.onclick=()=>{cursor.value=button.value;inspectBooking()}
+ return button
+})
+let inspected,cutoff
+function inspectBooking(){
+ const t=+cursor.value,r=inspected
+ const {phase,sensor,ended,remaining}=bookingMoment(r,cutoff,t)
+ const stage={
+  waiting:tr('입실 대기','Awaiting arrival','入室待ち'),
+  entered:tr('예약팀 입실','Team entered','予約者が入室'),
+  returned:tr('대기팀 입실','Waiting team entered','待機組が入室'),
+  displaced:tr('예약팀이 방을 잃음','Original team displaced','予約者が利用不可'),
+  unused:tr('미사용 종료','Ended unused','未使用で終了')
+ }[phase]
+ const signal=sensor==='unknown'?tr('센서 미상','Sensor unknown','センサー不明'):sensor==='detected'?tr('재실 감지','Presence detected','在室検知'):tr('감지 없음','No detection','検知なし')
+ let note=signal
+ if(phase==='waiting'){
+  note+=!selected?tr(' · 예약 유지',' · Booking retained',' · 予約維持'):
+   remaining?tr(' · 판정까지 '+remaining+'분',' · Decision in '+remaining+' min',' · 判定まで'+remaining+'分'):
+   tr(' · 장애로 해제 보류',' · Outage blocks release',' · 障害のため解除保留')
+ }else if(phase==='returned'){
+  note=ended?tr('미입실 · '+r.minutes+'분 재사용','No arrival · '+r.minutes+' min reused','未入室・'+r.minutes+'分再利用'):
+   tr('예약팀 미도착으로 반환','Released while the booking team was absent','予約者不在で開放')
+  if(r.offline)note+=' · '+signal
+ }else if(phase==='displaced'){
+  note=timeAt(r.arrival)+tr(' 도착',' arrival',' 到着')+' · '+timeAt(cutoff)+tr(' 잘못 해제',' wrong release',' 誤解除')
+  if(r.offline)note+=' · '+signal
+ }else if(phase==='entered')note=timeAt(r.arrival)+' · '+signal
+ instant.textContent=timeAt(t)
+ summary.dataset.phase=phase
+ summary.textContent=(ended&&phase!=='unused'?tr('종료 · ','Ended · ','終了 · '):'')+stage+' — '+note
+ cursor.setAttribute('aria-valuetext',timeAt(t)+' · '+stage)
+ for(const b of events)b.setAttribute('aria-pressed',+b.value===t)
+ for(const {track} of lanes)track.style.setProperty('--minute',t/60*100+'%')
+}
+cursor.oninput=inspectBooking
+function drawJourney(r,g){
+ inspected=r;cutoff=g
+ roomPick.selectedIndex=activeRoom
+ const times=[0,selected?g:null,r.arrival,60]
+ events.forEach((b,i)=>{
+  b.value=times[i]??-1
+  b.disabled=times[i]===null
+  b.lastChild.textContent=b.disabled?'—':timeAt(times[i])
+ })
+ const order=events.slice().sort((a,b)=>(a.disabled?61:+a.value)-(b.disabled?61:+b.value))
+ if(order.some((b,i)=>jumps.children[i]!==b))jumps.replaceChildren(...order)
+ inspectBooking()
+}
 function drawHour(p,g){
+ drawJourney(p.rows[activeRoom],g)
  p.rows.forEach((r,i)=>{
   const {b,track}=lanes[i],{who,state,tone}=roomStory(r,g)
   const [title,note]=b.lastChild.children

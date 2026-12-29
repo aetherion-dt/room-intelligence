@@ -6,6 +6,14 @@
 
 Select a segment of the ring to highlight that category in every hall. Select a row to inspect its breakdown.
 
+### Follow one simulated booking
+
+Open the [booking timeline](https://labs.atrn.ai/demo/room-intelligence/?lang=en#journey). The six rows summarize the full hour. The dashed line and the readout below them show the selected minute. Choose a room, move the slider with the arrow keys or jump to a booking event. A dash means that event does not occur. Moving the cursor does not change the rule, the team's arrival time or the separate walking replay.
+
+With the default ten-minute wait, select B. At 09:09 the team is still due. At 09:10 the waiting team takes the room. At 09:14 the original team arrives and discovers it has lost the room. Increase the wait to 14 minutes and the arrival counts before the decision. In A no one arrives, so the default rule recovers 50 minutes by 10:00. In C a simulated arrival and an unknown sensor reading can coexist. These individual events come only from the simulation.
+
+Run `node test.js` to check the minute boundaries, including a team already inside when a failed sensor triggers a timed release.
+
 [Replay a seating change in six simulated rooms](https://labs.atrn.ai/demo/room-intelligence/?lang=en#space). Choose **Play route** and switch between the plan and 3D at the same elapsed time. Counts show how many people share a path before they split up. The simulation uses its own floor layout and runs at 8× speed. Sound is off by default.
 
 ![Six people leaving room B in two groups on their way to available seats](docs/seat-routes.png)

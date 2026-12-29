@@ -200,3 +200,31 @@ assert.equal(thresholdFor(50,1,120,1).minimum,null)
 assert.deepEqual(thresholdFor(0,0,0,0),{threshold:null,excess:0,minimum:null})
 assert.equal(thresholdFor(46,0,0,0).minimum,0.5)
 console.log('Break-even and false-release limits passed')
+
+{
+ const {bookingMoment}=run
+ const at=(row,t,g=10)=>bookingMoment(row,g,t)
+ const [keep,timed,hold]=run(10,14,true)
+ const [a,b,c,d]=hold.rows
+ assert.equal(at(b,9).remaining,1)
+ assert.equal(at(b,9).phase,'waiting')
+ assert.equal(at(b,10).phase,'returned')
+ assert.equal(at(b,13).phase,'returned')
+ assert.equal(at(b,14).phase,'displaced')
+ assert.equal(at(a,60).ended,true)
+ assert.equal(at(a,60).phase,'returned')
+ assert.equal(at(keep.rows[0],60).phase,'unused')
+ assert.equal(at(c,0).sensor,'unknown')
+ assert.equal(at(c,0).phase,'entered')
+ assert.equal(at(d,59).phase,'waiting')
+ assert.equal(at(timed.rows[2],9).phase,'entered')
+ assert.equal(at(timed.rows[2],10).phase,'displaced')
+ for(let g=5;g<=25;g++){
+  for(const delta of [-1,0,1]){
+   const row=run(g,g+delta,false)[2].rows[1]
+   assert.equal(at(row,g,g).phase,delta>0?'returned':'entered')
+   assert.equal(at(row,g+1,g).phase,delta>0?'displaced':'entered')
+  }
+ }
+ console.log('Booking timeline, sensor uncertainty and 63 arrival boundaries passed')
+}

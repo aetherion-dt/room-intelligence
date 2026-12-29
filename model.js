@@ -85,7 +85,7 @@ function roomPriorities(scores,policy,grace,late,fault){
  return checks.sort((a,b)=>a.rank-b.rank||b.missing-a.missing||b.cost-a.cost||
   b.moved-a.moved||a.room.localeCompare(b.room))
 }
-if(typeof module!=='undefined')module.exports=Object.assign(simulate,{releaseThreshold,assignSeats,recommendPolicy,recoveryCost,roomScores,roomPriorities})
+if(typeof module!=='undefined')module.exports=Object.assign(simulate,{bookingMoment,releaseThreshold,assignSeats,recommendPolicy,recoveryCost,roomScores,roomPriorities})
 
 // Coordinates in metres. Only the three vertical connectors cross the core.
 function allocate(rows,closed,limit,speed){
@@ -116,4 +116,13 @@ function allocate(rows,closed,limit,speed){
  }
  const distance=paths.reduce((sum,p)=>sum+p.meters,0)
  return {paths,seats,distance,missing,walk:distance/speed/60}
+}
+
+// Read one simulated booking without using a future arrival as evidence.
+function bookingMoment(row,grace,minute){
+ const arrived=row.arrival!==null&&row.arrival<=minute
+ const released=row.release&&minute>=grace
+ const phase=released?(arrived?'displaced':'returned'):arrived?'entered':minute===60?'unused':'waiting'
+ const sensor=row.offline?'unknown':arrived?'detected':'quiet'
+ return {phase,sensor,ended:minute===60,remaining:Math.max(0,grace-minute)}
 }

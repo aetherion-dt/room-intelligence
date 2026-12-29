@@ -271,3 +271,22 @@ html[data-theme=dark] #map svg{background:#e9f0f4}
  #policyPage:lang(en)>.tabBar [role=tab]{grid-column:span 2;padding:4px;overflow-wrap:normal}
  #policyPage:lang(en)>.tabBar [role=tab]:nth-child(n+4){grid-column:span 3}
 }
+
+/* Shared inspection time across the six simulated bookings. */
+#lanes .track:not(.hours)::after{content:"";position:absolute;left:clamp(0px,var(--minute),100% - 2px);top:-2px;bottom:-2px;border-left:2px dashed var(--paper);background:var(--pick);pointer-events:none;z-index:1}
+.journey{margin-top:12px;border-top:1px solid var(--edge);padding-top:10px;font-variant-numeric:tabular-nums}
+.momentHeading{display:flex;align-items:center;gap:10px}
+.momentHeading select{width:auto;min-height:44px}
+.momentHeading b{font-size:20px}
+.momentHeading span{margin-inline-start:auto;color:var(--quiet);font-size:13px}
+#bookingMinute{width:100%;margin:0;height:40px}
+.momentJumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.momentJumps button{padding:5px 1px;min-height:48px;font-size:13px;overflow-wrap:anywhere}
+.momentJumps small{display:block;color:inherit}
+.momentJumps button[aria-pressed=true]{color:var(--paper);background:var(--pick)}
+.momentSummary{background:var(--wash);border-inline-start:4px solid var(--use);border-radius:6px;margin-top:8px;padding:8px;font-size:14px;min-height:4.2em;overflow-wrap:anywhere}
+.momentSummary[data-phase=displaced]{border-color:var(--clash)}
+.momentSummary[data-phase=returned]{border-color:var(--free)}
+.momentSummary[data-phase=waiting]{border-color:var(--gap)}
+.journey :focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.journey *{animation:none;transition:none}}

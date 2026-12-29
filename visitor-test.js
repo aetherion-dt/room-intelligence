@@ -114,3 +114,18 @@ console.log('Passed booking changes and on-site checks')
  assert.deepEqual(JSON.parse(JSON.stringify(video)),video)
 }
 console.log('Passed own booking and equipment checks')
+
+{
+ const {roomImpact}=require('./visitor-state')
+ const day=newDay()
+ assert.deepEqual(roomImpact(day,3,30,3),{meters:16,personMinutes:2/3,spareSeatMinutes:30})
+ assert.deepEqual(roomImpact(day,5,30,3),{meters:56,personMinutes:7/3,spareSeatMinutes:210})
+ assert.equal(roomImpact({...day,closed:1},0,30,3).meters,73)
+ assert.deepEqual(roomImpact({...day,closed:2},0,30,3),{meters:null,personMinutes:null,spareSeatMinutes:30})
+ assert.match(reserve(day,5,540,30,3,''),/예약 완료/)
+ const booking=day.bookings.find(x=>x.mine)
+ assert.equal(moveBooking(day,booking,1,540),'예약 중복')
+ assert.equal(booking.room,5)
+ assert.match(moveBooking(day,booking,3,540),/변경 완료/)
+ assert.equal(booking.room,3)
+}

@@ -111,6 +111,11 @@ function planSvg(r,{people=1,here}={}){
    g.face([a.x+u,-a.y+v,z],[b.x+u,-b.y+v,z],[b.x-u,-b.y-v,z],[a.x-u,-a.y-v,z],color)
   }
   for(const e of edges)path(nodes[e.a],nodes[e.b],1.9,.01,e.closed?0xba4939:0xf7fafb)
+  // Draw the alternative wider so a shared leg still shows both routes.
+  if(last.alternate!=null&&!preview){
+   const other=directions(last.alternate,state.closed,last.n).door
+   if(other)other.points.slice(1).forEach((p,j)=>path(other.points[j],p,1.1,.045,teal))
+  }
   if(door)door.points.slice(1).forEach((p,j)=>path(door.points[j],p,.48,.06,blue))
   g.box(2,-23,.03,6,1.6,1.1,wood)
   g.label('entry',[5,-21,1.3],tr('로비','Lobby','ロビー'),'',ink)

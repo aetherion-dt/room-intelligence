@@ -147,3 +147,15 @@ function undoCancel(s,b){
  return logEvent(s,rooms[b.room].id+'실 예약 복원')
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{operations,undoCancel,moveBooking,inspectRoom})
+
+// One-way lobby trip for the whole party. Capacity left inside a booked
+// room is a planning measure, not independently bookable inventory.
+function roomImpact(s,r,length,n){
+ const door=directions(r,s.closed,n).door
+ return {
+  meters:door?.meters??null,
+  personMinutes:door?door.meters*n/1.2/60:null,
+  spareSeatMinutes:(rooms[r].size-n)*length
+ }
+}
+if(typeof module!=='undefined')module.exports.roomImpact=roomImpact

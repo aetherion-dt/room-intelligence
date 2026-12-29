@@ -104,6 +104,58 @@ const quick=el('bookingQuick'),picker=quick.querySelector('select'),confirmButto
 function pickRoom(i){chosen=i;renderFinder()}
 picker.onchange=()=>pickRoom(+picker.value)
 
+// Compare alternatives at the same time without mutating the booking.
+const impactPanel=document.createElement('div')
+impactPanel.id='roomImpact'
+impactPanel.className='roomImpact'
+const compareLabel=tr('빈방 비교','Compare free rooms','空室比較')
+const impactNote=tr('모의 · 로비 편도 1.2 m/s · 인·분은 일행 합계, 잔여 좌석·분은 빈 좌석 × 예약 시간입니다.','Simulation · One way from lobby at 1.2 m/s. Person-minutes cover the party. Spare seat-minutes = unused seats × duration.','模擬・ロビーから片道1.2 m/s。人分は全員の合計、余り席分は空席数×予約時間です。')
+function impactTable(rows,length,n){
+ const head=tr(['방','편도 m','보행 인·분','잔여 좌석·분'],['Room','Walk (m)','Person-min','Spare seat-min'],['部屋','片道 m','歩行 人分','余り 席分'])
+ return '<table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([i,label])=>{
+  const v=roomImpact(state,i,length,n)
+  return '<tr><th scope="row">'+rooms[i].id+' · '+label+'</th><td>'+(v.meters??'—')+'</td><td>'+(v.personMinutes?.toFixed(2)??'—')+'</td><td>'+v.spareSeatMinutes+'</td></tr>'
+ }).join('')+'</tbody></table><small>'+impactNote+'</small>'
+}
+let alternate=null
+function compareRoutes(i){
+ if(document.documentElement.classList.contains('roomPreview'))return
+ const options=rooms.map((_,k)=>k).filter(k=>k!==i&&!reason(k)).sort((a,b)=>doorDistance(a)-doorDistance(b))
+ if(!options.includes(alternate))alternate=options[0]??null
+ if(!impactPanel.isConnected)el('scene').append(impactPanel)
+ impactPanel.hidden=i===null
+ if(i===null)return
+ const {duration,n}=filter
+ const available=!reason(i)
+ impactPanel.innerHTML='<div class="impactActions"><b>'+compareLabel+'</b><select id="compareRoom" aria-label="'+compareLabel+'"></select><button type="button" id="useRoom"></button></div><div class="impactResult" role="status"></div>'
+ const select=el('compareRoom'),use=el('useRoom')
+ for(const k of options)select.add(new Option(rooms[k].id+' · '+seatsText(rooms[k].size),k))
+ select.hidden=use.hidden=alternate===null
+ function paint(){
+  const rows=[[i,available?tr('선택','Selected','選択'):say(reason(i))]]
+  if(alternate!==null){
+   select.value=alternate
+   use.textContent=tr(rooms[alternate].id+'실 선택','Choose '+rooms[alternate].id,rooms[alternate].id+'室を選択')
+   rows.push([alternate,tr('빈방','Free','空室')])
+  }
+  const note=alternate===null?'<p>'+tr('같은 조건으로 예약할 다른 방이 없습니다.','No other room can be booked for these conditions.','同じ条件で予約できる他の部屋はありません。')+'</p>':''
+  impactPanel.lastChild.innerHTML=impactTable(rows,duration,n)+note
+ }
+ select.onchange=()=>{alternate=+select.value;paint();syncRoom(i)}
+ use.onclick=()=>{
+  if(alternate===null||reason(alternate))return renderFinder()
+  const next=alternate
+  alternate=i
+  pickRoom(next)
+  const target=el('useRoom')
+  const focus=target.hidden?picker:target
+  focus.focus({preventScroll:true})
+ }
+ paint()
+}
+function syncRoom(i){
+ window.showRoom?.(i??0,{pick:pickRoom,reason,start:filter.start,duration:filter.duration,n:filter.n,alternate:i===null?null:alternate})
+}
 function renderFinder(){
  filter.start=Math.max(state.now,filter.start)
  const {start,duration,n,gear}=filter,i=currentRoom()
@@ -120,7 +172,8 @@ function renderFinder(){
  picker.disabled=i===null
  renderAnswer(i)
  renderRooms(i)
- window.showRoom?.(i??0,{pick:pickRoom,reason,start,duration,n})
+ compareRoutes(i)
+ syncRoom(i)
 }
 function renderAnswer(i){
  const {start,duration,n}=filter
@@ -200,10 +253,16 @@ function changeDialog(b,trigger){
  document.body.append(d)
  const [back,ahead,close,nearest,save]=d.querySelectorAll('button'),select=d.querySelector('select')
  const hours=dayStrip(d.querySelector('.moveHours'),tr('바꿀 시작 시각','New start time','変更後の開始時刻'))
+ const impact=document.createElement('div')
+ impact.className='roomImpact changeImpact'
+ impact.setAttribute('role','status')
+ d.querySelector('.moveHours').after(impact)
  const same=()=>room===b.room&&start===b.start
  function paint(){
   start=Math.max(state.now,Math.min(1080-length,start))
   const why=problem(room,start)
+  impact.hidden=!!why||room===b.room
+  impact.innerHTML=impact.hidden?'':impactTable([[b.room,tr('기존','Current','現在')],[room,tr('변경안','Proposed','変更案')]],length,b.people)
   select.value=room
   d.querySelector('.when b').textContent=fmt(start,length)
   d.querySelector('.when small').textContent=why?say(why):same()?tr('지금 예약과 같습니다.','Same as the current booking.','現在の予約と同じです。'):tr('비어 있습니다 · ','Free · ','空いています · ')+distanceText(room)

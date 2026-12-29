@@ -270,3 +270,17 @@ html[data-theme=dark] :is(#_ #_,.roomRow>button[aria-pressed=true] .room){color:
 html[data-theme=dark] :is(#_ #_,#scene .spatialLabels small,.grace button small,#message){color:inherit}
 html[data-theme=dark] :is(#_ #_,#message){background:#dff6ef;color:#0f2c33}
 html[data-labs-skin] body #message:not(:empty){top:auto}
+.roomImpact{margin:10px 0;padding:10px;border:1px solid var(--edge);border-radius:12px;background:var(--paper);color:var(--ink);font-size:14px}
+.roomImpact .impactActions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.roomImpact .impactActions b{margin-right:auto}
+.roomImpact select{width:auto;margin:0}
+.roomImpact :is(select,button){font-size:14px;min-height:44px}
+.roomImpact table{width:100%;font-size:13px;table-layout:fixed;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.roomImpact :is(td,th){text-align:right;padding:5px 3px;line-height:1.25;overflow-wrap:anywhere}
+.roomImpact th:first-child{text-align:left;width:30%}
+.roomImpact tbody tr:first-child{background:var(--wash);border-inline-start:4px solid var(--pick)}
+.roomImpact tbody tr+tr{background:var(--freeSoft);border-inline-start:4px solid var(--free)}
+.roomImpact small{display:block;line-height:1.4;color:var(--quiet)}
+.roomImpact [hidden],.roomImpact[hidden]{display:none}
+.roomImpact :focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.roomImpact *{transition:none;animation:none}}

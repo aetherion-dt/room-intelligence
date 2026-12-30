@@ -10,7 +10,7 @@
  <p><small>${tr('인원은 실제 기록, 센서는 조도로 추정한 값입니다. 예약은 가정이며 09시부터 21시까지 빈틈없이 잡혀 있다고 봅니다.','Headcount is recorded and the sensor is an estimate from light levels. Bookings are assumed: back to back from 09:00 to 21:00.','人数は実際の記録、センサーは照度からの推定です。予約は仮定で、9時から21時まで隙間なく入っているとします。')}</small></p>
  <div class="head"><span id="lengthLabel">${tr('가정한 예약 길이','Assumed booking length','仮定した予約の長さ')}</span><div class="choice" role="group" aria-labelledby="lengthLabel">${[30,60].map(n=>`<button type="button" data-length="${n}">${minutesText(n)}</button>`).join('')}</div></div>
  <div id="dayTracks">${[0,1].map(()=>`<div class="half"><div class="track hours"></div><p>${tr('기록된 인원 (1–3명)','Recorded people (1 to 3)','記録された人数（1〜3人）')}</p><div class="track people"></div><p>${tr('센서 추정','Sensor estimate','センサー推定')}</p><div class="track seen"></div><p>${tr('예약별 결과','Result per booking','予約ごとの結果')}</p><div class="track slots"></div></div>`).join('')}</div>
- <p class="keys">${[['in',tr('사람 있음','Occupied','在室')],['gap',tr('기록 없음(미상)·보류','No record (unknown), held','記録なし（不明）・保留')],['free',tr('되찾은 시간','Won back','取り戻した時間')],['clash',tr('잘못된 해제','Wrong release','誤った解除')]].map(([k,t])=>`<span class="k ${k}">${t}</span>`).join('')}</p>
+ <p class="keys">${[['in',tr('사람 있음','Occupied','在室')],['gap',tr('기록 없음(미상)·보류','No record (unknown), held','記録なし（不明）・保留')],['free',tr('확보한 시간','Won back','取り戻した時間')],['clash',tr('잘못 취소한 예약','Wrong release','誤った解除')]].map(([k,t])=>`<span class="k ${k}">${t}</span>`).join('')}</p>
  </section>
  <section class="card" id="quiet">
  <label class="check"><input type="checkbox" id="quietOn"><span>${tr('센서가 1시간 멈췄다고 가정','Assume the sensor was silent for an hour','センサーが1時間止まったと仮定')}</span></label>
@@ -32,8 +32,8 @@
  <p><small id="eveningNote"></small></p>
  </section>
  <details class="fold" id="dayMethod"><summary>${tr('자료와 계산 방식','Data and method','データと計算方法')}</summary>
- <p>${tr('판정에는 센서 추정만 쓰고, 결과가 맞았는지는 실제 인원 기록으로 확인합니다. 유예 시간 내내 비어 보이면 해제합니다. 예약이 끝나기 전에 사람이 기록되면 잘못된 해제입니다.','The rule only sees the sensor estimate. The recorded headcount decides afterwards whether it was right. A booking is released once the room has looked empty for the whole wait. If anybody is recorded before the booking ends, the release was wrong.','判定にはセンサー推定だけを使い、正しかったかは実際の人数記録で確かめます。猶予の間ずっと空室に見えれば解除します。予約の終了前に人が記録されれば誤った解除です。')}</p>
- <p>${tr('60초 넘게 기록이 끊기면 미상입니다. 장애 시 보류는 그때 유예를 처음부터 다시 재고, 시간 기준은 빈 것으로 봅니다. 해제 뒤 기록이 없는 시간은 되찾은 시간에 넣지 않습니다.','More than 60 seconds without a sample is unknown. Hold on outage then restarts the wait, while Timed release treats it as empty. Unrecorded time after a release is not counted as won back.','60秒を超えて記録が途切れると不明です。障害時は保留はそこで猶予を測り直し、時間基準は空室とみなします。解除後の記録がない時間は取り戻した時間に含めません。')}</p>
+ <p>${tr('센서 추정값으로 방이 대기 시간 내내 비어 보이면 가상 예약을 취소합니다. 실제 인원 기록에서 취소 당시 사람이 있었거나 예약 종료 전에 누군가 들어왔다면 잘못 취소한 예약으로 셉니다.','The rule only sees the sensor estimate. The recorded headcount decides afterwards whether it was right. A booking is released once the room has looked empty for the whole wait. If anybody is recorded before the booking ends, the release was wrong.','判定にはセンサー推定だけを使い、正しかったかは実際の人数記録で確かめます。猶予の間ずっと空室に見えれば解除します。予約の終了前に人が記録されれば誤った解除です。')}</p>
+ <p>${tr('60초 넘게 기록이 끊기면 미상입니다. 장애 시 보류는 그때 유예를 처음부터 다시 재고, 시간 기준은 빈 것으로 봅니다. 잘못 취소한 예약은 제외하고, 취소 후 빈방으로 기록된 시간만 다른 팀이 쓸 수 있는 시간으로 셉니다. 기록이 없는 시간은 제외합니다.','More than 60 seconds without a sample is unknown. Hold on outage then restarts the wait, while Timed release treats it as empty. Unrecorded time after a release is not counted as won back.','60秒を超えて記録が途切れると不明です。障害時は保留はそこで猶予を測り直し、時間基準は空室とみなします。解除後の記録がない時間は取り戻した時間に含めません。')}</p>
  <p>${tr('세 날짜 모두 같은 방의 기록입니다. 예약과 센서 장애는 가정입니다. 12월 22일에 학습한 조도 기준을 세 날짜에 똑같이 적용했습니다.','All three dates use the same room and the same light model fitted on 22 December. Bookings and the added outage are hypothetical.','3日とも同じ部屋で、12月22日に学習した照度の基準を使います。予約とセンサー停止は仮定です。')}</p>
  <p><small>Singh, A. &amp; Chaudhari, S. (2018). <a href="https://doi.org/10.24432/C5P605" target="_blank" rel="noopener">Room Occupancy Estimation</a> · UCI Machine Learning Repository · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${tr('12월 23일의 시각과 인원, 조도 추정을 구간으로 묶었습니다.','Times, headcount and light-based estimates of 23 December, merged into runs.','12月23日の時刻・人数・照度推定を区間にまとめました。')}</small></p></details>`
  const halves=Array.from(el('dayTracks').children,(box,i)=>({from:(9+6*i)*3600,to:(15+6*i)*3600,box,find:name=>box.querySelector('.'+name)}))
@@ -74,14 +74,14 @@
   const back=whole(b.back)
   if(b.kind==='wrong'){
    const people=measured.countAt(runs,b.after)
-   return b.inside?tr(`${hm(b.at)}에 해제했지만 그때 ${b.people}명이 안에 있었습니다. 잘못된 해제입니다.`,`Released at ${hm(b.at)} while ${b.people} ${b.people===1?'person was':'people were'} inside. The release was wrong.`,`${hm(b.at)}に解除しましたが、そのとき${b.people}人が中にいました。誤った解除です。`):
-    tr(`${hm(b.at)}에 해제했는데 ${hm(b.after)}에 ${people}명이 왔습니다. 잘못된 해제입니다.`,`Released at ${hm(b.at)}, but ${people} ${people===1?'person':'people'} came at ${hm(b.after)}. The release was wrong.`,`${hm(b.at)}に解除しましたが、${hm(b.after)}に${people}人が来ました。誤った解除です。`)
+   return b.inside?tr(`${hm(b.at)}에 가상 예약을 취소했지만 그때 ${b.people}명이 안에 있었습니다. 이 예약은 유지했어야 합니다.`,`Released at ${hm(b.at)} while ${b.people} ${b.people===1?'person was':'people were'} inside. The release was wrong.`,`${hm(b.at)}に解除しましたが、そのとき${b.people}人が中にいました。誤った解除です。`):
+    tr(`${hm(b.at)}에 가상 예약을 취소했는데 ${hm(b.after)}에 ${people}명이 왔습니다. 이 예약은 유지했어야 합니다.`,`Released at ${hm(b.at)}, but ${people} ${people===1?'person':'people'} came at ${hm(b.after)}. The release was wrong.`,`${hm(b.at)}に解除しましたが、${hm(b.after)}に${people}人が来ました。誤った解除です。`)
   }
-  if(b.kind==='freed')return (b.first===null?tr(`${hm(b.at)}에 해제했고 ${hm(b.end)}까지 아무도 오지 않았습니다. ${back}분을 되찾았습니다.`,`Released at ${hm(b.at)} and nobody came until ${hm(b.end)}. ${back} minutes won back.`,`${hm(b.at)}に解除し、${hm(b.end)}まで誰も来ませんでした。${back}分を取り戻しました。`):
-   tr(`${hm(b.last)}에 모두 나갔고 ${hm(b.at)}에 해제해 ${back}분을 되찾았습니다.`,`Everybody left at ${hm(b.last)}. Released at ${hm(b.at)}, ${back} minutes won back.`,`${hm(b.last)}に全員が退室し、${hm(b.at)}に解除して${back}分を取り戻しました。`))+
+  if(b.kind==='freed')return (b.first===null?tr(`${hm(b.at)}에 해제했고 ${hm(b.end)}까지 아무도 오지 않았습니다. ${back}분을 확보했습니다.`,`Released at ${hm(b.at)} and nobody came until ${hm(b.end)}. ${back} minutes won back.`,`${hm(b.at)}に解除し、${hm(b.end)}まで誰も来ませんでした。${back}分を取り戻しました。`):
+   tr(`${hm(b.last)}에 모두 나갔고 ${hm(b.at)}에 해제해 ${back}분을 확보했습니다.`,`Everybody left at ${hm(b.last)}. Released at ${hm(b.at)}, ${back} minutes won back.`,`${hm(b.last)}に全員が退室し、${hm(b.at)}に解除して${back}分を取り戻しました。`))+
    (b.blank?gap+tr(`기록이 없는 ${whole(b.blank)}분은 세지 않았습니다.`,`${whole(b.blank)} unrecorded minute${whole(b.blank)===1?' is':'s are'} not counted.`,`記録のない${whole(b.blank)}分は数えていません。`):'')
   if(b.kind==='held')return tr('센서 값이 없어 유예를 다시 재느라 해제하지 않았습니다. ','Without a sensor reading the wait restarted, so nothing was released. ','センサーの値がなく猶予を測り直したため、解除しませんでした。')+
-   (b.mistake?tr('해제했다면 잘못된 해제였습니다.','A release would have been wrong.','解除していれば誤った解除でした。'):tr(`실제로는 비어 있어 ${whole(b.missed)}분을 되찾지 못했습니다.`,`The room was empty, so ${whole(b.missed)} minutes were not won back.`,`実際は空室で、${whole(b.missed)}分を取り戻せませんでした。`))
+   (b.mistake?tr('예약을 취소했다면 이 방을 쓰는 팀이 피해를 봤을 겁니다.','A release would have been wrong.','解除していれば誤った解除でした。'):tr(`실제로는 비어 있어 ${whole(b.missed)}분을 확보하지 못했습니다.`,`The room was empty, so ${whole(b.missed)} minutes were not won back.`,`実際は空室で、${whole(b.missed)}分を取り戻せませんでした。`))
   if(!selected)return b.first===null?tr('아무도 오지 않았지만 예약을 끝까지 유지했습니다.','Nobody came, but the booking was kept to the end.','誰も来ませんでしたが、予約を最後まで維持しました。'):tr('사람이 있었고 예약을 유지했습니다.','The room was used and the booking was kept.','利用があり、予約を維持しました。')
   return b.first===null?tr('비어 있었지만 유예가 끝나기 전에 예약이 끝났습니다.','The room was empty, but the booking ended before the wait did.','空室でしたが、猶予の前に予約が終わりました。'):tr('유예 시간만큼 계속 빈 적이 없어 해제하지 않았습니다.','The room never looked empty for the whole wait, so it was kept.','猶予の間ずっと空室になることがなく、解除しませんでした。')
  }
@@ -113,8 +113,8 @@
   el('slotSource').textContent=tr(`원본 기록에서 ${hm(at)} 보기 ↗`,`See ${hm(at)} in the original record ↗`,`元の記録で${hm(at)}を見る ↗`)
  }
  function paintJump(list,picked){
-  const groups=[[tr('잘못된 해제','Wrong releases','誤った解除'),list.filter(b=>b.kind==='wrong')],[tr('보류','Held','保留'),list.filter(b=>b.kind==='held')]].filter(([,items])=>items.length)
-  el('slotJump').innerHTML=groups.map(([name,items])=>`<div role="group" aria-label="${name}"><span>${name}</span>${items.map(b=>`<button type="button" data-start="${b.start}" aria-pressed="${b===picked}">${hm(b.start)}</button>`).join('')}</div>`).join('')||`<span>${selected?tr('잘못된 해제와 보류가 없습니다.','No wrong or held release.','誤った解除と保留はありません。'):tr('해제한 예약이 없습니다.','No booking was released.','解除した予約はありません。')}</span>`
+  const groups=[[tr('잘못 취소한 예약','Wrong releases','誤った解除'),list.filter(b=>b.kind==='wrong')],[tr('보류','Held','保留'),list.filter(b=>b.kind==='held')]].filter(([,items])=>items.length)
+  el('slotJump').innerHTML=groups.map(([name,items])=>`<div role="group" aria-label="${name}"><span>${name}</span>${items.map(b=>`<button type="button" data-start="${b.start}" aria-pressed="${b===picked}">${hm(b.start)}</button>`).join('')}</div>`).join('')||`<span>${selected?tr('잘못 취소하거나 판단을 보류한 예약이 없습니다.','No wrong or held release.','誤った解除と保留はありません。'):tr('해제한 예약이 없습니다.','No booking was released.','解除した予約はありません。')}</span>`
  }
  function paintEvenings(wait,outage){
   const minutes=n=>tr(n+'분',n+' min',n+'分')
@@ -128,21 +128,21 @@
    const r=now.days[i]
    const card=node('div','evening')
    card.setAttribute('role','listitem')
-   const count=node('strong',r.wrong?'hasWrong':'',tr('오해제 ','Wrong releases ','誤解除 ')+r.wrong)
+   const count=node('strong',r.wrong?'hasWrong':'',tr('잘못 취소한 예약 ','Wrong releases ','誤解除 ')+r.wrong)
    const bar=node('progress')
    bar.max=5*3600;bar.value=r.back
-   bar.setAttribute('aria-label',date+' · '+tr('회수 시간','Recovered time','回収時間'))
+   bar.setAttribute('aria-label',date+' · '+tr('확보한 시간','Recovered time','回収時間'))
    bar.setAttribute('aria-valuetext',minutes(whole(r.back)))
    const note=tr('사용 ','Occupied ','在室 ')+minutes(whole(r.occupied))+' · '+tr('미상 ','Unknown ','不明 ')+minutes(whole(r.unknown))
-   card.append(node('b','',date),count,node('span','',tr('회수 ','Recovered ','回収 ')+minutes(whole(r.back))),bar,node('small','',note))
+   card.append(node('b','',date),count,node('span','',tr('확보 ','Recovered ','回収 ')+minutes(whole(r.back))),bar,node('small','',note))
    return card
   }))
   const change=el('eveningTry')
   change.hidden=!next
   el('eveningTrade').hidden=!selected
   const summary=tr('세 날짜 합계','Three dates combined','3日間の合計')
-  const mistakes=tr('잘못된 해제','Wrong releases','誤解除')
-  const reclaimed=tr('회수 시간','Recovered','回収時間')
+  const mistakes=tr('잘못 취소한 예약','Wrong releases','誤解除')
+  const reclaimed=tr('확보한 시간','Recovered','回収時間')
   el('eveningDelta').textContent=summary+' · '+mistakes+' '+now.wrong+(next?' → '+next.wrong:'')+' · '+reclaimed+' '+minutes(whole(now.back))+(next?' → '+minutes(whole(next.back)):'')
   if(next){
    change.textContent=tr('유예를 ','Try a ','猶予を')+minutes(next.wait)+tr('으로 바꿔 보기',' wait','に変更して比較')
@@ -163,7 +163,7 @@
    const day=dayFor(rule,wait)
    return {back:whole(day.back),wrong:day.wrong.length,held:day.held.length}
   },
-  kept:()=>tr(`예약을 유지하면 잘못된 해제는 없지만, 기록상 비어 있던 ${recordedEmpty}분을 하나도 되찾지 못합니다.`,`Keeping every booking avoids wrong releases, but none of the ${recordedEmpty} minutes recorded as empty come back.`,`予約を維持すると誤った解除はありませんが、記録上空いていた${recordedEmpty}分は少しも取り戻せません。`),
+  kept:()=>tr(`예약을 유지하면 잘못 취소한 예약은 없지만, 기록상 비어 있던 ${recordedEmpty}분을 하나도 확보하지 못합니다.`,`Keeping every booking avoids wrong releases, but none of the ${recordedEmpty} minutes recorded as empty come back.`,`予約を維持すると誤った解除はありませんが、記録上空いていた${recordedEmpty}分は少しも取り戻せません。`),
   paint(){
    const list=bookings(),g=+el('g').value
    if(start===null)start=(list.find(b=>b.kind==='wrong')||list[0]).start
@@ -177,7 +177,7 @@
    el('quietRow').hidden=!on
    el('quietTime').textContent=span(from,from+3600)
    el('quietAt').setAttribute('aria-valuetext',span(from,from+3600))
-   const line=rule=>{const r=evidence.measured.result(rule,g);return `${policyNames[rule]}: ${tr(`${r.back}분 되찾고 ${r.wrong}건 잘못 해제`,`${r.back} min back, ${r.wrong} wrong`,`${r.back}分を回収、誤った解除${r.wrong}件`)}`}
+   const line=rule=>{const r=evidence.measured.result(rule,g);return `${policyNames[rule]}: ${tr(`${r.back}분 확보하고 ${r.wrong}건 잘못 취소`,`${r.back} min back, ${r.wrong} wrong`,`${r.back}分を回収、誤った解除${r.wrong}件`)}`}
    el('quietNote').textContent=on?tr('인원 기록은 그대로 두고 센서 추정만 지웠습니다. ','The headcount stays; only the estimate is removed. ','人数の記録はそのままで、センサー推定だけを消しました。')+'\n'+line(2)+'\n'+line(1):tr('센서가 멈춘 동안 두 방식이 어떻게 달라지는지 봅니다.','See how the two rules differ while the sensor is silent.','センサーが止まっている間、2つの方法がどう違うかを確かめます。')
   }
  }

@@ -12,7 +12,7 @@
   'fusion/arrival':t('조도와 CO₂ · 시작만','Light and CO₂ · start only','照度とCO₂・開始時のみ')
  }
  const headers=[t('신호와 규칙','Signals and rule','信号とルール'),t('오류 / 해제','Wrong / released','誤解除 / 解除'),t('오류율','Error rate','誤解除率'),t('확보 시간','Free time','空き時間')]
- const exampleTitle=t('잘못 해제한 한 사례','One incorrect release','誤解除の一例')
+ const exampleTitle=t('예약을 잘못 취소한 사례','One incorrect release','誤解除の一例')
  function timeline(example){
   if(!example)return ''
   const [at,votes,truth]=example,step=truth.length===60||votes.length===30?1:5
@@ -23,7 +23,7 @@
    <small>${t('실측 이용 기록','Reference occupancy','実測の在室')}</small>${band(truth)}
    <p>${t('녹색은 사람이 있던 시간, 회색은 비어 있던 시간입니다. 주황색 세로선이 해제 시점입니다.','Green means occupied, grey means empty. The orange line marks release.','緑は在室、灰色は空室、オレンジの線は解除時刻です。')} ${votes.includes('?')?t('주황색 칸은 신호 누락입니다.','Orange cells indicate missing inputs.','オレンジのマスは欠測です。'):''}</p>`
  }
- mount(t('기다리면 잘못된 해제가 줄어들까요?','Does waiting prevent incorrect releases?','待つと誤解除は減る？'),
+ mount(t('더 기다리면 예약을 잘못 취소하는 일이 줄어들까요?','Does waiting prevent incorrect releases?','待つと誤解除は減る？'),
  t('사무실 실측 기록에 가상 예약을 연달아 넣었습니다. 대기 시간을 바꿔 누군가 쓸 방을 잘못 풀어준 횟수와 확보한 시간을 비교하세요.','These are hypothetical back-to-back bookings on measured office data. Change the wait and compare errors with time recovered.','オフィスの実測記録に連続した仮の予約を設定しました。待ち時間を変えて誤解除と空き時間を比較します。'),
  [[t('평가 장소','Site','場所'),sites],[t('가상 예약','Booking','仮予約'),durations([30,60]),'30'],[t('대기 시간','Wait','待ち時間'),durations([5,10,15,20,25]),'10']],
  (site,length,wait)=>{
@@ -62,7 +62,7 @@
   }
   const explain=t('연속 공실은 예약 중 언제든 대기 시간만큼 비면 해제합니다. 시작만 확인하면 처음 대기 구간에 움직임이나 누락이 있을 때 예약을 끝까지 유지합니다.','Rolling releases after any continuous empty wait. Start only checks once and protects a booking if the initial wait includes presence or a gap.','連続空室では予約中いつでも待ち時間分空けば解除。開始時のみの場合は最初の待ち時間中に在室か欠測があると予約を保持します。')
   return {body:`<h3>${methods[chosen]}</h3><div class="stats">${stat(headers[1],num(wrong)+' / '+num(released))}${stat(headers[2],rate(wrong,released))}${stat(headers[3],num(minutes)+min)}</div>
-  <p>${methods[keys[0]]} ${t('대비 잘못된 해제','→ selected · change in errors','と比較した誤解除数の差')} ${delta(wrong-ref[5])} · ${headers[3]} ${delta(minutes-ref[8])}${min}</p>
+  <p>${methods[keys[0]]} ${t('대비 잘못 취소한 예약 수 변화','→ selected · change in errors','と比較した誤解除数の差')} ${delta(wrong-ref[5])} · ${headers[3]} ${delta(minutes-ref[8])}${min}</p>
   <p>${t('예약을 풀 때 이미 이용 중','In use at release','解除時に在室')} ${num(inside)} · ${t('예약을 푼 뒤 입실','Later arrivals','解除後に入室')} ${num(later)}</p>
   ${released&&ref[4]&&wrong/released>ref[5]/ref[4]?`<p class="caution">${t('해제 건당 오류 비율은 첫 행보다 높습니다.','The error rate per release exceeds the first row.','解除あたりの誤りの割合は最初の行より高くなります。')}</p>`:''}
   ${decision()}<div class="decision labels">${headers.map(h=>`<span>${h}</span>`).join('')}</div>${keys.map(row).join('')}

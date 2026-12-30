@@ -331,7 +331,7 @@ else {
     cells[2].textContent=stats.excess+'분'
     cells[3].textContent=stats.unknown+'분'
    }
-   say('through',i+'시대까지 누적',`Total up to ${String(i).padStart(2,'0')}:59`,`${i}時台までの累計`)
+   say('through',i+'시 59분까지 누적',`Total up to ${String(i).padStart(2,'0')}:59`,`${i}時台までの累計`)
    for(const btn of byId('windows').children)btn.setAttribute('aria-pressed',Number(btn.dataset.hour)===i)
    const key=byId('case').value
    const chosen=comparison[i][key]
@@ -381,9 +381,9 @@ else {
     (guide.missed?`${guide.missed} min were not received, so nothing is known about them.`:guide.added&&!guide.change?'Readings stay above the limit, but the state is unchanged, so no switch is added.':guide.change?`The last valid decision changed to ${boost?'more ventilation':'standby'}.`:'Compare the readings and the decision separately.'),
     (guide.first?'最初の時間・比較の基準':`切替 +${guide.change}回・基準超過の推定 +${guide.added}分`)+'。'+
     (guide.missed?`未受信の${guide.missed}分は、超過したかどうか分かりません。`:guide.added&&!guide.change?'基準を超える値が続いても、状態が同じなら切替は増えません。':guide.change?`直前の有効な判断から${boost?'換気強化':'待機'}に変わりました。`:'観測値と換気の判断を分けて比べてください。'))
-   byId('choice').textContent=i<8?'08시부터 수신 조건이 달라집니다.':i<10?
-    '초과 추정이 짧아도 공기가 개선됐다고 볼 수 없습니다. 10시 복구와 비교하세요.':
-    '강화 시점은 원본 08시, 지연 09시, 누락 10시입니다. 하루 전환은 모두 2회입니다. 전환을 줄이려는 경우에도 첫 강화가 늦어지는지 함께 확인하세요. 환기 효과는 추정하지 않습니다.'
+   byId('choice').textContent=i<8?'08:00부터 09:59까지 CO₂ 측정값이 누락되거나 30분 늦게 오는 상황을 가정합니다.':i<10?
+    'CO₂ 기준을 넘은 시간이 짧게 집계돼도 공기가 좋아졌다는 뜻은 아닙니다. 수신이 정상으로 돌아오는 10시와 비교하세요.':
+    '환기를 처음 강화하는 시각은 원본 기록에서 08시, 30분 지연 시 09시, 누락 시 10시입니다. 하루 동안 환기 상태는 세 경우 모두 2회 바뀝니다. 전환을 줄이려는 경우에도 첫 강화가 늦어지는지 함께 확인하세요. 환기 효과는 추정하지 않습니다.'
    byId('impact').textContent=i===8||i===9?'가정 적용 중 · '+comparison[i].full.status+' → 누락 시 보류 / 지연 시 '+comparison[i].delay.status:i>=10?'10시 수신 복구 · 이전 미수신 구간은 유지':'가정 적용 전 · 현재 판단 동일'
     window.showHour?.(i)
   }

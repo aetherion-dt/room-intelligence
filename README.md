@@ -189,7 +189,7 @@ In the staff view, select a room to reserve it. Expand your reservations to canc
 
 ## Compare release policies under a false-release limit
 
-In the [local policy simulator](index.html), open **비용과 추천** and set **허용할 잘못된 해제** to the maximum number of mistaken releases among the six synthetic bookings. The preview compares the current result with the best eligible result across three policies and every whole-minute grace period from 5 to 25. Ties favor fewer mistakes, then fewer displaced people, then holding offline rooms. Seating and walking costs are evaluated separately. Select **추천 적용** to try the policy and **되돌리기** to restore the previous policy and grace period.
+In the [local policy simulator](index.html), open **비용과 추천** and set **잘못 취소한 예약의 허용 한도(건)** to the maximum number of mistaken releases among the six synthetic bookings. The preview compares the current result with the best eligible result across three policies and every whole-minute grace period from 5 to 25. Ties favor fewer mistakes, then fewer displaced people, then holding offline rooms. Seating and walking costs are evaluated separately. Select **추천 적용** to try the policy and **되돌리기** to restore the previous policy and grace period.
 
 With the default outage and 14-minute arrival, a zero-error limit recovers 46 room-minutes. Allowing one mistake recovers 92 room-minutes but displaces three people from C. These comparisons use known simulated arrivals. They cannot guarantee future performance.
 

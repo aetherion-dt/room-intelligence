@@ -38,17 +38,17 @@ const ruleButtons=policyNames.map((name,i)=>{
  return b
 })
 const gap=tr(' ',' ','')
-const wrongText=n=>tr(`잘못된 해제 ${n}건`,`${n} wrong release${n===1?'':'s'}`,`誤った解除 ${n}件`)
+const wrongText=n=>tr(`잘못 취소한 예약 ${n}건`,`${n} wrong release${n===1?'':'s'}`,`誤った解除 ${n}件`)
 function answer(points,now){
  const {wait,back,wrong}=now
  if(!selected)return [evidence[shown].kept(),null]
- const first=wrong?tr(`${wait}분 기다리면 ${back}분을 되찾고 ${wrong}건을 잘못 해제합니다.`,`Waiting ${wait} minutes wins back ${back} minutes and makes ${wrong} wrong release${wrong===1?'':'s'}.`,`${wait}分待つと${back}分を取り戻し、${wrong}件を誤って解除します。`):
-  tr(`${wait}분 기다리면 ${back}분을 되찾고 잘못된 해제는 없습니다.`,`Waiting ${wait} minutes wins back ${back} minutes with no wrong release.`,`${wait}分待つと${back}分を取り戻し、誤った解除はありません。`)
+ const first=wrong?tr(`${wait}분 기다리면 다른 팀이 ${back}분 더 쓸 수 있지만, 예약 ${wrong}건이 잘못 취소됩니다.`,`Waiting ${wait} minutes wins back ${back} minutes and makes ${wrong} wrong release${wrong===1?'':'s'}.`,`${wait}分待つと${back}分を取り戻し、${wrong}件を誤って解除します。`):
+  tr(`${wait}분 기다리면 다른 팀이 ${back}분 더 쓸 수 있습니다. 잘못 취소한 예약은 없습니다.`,`Waiting ${wait} minutes wins back ${back} minutes with no wrong release.`,`${wait}分待つと${back}分を取り戻し、誤った解除はありません。`)
  const safer=measured.safer(points,wait),shorter=measured.shorter(points,wait)
- if(safer)return [first+gap+(safer.wrong?tr(`${safer.wait}분이면 ${safer.wrong}건으로 줄고, 되찾는 시간은 ${safer.back}분이 됩니다.`,`At ${safer.wait} minutes it drops to ${safer.wrong}, and ${safer.back} minutes come back.`,`${safer.wait}分なら${safer.wrong}件に減り、取り戻す時間は${safer.back}分になります。`):
-  tr(`${safer.wait}분이면 잘못된 해제가 없어지고 ${safer.back}분을 되찾습니다.`,`At ${safer.wait} minutes there is none, and ${safer.back} minutes come back.`,`${safer.wait}分なら誤った解除はなくなり、${safer.back}分を取り戻せます。`)),safer.wait]
- if(shorter)return [first+gap+tr(`${shorter.wait}분으로 줄여도 잘못된 해제는 늘지 않고 ${shorter.back}분을 되찾습니다.`,`${shorter.wait} minutes makes no more mistakes and wins back ${shorter.back}.`,`${shorter.wait}分に縮めても誤った解除は増えず、${shorter.back}分を取り戻せます。`),shorter.wait]
- return [first+gap+(wrong?tr(`25분까지 늘려도 ${wrong}건은 남습니다.`,`${wrong} remain${wrong===1?'s':''} even at 25 minutes.`,`25分まで延ばしても${wrong}件は残ります。`):tr('잘못된 해제 없이 가장 짧은 유예입니다.','This is the shortest wait without a wrong release.','誤った解除のない最短の猶予です。')),null]
+ if(safer)return [first+gap+(safer.wrong?tr(`${safer.wait}분으로 늘리면 잘못 취소한 예약은 ${safer.wrong}건으로 줄고, 다른 팀이 쓸 수 있는 시간은 ${safer.back}분이 됩니다.`,`At ${safer.wait} minutes it drops to ${safer.wrong}, and ${safer.back} minutes come back.`,`${safer.wait}分なら${safer.wrong}件に減り、取り戻す時間は${safer.back}分になります。`):
+  tr(`${safer.wait}분이면 잘못 취소한 예약이 없어지고 ${safer.back}분을 확보합니다.`,`At ${safer.wait} minutes there is none, and ${safer.back} minutes come back.`,`${safer.wait}分なら誤った解除はなくなり、${safer.back}分を取り戻せます。`)),safer.wait]
+ if(shorter)return [first+gap+tr(`${shorter.wait}분으로 줄여도 잘못 취소한 예약은 늘지 않고 ${shorter.back}분을 확보합니다.`,`${shorter.wait} minutes makes no more mistakes and wins back ${shorter.back}.`,`${shorter.wait}分に縮めても誤った解除は増えず、${shorter.back}分を取り戻せます。`),shorter.wait]
+ return [first+gap+(wrong?tr(`25분까지 기다려도 예약 ${wrong}건이 잘못 취소됩니다.`,`${wrong} remain${wrong===1?'s':''} even at 25 minutes.`,`25分まで延ばしても${wrong}件は残ります。`):tr('이보다 짧게 기다리면 잘못 취소하는 예약이 생깁니다.','This is the shortest wait without a wrong release.','誤った解除のない最短の猶予です。')),null]
 }
 // Hold a reference from the current evidence set. Re-evaluate both waits
 // on the same inputs whenever the schedule or sensor assumptions change.
@@ -99,7 +99,7 @@ function drawRule(){
   if(column.firstChild.childElementCount!==wrong)column.firstChild.replaceChildren(...Array.from({length:wrong},()=>node('i')))
  })
  el('gv').textContent=minutesText(g)
- el('g').setAttribute('aria-valuetext',`${minutesText(g)}, ${tr(`${now.back}분 되찾음`,`${now.back} minutes won back`,`${now.back}分を回収`)}, ${wrongText(now.wrong)}`)
+ el('g').setAttribute('aria-valuetext',`${minutesText(g)}, ${tr(`${now.back}분 확보`,`${now.back} minutes won back`,`${now.back}分を回収`)}, ${wrongText(now.wrong)}`)
  const [text,next]=answer(points,now)
  previewWait(points,now,next,top)
  el('answer').textContent=text
@@ -108,7 +108,7 @@ function drawRule(){
  better.textContent=!selected?tr('유예를 쓰지 않는 방식입니다','This rule has no wait','猶予を使わない方法です'):next===null?tr('더 나은 유예가 없습니다','No better wait','これより良い猶予はありません'):tr(`${next}분으로 바꾸기`,`Use ${next} minutes`,`${next}分にする`)
  better.onclick=()=>{if(!pinned)pinned={shown,selected,wait:g};el('g').value=next;draw();el('g').focus({preventScroll:true})}
  el('nowWait').textContent=tr(`유예 ${g}분`,`${g} min wait`,`猶予 ${g}分`)
- el('nowResult').textContent=selected?tr(`${now.back}분 되찾음`,`${now.back} min back`,`${now.back}分を回収`)+'\n'+wrongText(now.wrong):policyNames[0]
+ el('nowResult').textContent=selected?tr(`${now.back}분 확보`,`${now.back} min back`,`${now.back}分を回収`)+'\n'+wrongText(now.wrong):policyNames[0]
  el('less').disabled=g===5
  el('more').disabled=g===25
  ruleButtons.forEach((b,k)=>{
@@ -150,10 +150,10 @@ const axis=node('div','lane axis'),hours=node('div','track hours')
 hours.append(...['09:00','09:15','09:30','09:45','10:00'].map(t=>node('span','',t)))
 axis.append(node('span','',tr('점을 끌어 B실 도착을 바꾸세요','Drag the dot to change when B arrives','点を動かしてB室の到着を変更')),hours)
 el('lanes').append(axis)
-el('laneKeys').innerHTML=[['wait',tr('기다리는 동안','Waiting','待っている間')],['free',tr('되찾은 시간','Won back','取り戻した時間')],['in',tr('사용 중','In use','使用中')],['clash',tr('잘못된 해제','Wrong release','誤った解除')],['gap',tr('센서 미상','Sensor unknown','センサー不明')]].map(([k,t])=>`<span class="k ${k}">${t}</span>`).join('')
+el('laneKeys').innerHTML=[['wait',tr('기다리는 동안','Waiting','待っている間')],['free',tr('확보한 시간','Won back','取り戻した時間')],['in',tr('사용 중','In use','使用中')],['clash',tr('잘못 취소한 예약','Wrong release','誤った解除')],['gap',tr('센서 미상','Sensor unknown','センサー不明')]].map(([k,t])=>`<span class="k ${k}">${t}</span>`).join('')
 function roomStory(r,g){
  const who=r.arrival===null?tr('노쇼','No-show','未利用'):r.arrival?tr(`${r.arrival}분 늦음`,`${r.arrival} min late`,`${r.arrival}分遅れ`):tr('정시 도착','On time','定刻')
- const [state,tone]=r.error?[tr('잘못 해제','Wrong release','誤った解除'),'wrong']:r.release?[tr(`${60-g}분 되찾음`,`${60-g} min back`,`${60-g}分を回収`),'ok']:
+ const [state,tone]=r.error?[tr('잘못 취소','Wrong release','誤った解除'),'wrong']:r.release?[tr(`${60-g}분 확보`,`${60-g} min back`,`${60-g}分を回収`),'ok']:
   selected===2&&r.offline?[tr('센서 미상 · 보류','Unknown, held','不明のため保留'),'held']:
   r.arrival===null?[tr('빈 채로 유지','Kept empty','空室のまま維持'),'held']:[tr('유지','Kept','維持'),'']
  return {who:`${who} · ${peopleText(r.people)}`,state,tone}
@@ -207,7 +207,7 @@ function inspectBooking(){
    tr('예약팀 미도착으로 반환','Released while the booking team was absent','予約者不在で開放')
   if(r.offline)note+=' · '+signal
  }else if(phase==='displaced'){
-  note=timeAt(r.arrival)+tr(' 도착',' arrival',' 到着')+' · '+timeAt(cutoff)+tr(' 잘못 해제',' wrong release',' 誤解除')
+  note=timeAt(r.arrival)+tr(' 도착',' arrival',' 到着')+' · '+timeAt(cutoff)+tr(' 잘못 취소',' wrong release',' 誤解除')
   if(r.offline)note+=' · '+signal
  }else if(phase==='entered')note=timeAt(r.arrival)+' · '+signal
  instant.textContent=timeAt(t)
@@ -278,12 +278,12 @@ function showPriorities(scores,current,g,weights){
  el('queue').innerHTML=groups.map(({apply,rooms},i)=>{
   const [r]=rooms,sum=key=>rooms.reduce((n,x)=>n+Number(x[key]),0),missing=sum('missing'),moved=rooms.reduce((n,x)=>n+(x.error?x.moved:0),0),missed=sum('missed')
   const flags=[missing?tr(`${missing}명 앉을 자리 없음`,`${missing} without a seat`,`${missing}人の席なし`):'',moved?tr(`${moved}명을 잘못 내보냄`,`${moved} wrongly sent away`,`${moved}人を誤って退出`):'',
-   r.offline?tr('센서 장애','sensor down','センサー障害'):'',missed?tr(`${missed*(60-g)}분 못 되찾음`,`${missed*(60-g)} min not won back`,`${missed*(60-g)}分が未回収`):''].filter(Boolean)
+   r.offline?tr('센서 장애','sensor down','センサー障害'):'',missed?tr(`빈 채로 ${missed*(60-g)}분`,`${missed*(60-g)} min not won back`,`${missed*(60-g)}分が未回収`):''].filter(Boolean)
   let effect=''
   if(r.preview){
    const next=assignSeats(r.preview,el('closed').checked,+el('limit').value,+el('speed').value,plan)
    const after=recoveryCost(next,...weights)
-   effect=`<small>${tr('6실 합계','All six rooms','6室合計')} · ${tr('되찾은 시간','won back','回収')} ${current.minutes} → ${r.preview.minutes}${tr('분',' min','分')}, ${tr('잘못된 해제','wrong','誤り')} ${current.errors} → ${r.preview.errors}, ${tr('순점수','net','純点数')} ${pointsText(before.net)} → ${pointsText(after.net)}</small>`
+   effect=`<small>${tr('6실 합계','All six rooms','6室合計')} · ${tr('확보한 시간','won back','回収')} ${current.minutes} → ${r.preview.minutes}${tr('분',' min','分')}, ${tr('잘못 취소한 예약','wrong','誤り')} ${current.errors} → ${r.preview.errors}, ${tr('순점수','net','純点数')} ${pointsText(before.net)} → ${pointsText(after.net)}</small>`
   }
   const ids=rooms.map(x=>x.room),name=tr(ids.join('·')+'실',(ids.length>1?'Rooms ':'Room ')+ids.join(', '),ids.join('・')+'室')
   return `<li><p><b>${i+1}. ${name}</b> · ${flags.join(' · ')}</p>${apply?`<button type="button" data-apply="${apply}">${adviceText(r.action)}</button>`:`<p>${adviceText(r.action)}</p>`}${effect}</li>`
@@ -308,7 +308,7 @@ function compareRooms(data,g,weights){
   const cells=scores.map(c=>c[j]),differs=cells.some(c=>c.release!==base.release)
   if(differs)changed.push(base.room)
   if(!differs&&el('diffOnly').checked)return
-  rows.push(`<tr><th scope="row">${base.room}${base.offline?`<small>${tr('장애','down','障害')}</small>`:''}</th>${cells.map((c,i)=>`<td${mark(i)}><span class="${c.error?'wrong':c.release?'ok':''}">${c.error?tr(`잘못 해제 ${c.moved}명`,`Wrong, ${c.moved} people`,`誤解除 ${c.moved}人`):c.release?tr(`${c.minutes}분 되찾음`,`${c.minutes} min back`,`${c.minutes}分回収`):tr('유지','Kept','維持')}</span><small>${pointsText(c.net)}</small></td>`).join('')}</tr>`)
+  rows.push(`<tr><th scope="row">${base.room}${base.offline?`<small>${tr('장애','down','障害')}</small>`:''}</th>${cells.map((c,i)=>`<td${mark(i)}><span class="${c.error?'wrong':c.release?'ok':''}">${c.error?tr(`취소로 ${c.moved}명 이동`,`Wrong, ${c.moved} people`,`誤解除 ${c.moved}人`):c.release?tr(`${c.minutes}분 확보`,`${c.minutes} min back`,`${c.minutes}分回収`):tr('유지','Kept','維持')}</span><small>${pointsText(c.net)}</small></td>`).join('')}</tr>`)
  })
  el('compareBody').innerHTML=rows.join('')||`<tr><td colspan="4">${tr('세 방식의 판정이 모두 같습니다.','All three rules agree.','3つの方法の判定は同じです。')}</td></tr>`
  el('compareTitle').textContent=changed.length?tr(`방별 비교 · ${changed.join('·')}실에서 갈림`,`Room by room · differs in ${changed.join(', ')}`,`部屋別の比較 · ${changed.join('・')}室で違い`):tr('방별 비교 · 모두 같음','Room by room · no difference','部屋別の比較 · 違いなし')
@@ -324,7 +324,7 @@ function showCosts(data,g){
  const budget=+el('budget').value,rates=Array.from(el('roomRate').options,o=>Number(o.value))
  const {threshold,excess,minimum}=releaseThreshold(p,v.cost,budget,rates)
  el('threshold').textContent=excess?tr(`지금 조건은 허용한 건수를 ${excess}건 넘습니다.`,`The current setting exceeds your limit by ${excess}.`,`現在の条件は許容数を${excess}件超えています。`):
-  threshold===null?tr('되찾은 시간이 없어 손익을 따질 수 없습니다.','No time is won back, so there is nothing to weigh.','取り戻した時間がないため損益を計算できません。'):
+  threshold===null?tr('확보한 시간이 없어 손익을 따질 수 없습니다.','No time is won back, so there is nothing to weigh.','取り戻した時間がないため損益を計算できません。'):
   tr(`1실·분이 ${threshold.toFixed(2)}점을 넘으면 이득입니다.${minimum===null?' 고를 수 있는 점수로는 비용을 넘지 못합니다.':''}`,`It pays off above ${threshold.toFixed(2)} points per room-minute.${minimum===null?' No selectable value covers the cost.':''}`,`1室・1分が${threshold.toFixed(2)}点を超えると得です。${minimum===null?'選べる点数では費用を超えません。':''}`)
  advise(p,g)
 }
@@ -332,7 +332,7 @@ function advise(current,g){
  const best=recommendPolicy(+late.value,el('f').checked,+el('budget').value,g)
  const same=selected===best.index&&g===best.grace
  const name=best.index?tr(`${policyNames[best.index]}, 유예 ${best.grace}분`,`${policyNames[best.index]}, ${best.grace} minutes`,`${policyNames[best.index]}、猶予${best.grace}分`):policyNames[0]
- el('advice').textContent=tr('추천: ','Suggestion: ','推奨：')+name+' · '+tr(`되찾은 시간 ${current.minutes} → ${best.minutes}분, 잘못된 해제 ${current.errors} → ${best.errors}건`,`won back ${current.minutes} → ${best.minutes} min, wrong releases ${current.errors} → ${best.errors}`,`取り戻した時間 ${current.minutes} → ${best.minutes}分、誤った解除 ${current.errors} → ${best.errors}件`)
+ el('advice').textContent=tr('추천: ','Suggestion: ','推奨：')+name+' · '+tr(`확보한 시간 ${current.minutes} → ${best.minutes}분, 잘못 취소한 예약 ${current.errors} → ${best.errors}건`,`won back ${current.minutes} → ${best.minutes} min, wrong releases ${current.errors} → ${best.errors}`,`取り戻した時間 ${current.minutes} → ${best.minutes}分、誤った解除 ${current.errors} → ${best.errors}件`)
  el('applyPolicy').disabled=same
  el('applyPolicy').textContent=same?tr('이미 추천 설정입니다','Already in use','すでに推奨設定です'):tr('추천 적용','Apply','推奨を適用')
  el('applyPolicy').onclick=()=>{
@@ -355,7 +355,7 @@ evidence.six={
   const p=policyScores(wait,+late.value,el('f').checked)[rule]
   return {back:p.minutes,wrong:p.errors}
  },
- kept:()=>tr('예약을 유지하면 잘못된 해제는 없지만 노쇼 2실이 10:00까지 비어 있습니다.','Keeping every booking avoids wrong releases, but two no-show rooms stay empty until 10:00.','予約を維持すると誤った解除はありませんが、未利用の2室が10:00まで空いたままです。'),
+ kept:()=>tr('예약을 유지하면 잘못 취소한 예약은 없지만 노쇼 2실이 10:00까지 비어 있습니다.','Keeping every booking avoids wrong releases, but two no-show rooms stay empty until 10:00.','予約を維持すると誤った解除はありませんが、未利用の2室が10:00まで空いたままです。'),
  paint(){
   const g=+el('g').value,closed=el('closed').checked,limit=+el('limit').value,speed=+el('speed').value
   el('lv2').textContent=tr(limit+'석',String(limit),limit+'席')
@@ -374,7 +374,7 @@ function draw(){
  drawRule()
  evidence[shown].paint()
 }
-el('methodText').textContent=tr('모의 예약 6건의 도착 시각을 미리 알고 비교합니다. 유예가 끝날 때까지 감지가 없으면 해제하고, 뒤늦게 팀이 오면 잘못된 해제입니다. 시간 기준은 센서가 멈춘 방도 해제하고 장애 시 보류는 센서가 정상인 방만 판정합니다. 해제하자마자 다른 팀이 쓴다고 보고 10:00까지 남은 시간을 되찾은 시간으로 셉니다. 추천은 유예 5~25분과 세 방식 가운데 허용한 건수 안에서 되찾는 시간이 가장 긴 조합입니다. 걷는 시간은 합성 도면의 통로 길이를 보행 속도로 나눈 값이고, 먼저 온 팀부터 같은 줄에 앉힙니다.',
+el('methodText').textContent=tr('모의 예약 6건의 도착 시각을 미리 알고 비교합니다. 대기 시간이 지나도 사람이 감지되지 않으면 예약을 취소합니다. 실제로 방을 쓰는 팀의 예약까지 취소하면 잘못 취소한 건으로 셉니다. 시간 기준은 센서가 멈춘 방도 해제하고 장애 시 보류는 센서가 정상인 방만 판정합니다. 아무도 오지 않은 방에서만 예약 취소 시점부터 10:00까지를 다른 팀이 쓸 수 있는 시간으로 셉니다. 추천은 유예 5~25분과 세 방식 가운데 허용한 건수 안에서 확보하는 시간이 가장 긴 조합입니다. 걷는 시간은 합성 도면의 통로 길이를 보행 속도로 나눈 값이고, 먼저 온 팀부터 같은 줄에 앉힙니다.',
  'The arrival times of the six simulated bookings are known in advance. A room is released when nothing is detected during the wait. If the team arrives later, that release was wrong. Timed release also frees rooms whose sensor is down; Hold on outage judges only rooms with a working sensor. A waiting team is assumed to move in at once, so the time left until 10:00 counts as won back. The suggestion is the rule and wait from 5 to 25 minutes that wins back most within your limit. Walking time is the aisle length on the simulated plan divided by walking speed. Teams are seated in one row, first come first served.',
  '合成予約6件の到着時刻はあらかじめ分かっています。猶予が終わるまで検知がなければ解除し、後からチームが来れば誤った解除です。時間基準はセンサーが止まった部屋も解除し、障害時は保留は正常な部屋だけを判定します。解除後すぐ別のチームが使うと仮定し、10:00までの残りを取り戻した時間とします。推奨は猶予5〜25分と3つの方法のうち、許容数の範囲で取り戻す時間が最も長い組み合わせです。歩行時間は合成図面の通路の長さを歩行速度で割った値で、先に来たチームから同じ列に座ります。')
 for(const [id,step] of [['less',-1],['more',1]])el(id).onclick=()=>{el('g').value=+el('g').value+step;draw()}

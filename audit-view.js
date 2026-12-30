@@ -78,7 +78,7 @@
     ${rows}
    </div>
    </div><p>${note}</p>`,
-   note:`<p>Azizi et al. (2020) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5">Building and Environment · Fig. 5</a></p><p>${t('시간 비중으로 개별 미입실 건수나 오해제율을 알 수는 없습니다. 그림의 반올림된 비율을 사용합니다. 평균은 방별 비중을 같게 두고 합산한 뒤 선택한 기준으로 계산합니다.','Time shares cannot establish missed bookings or incorrect releases. Values are rounded in the figure. The mean weights rooms equally before normalizing by the selected denominator.','時間の比率から未入室の件数や誤解除率は求められません。図の丸められた割合を使用。各室を等しく重み付けしてから選択した基準で計算します。')}</p>`}
+   note:`<p>Azizi et al. (2020) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7531345/#fig5">Building and Environment · Fig. 5</a></p><p>${t('이 자료에는 회의실을 사용한 시간의 비율만 나옵니다. 예약 후 오지 않은 건수나 예약을 잘못 취소한 비율은 알 수 없습니다. 원본 그래프에서 반올림한 값을 사용하고, 각 방에 같은 가중치를 준 뒤 선택한 기준으로 평균을 냅니다.','Time shares cannot establish missed bookings or incorrect releases. Values are rounded in the figure. The mean weights rooms equally before normalizing by the selected denominator.','時間の比率から未入室の件数や誤解除率は求められません。図の丸められた割合を使用。各室を等しく重み付けしてから選択した基準で計算します。')}</p>`}
  })
  const block=document.createElement('details')
  block.className='localAudit'

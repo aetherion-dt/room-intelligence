@@ -10,7 +10,7 @@
  let active=1,show=true,view,lastPlan=null,score,plan,closed,speed,grace
  const choose=i=>window.choosePolicyRoom(i)
  const tint=r=>r.error?0xb84426:r.release?0x0c8069:r.offline?0x895925:0x405f83
- const state=r=>r.error?tr('잘못 푼 예약','Wrongly released','誤った解除'):r.release?tr('해제됨','Released','解除'):tr('유지','Kept','維持')
+ const state=r=>r.error?tr('잘못 취소한 예약','Wrongly released','誤った解除'):r.release?tr('해제됨','Released','解除'):tr('유지','Kept','維持')
  const pair=p=>plan?[30+(p.x-canvas.width/2)*unit(),-23-(p.y-canvas.height/2)*unit()]:[p[0],-p[1]]
  const unit=()=>Math.min(60/canvas.width,46/canvas.height)
  function locationOf(i){

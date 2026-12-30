@@ -1,7 +1,7 @@
 'use strict'
 // The title follows the open tab, so a link to one tab never shows the question of another.
 const questions={
- check:[['비어 보이는 예약, 해제해도 될까요?','Can this booking be released?','この予約は解除してよい？'],['R1과 R78을 눌러 이유를 비교해 보세요.','Press R1, then R78, and compare the reasons.','R1とR78を押して理由を比べます。']],
+ check:[['빈방처럼 보이는데 예약을 풀어도 될까요?','Can this booking be released?','この予約は解除してよい？'],['R1과 R78을 눌러 이유를 비교해 보세요.','Press R1, then R78, and compare the reasons.','R1とR78を押して理由を比べます。']],
  forecast:[['다음 주 회의실이 모자랄까요?','Will rooms run short next week?','来週、会議室は足りる？'],['요일을 바꿔 가장 붐비는 시간을 찾아보세요.','Change the day to find the busiest hour.','曜日を変えて一番混む時間を探します。']],
  archive:[['CO₂ 값이 늦게 오면 어떻게 될까요?','What if a CO₂ reading arrives late?','CO₂の値が遅れて届いたら？'],['‘30분 늦게’를 눌러 판단이 바뀌는지 보세요.','Press “30 min late” and see if the decision changes.','「30分 遅れ」で判断が変わるか見ます。']]
 }
@@ -31,18 +31,18 @@ function startTwin(){
  function tell(v,r){
   const n=v.minutes
   switch(v.kind){
-  case 'lost':return {state:tr('센서 끊김','Sensor lost','センサー断'),mark:tr('사람 수 모름','people unknown','人数不明'),badge:tr('그대로 둠','Keep','そのまま'),
+  case 'lost':return {state:tr('센서 끊김','Sensor lost','センサー断'),mark:tr('인원 확인 불가','people unknown','人数不明'),badge:tr('예약 유지','Keep','そのまま'),
    title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
    text:tr(`${stamp(v.since)}에 센서가 끊겨 지금 사람이 있는지 알 수 없습니다.`,`The sensor went silent at ${stamp(v.since)}, so nobody can tell whether people are inside.`,`${stamp(v.since)}にセンサーが途切れ、今、人がいるかどうか分かりません。`)}
-  case 'receivers':return {state:tr('수신기 끊김','Receivers out','受信機断'),mark:tr('확인 불가','not confirmed','確認不可'),badge:tr('그대로 둠','Keep','そのまま'),
+  case 'receivers':return {state:tr('수신기 끊김','Receivers out','受信機断'),mark:tr('확인 불가','not confirmed','確認不可'),badge:tr('예약 유지','Keep','そのまま'),
    title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
    text:tr(`천장 수신기 4개 중 ${v.online}개만 응답해 빈방인지 확정할 수 없습니다.`,`Only ${v.online} of 4 ceiling receivers respond, so an empty room cannot be confirmed.`,`天井の受信機4個のうち${v.online}個しか応答せず、無人と確定できません。`)}
-  case 'mixed':return {state:tr('신호 엇갈림','Mixed signals','信号が矛盾'),mark:tr('0명 · 기기 '+v.devices+'대','0 people · '+v.devices+' device'+(v.devices===1?'':'s'),'0人・機器'+v.devices+'台'),badge:tr('그대로 둠','Keep','そのまま'),
+  case 'mixed':return {state:tr('서로 다른 신호','Mixed signals','信号が矛盾'),mark:tr('0명 · 기기 '+v.devices+'대','0 people · '+v.devices+' device'+(v.devices===1?'':'s'),'0人・機器'+v.devices+'台'),badge:tr('예약 유지','Keep','そのまま'),
    title:tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
-   text:tr(`사람은 0명으로 나오지만 휴대폰 같은 기기가 ${v.devices}대 잡혀 서로 맞지 않습니다.`,`The count says nobody, yet ${v.devices} device${v.devices===1?', such as a phone, is':'s, such as phones, are'} heard in the room.`,`人数は0人ですが、スマートフォンなどの機器が${v.devices}台検出され、食い違っています。`)}
+   text:tr(`사람은 감지되지 않았지만 휴대폰 등 기기 ${v.devices}대의 신호가 잡힙니다.`,`The count says nobody, yet ${v.devices} device${v.devices===1?', such as a phone, is':'s, such as phones, are'} heard in the room.`,`人数は0人ですが、スマートフォンなどの機器が${v.devices}台検出され、食い違っています。`)}
   case 'free':return {state:tr(`빈 지 ${n}분`,`Empty ${n} min`,`無人${n}分`),mark:tr(`0명 · ${n}분째`,`0 people · ${n} min`,`0人・${n}分`),badge:tr('해제 가능','Can release','解除可'),
    title:tr('해제할 수 있습니다','Can be released','解除できます'),
-   text:v.visited==null?tr(`${n}분 동안 계속 비어 있었고 체크인도 기기 신호도 없습니다. 방을 확인한 뒤 해제하세요.`,`Empty for ${n} minutes in a row, with no check-in and no device heard. Look into the room, then release it.`,`${n}分続けて無人で、チェックインも機器の信号もありません。部屋を確かめてから解除してください。`):
+   text:v.visited==null?tr(`${n}분 동안 계속 비어 있었고 체크인도 기기 신호도 없습니다. 직접 빈방인지 확인한 뒤 예약을 푸세요.`,`Empty for ${n} minutes in a row, with no check-in and no device heard. Look into the room, then release it.`,`${n}分続けて無人で、チェックインも機器の信号もありません。部屋を確かめてから解除してください。`):
     tr(`${stamp(v.visited)}에 가서 확인한 뒤로 ${n}분 동안 계속 비어 있었습니다.`,`Empty for ${n} minutes in a row since the visit at ${stamp(v.visited)}.`,`${stamp(v.visited)}に現地で確認してから${n}分続けて無人です。`)}
   case 'waiting':return {state:tr(`빈 지 ${n}분`,`Empty ${n} min`,`無人${n}分`),mark:tr(`0명 · ${n}분째`,`0 people · ${n} min`,`0人・${n}分`),badge:tr('기다림','Wait','待機'),
    title:v.until?tr('조금 더 기다립니다','Wait a little longer','もう少し待ちます'):tr('예약을 그대로 둡니다','Keep this booking','予約はそのまま残します'),
@@ -103,7 +103,7 @@ function startTwin(){
 
  const ticks=document.querySelector('.traceTicks'),bins=Array.from({length:PROOF},()=>ticks.appendChild(document.createElement('span')))
  const kinds={empty:tr('비어 있음','empty','無人'),used:tr('사람 있음','people in','在室'),lost:tr('알 수 없음','unknown','不明'),receivers:tr('수신기 끊김','receivers lost','受信機断'),
-  mixed:tr('신호 엇갈림','mixed signals','信号が矛盾'),earlier:tr('확인 전이라 제외','before the check, not counted','確認前のため除外'),released:tr('해제됨','released','解除済み')}
+  mixed:tr('서로 다른 신호','mixed signals','信号が矛盾'),earlier:tr('확인 전이라 제외','before the check, not counted','確認前のため除外'),released:tr('해제됨','released','解除済み')}
  function proof(t,p,v){
   const {cells,runs}=lastTen(selected,t,p,base)
   cells.forEach((c,i)=>bins[i].dataset.kind=c.kind)

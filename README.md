@@ -301,3 +301,7 @@ Open the [control desk](campus/visitor.html?role=desk&lang=en) in a fresh tab. A
 Request a simulated check to hold release, then report occupancy on the on-site tab. No message is sent. The comparison uses the current signal, opening hours, room capacity, recorded equipment requirements and passage closures. It assumes no travel or setup time. It models a hypothetical request, not a measured queue or an actual second booking. The remaining time is not automatically reusable. Pending checks, missing signals, overlapping reservations and check-ins block release. A shorter slot cannot fit the hypothetical team even if it could be released.
 
 Run `node visitor-test.js` for grace boundaries, conflicts, long bookings and late check-in.
+
+**Read the evidence before releasing.** In the control desk comparison, change the grace period from 10 to 15 minutes at 09:10. The meter shows ten minutes since the booking started, leaving five minutes to wait. It does not track continuous vacancy. The role demo has only the current simulated signal and, when available, a same-minute on-site check. The separate 3D operations model tests consecutive empty minutes. Recorded measurements do not supply the tenant or desk signals.
+
+Return to ten minutes and request a check. Open On site, select Empty for B, then return to the desk. Reassignment can be compared again, but the booking remains intact. Run `python3 visitor-walk-test.py` to exercise this sequence with touch and keyboard, including occupied and unknown signals.

@@ -245,7 +245,7 @@ function renderBoard(q,list,available){
  $('quick').onclick=()=>best?inspect(best.room.index,q):moveTime(next)
  const rows=eligible.map(r=>campus.agenda[r.index].concat(campus.mine.filter(b=>b.room===r.index)))
  const booked=rows.flat().reduce((sum,b)=>sum+b.end-b.start,0)
- $('usage').textContent=desk?'선택 층 조건 일치 '+eligible.length+'실 · 09–18시 예약률 '+Math.round(100*booked/(540*eligible.length))+'% · 실제 재실과 별개':''
+ $('usage').textContent=desk?'이 층에서 조건에 맞는 방 '+eligible.length+'실 · 09–18시 예약률 '+Math.round(100*booked/(540*eligible.length))+'% · 실제 이용률과 다릅니다':''
 }
 function moveTime(k){$('start').selectedIndex=k;draw();$('times').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
 function changeLevel(step){

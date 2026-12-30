@@ -10,7 +10,7 @@
  let active=1,show=true,view,lastPlan=null,score,plan,closed,speed,grace
  const choose=i=>window.choosePolicyRoom(i)
  const tint=r=>r.error?0xb84426:r.release?0x0c8069:r.offline?0x895925:0x405f83
- const state=r=>r.error?tr('잘못 해제','Wrongly released','誤った解除'):r.release?tr('해제됨','Released','解除'):tr('유지','Kept','維持')
+ const state=r=>r.error?tr('잘못 푼 예약','Wrongly released','誤った解除'):r.release?tr('해제됨','Released','解除'):tr('유지','Kept','維持')
  const pair=p=>plan?[30+(p.x-canvas.width/2)*unit(),-23-(p.y-canvas.height/2)*unit()]:[p[0],-p[1]]
  const unit=()=>Math.min(60/canvas.width,46/canvas.height)
  function locationOf(i){
@@ -173,7 +173,7 @@
   find('#pv2').setAttribute('aria-pressed',!show)
   const r=score.rows[active],routes=score.paths.filter(a=>a.room===r.room)
   const distance=routes.reduce((m,a)=>m+a.meters,0)
-  const arrival=r.arrival===null?tr('노쇼','No-show','未入室'):tr('도착 ','Arrival ','到着 ')+'09:'+String(r.arrival).padStart(2,'0')
+  const arrival=r.arrival===null?tr('오지 않음','No-show','未入室'):tr('도착 ','Arrival ','到着 ')+'09:'+String(r.arrival).padStart(2,'0')
   const signal=r.offline?tr('센서 장애','Sensor offline','センサー障害'):r.arrival!==null&&r.arrival<=grace?tr('감지','Detected','検知'):tr('감지 없음','No detection','検知なし')
   const line=[roomLabel(r.room)+' '+state(r),peopleText(r.people),arrival,signal]
   if(!locationOf(active))line.push(tr('출입구 없음','No entrance','出入口なし'))

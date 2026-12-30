@@ -194,12 +194,12 @@ function planSvg(r,{people=1,here}={}){
    let result
    if(b.status==='퇴실')result=tr('퇴실 완료 · 예약 종료','Checked out · booking ended','退室済み・予約終了')
    else if(inside())result=tr(clock(b.end)+'까지 이용 · '+left+'분 남음',left+' min left · ends '+clock(b.end),clock(b.end)+'まで利用可・残り'+left+'分')
-   else if(index===1)result=tr('가정 · 예약 유지 시 '+left+'분 이용 가능','If still booked: '+left+' min available','予約が残っていれば'+left+'分利用可')
+   else if(index===1)result=tr('예약이 남아 있다면 '+left+'분 이용 가능','If still booked: '+left+' min available','予約が残っていれば'+left+'分利用可')
    else if(index===2)result=check==='노쇼 확인 필요'
-     ?tr('가정 · 관리자가 공실 확인 후 반환하면 '+left+'분 재예약 가능','If staff confirm vacancy and release: '+left+' min free','管理者が空室を確認し返却した場合、'+left+'分予約可')
+     ?tr('관리자가 빈방을 확인하고 예약을 풀면 '+left+'분 재예약 가능','If staff confirm vacancy and release: '+left+' min free','管理者が空室を確認し返却した場合、'+left+'分予約可')
      :tr('반환 보류','Release on hold','返却保留')+' · '+say(check)
    else if(time<b.start)result=tr(clock(b.start)+'부터 체크인','Check in from '+clock(b.start),clock(b.start)+'から入室可')
-   else if(check==='유예 중')result=tr('공실 확인까지 '+(review-time)+'분 · 자동 반환 없음','Vacancy review in '+(review-time)+' min · no auto-release','空室確認まで'+(review-time)+'分・自動返却なし')
+   else if(check==='유예 중')result=tr('빈방 확인까지 '+(review-time)+'분 · 예약은 유지됩니다','Vacancy review in '+(review-time)+' min · no auto-release','空室確認まで'+(review-time)+'分・自動返却なし')
    else result=say(check)+' · '+tr('예약 유지 중','Still booked','予約継続中')
    const line=dialog.querySelector('.visitLine'),bar=line.querySelector('.remaining')
    const width=b.status==='퇴실'?0:300*left/(b.end-b.start)
@@ -228,7 +228,7 @@ function planSvg(r,{people=1,here}={}){
    const hint=waiting?tr(clock(b.start)+'부터 입실','Check in from '+clock(b.start),clock(b.start)+'から入室可'):arrived?'':steps[leg]
    dialog.querySelector('[role=status]').textContent=[say(b.status),where,distance+' / '+meters+' m',hint].filter(Boolean).join(' · ')
    back.hidden=!leg||inside()||done
-   next.textContent=done?tr('완료','Done','完了'):inside()?tr('퇴실','End meeting','退室'):waiting?tr('시작 시각으로','Go to start time','開始時刻へ'):arrived?tr('체크인','Check in','チェックイン'):leg===end-1?tr('입구까지 이동','Walk to door','入口へ進む'):tr('다음 지점','Next stop','次の地点へ')
+   next.textContent=done?tr('완료','Done','完了'):inside()?tr('퇴실','End meeting','退室'):waiting?tr('예약 시간으로 이동','Go to start time','開始時刻へ'):arrived?tr('체크인','Check in','チェックイン'):leg===end-1?tr('입구까지 이동','Walk to door','入口へ進む'):tr('다음 지점','Next stop','次の地点へ')
    if(!scene){mount.innerHTML=planSvg(b.room,{here:leg});return}
    const start=performance.now()
    function tick(time){

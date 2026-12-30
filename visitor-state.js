@@ -53,7 +53,7 @@ function alternatives(s,r,{start,duration,n,gear}){
 function diagnosis(s,r){
  const b=s.bookings.find(b=>b.room===r&&active(s,b))
  const sensor=s.signals[r]
- if(sensor==='미상')return '센서 미상 · 현장 확인'
+ if(!['비어 있음','재실'].includes(sensor))return '센서 미상 · 현장 확인'
  if(!b)return sensor==='재실'?'예약 없이 재실':'예약 없음'
  if(b.status==='체크인')return sensor==='재실'?'정상 이용':'체크인 · 재실 불일치'
  if(sensor==='재실')return '재실 · 체크인 누락'
@@ -77,7 +77,7 @@ function changeBooking(s,b,action){
  if(!b||!live(b))return '종료된 예약입니다'
  const r=b.room
  if(action==='확인 해제'){
-  if(!active(s,b)||diagnosis(s,r)!=='노쇼 확인 필요')return '해제 조건 미충족'
+  if(!handoff(s,b).eligible)return '해제 조건 미충족'
   b.status='노쇼 해제';b.releasedAt=s.now
  }else if(action==='현장 체크인'){
   if(!active(s,b)||diagnosis(s,r)!=='재실 · 체크인 누락')return '현재 상태에서 변경할 수 없습니다'
@@ -133,7 +133,7 @@ function operations(s){
  const releases=s.bookings.filter(b=>b.status==='노쇼 해제')
  const checks=s.bookings.filter(b=>Number.isInteger(b.checkedAt))
  const impact=[5,10,15,20].map(grace=>{
-  const candidates=s.bookings.filter(b=>active(s,b)&&diagnosis({...s,grace},b.room)==='노쇼 확인 필요')
+  const candidates=s.bookings.filter(b=>active(s,b)&&handoff({...s,grace},b).eligible)
   return {grace,count:candidates.length,minutes:candidates.reduce((m,b)=>m+b.end-s.now,0)}
  })
  return {releases:releases.length,turnover:checks.length/rooms.length,checks:checks.length,impact}
@@ -159,3 +159,16 @@ function roomImpact(s,r,length,n){
  }
 }
 if(typeof module!=='undefined')module.exports.roomImpact=roomImpact
+
+// A hypothetical second team wants the same room for 30 minutes now.
+// The original team arrives now and needs its whole remaining slot.
+function handoff(s,b){
+ const r=b.room,left=b.end-s.now
+ const conflict=s.bookings.some(x=>x!==b&&x.room===r&&meets(x,s.now,b.end))
+ const eligible=active(s,b)&&!s.requested?.includes(r)&&!conflict&&diagnosis(s,r)==='노쇼 확인 필요'
+ const slot=freeWindows(s,r).find(([a,z])=>z-a>=30)
+ const fits=left>=30&&!(r===0&&s.closed===2)
+ const other=rooms.findIndex((room,k)=>k!==r&&room.size>=b.people&&room.gear.includes(b.gear||'')&&s.signals[k]==='비어 있음'&&freeWindows(s,k).some(([a,z])=>a===s.now&&z-a>=30))
+ return {eligible,conflict,left,wait:slot?slot[0]-s.now:null,other,fits}
+}
+if(typeof module!=='undefined')module.exports.handoff=handoff

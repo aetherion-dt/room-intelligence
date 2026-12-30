@@ -293,3 +293,11 @@ For a separate browser check, use a synthetic 1000 × 800 PNG. Coordinates below
 | Touch emulation 320 × 850 | 44.19 m | 0.61 |
 
 Pointer placement rounds to screen coordinates. The largest observed difference was about 0.10 m across six routes. All three runs exercised import, calibration, placement, sensor changes, closure, undo, arrival changes and reset. No non-file requests, page errors or horizontal overflow were observed. These results cover synthetic geometry and emulated mobile input only.
+
+### Who waits if a room is reassigned?
+
+Open the [control desk](campus/visitor.html?role=desk&lang=en) in a fresh tab. At 09:10, Room B has 50 minutes left. Keeping the booking makes an equal-sized team wait 50 minutes for a continuous 30-minute slot in B. Reassigning B immediately after confirming vacancy would cost the original team 30 minutes if they arrived now. Room A can accommodate the waiting team immediately. Switch to the tenant tab to compare the same snapshot.
+
+Request a simulated check to hold release, then report occupancy on the on-site tab. No message is sent. The comparison uses the current signal, opening hours, room capacity, recorded equipment requirements and passage closures. It assumes no travel or setup time. It models a hypothetical request, not a measured queue or an actual second booking. The remaining time is not automatically reusable. Pending checks, missing signals, overlapping reservations and check-ins block release. A shorter slot cannot fit the hypothetical team even if it could be released.
+
+Run `node visitor-test.js` for grace boundaries, conflicts, long bookings and late check-in.

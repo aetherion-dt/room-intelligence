@@ -300,3 +300,10 @@ dialog.visit3d{width:min(720px,calc(100vw - 16px));padding:12px;color:var(--ink)
 .visit3d [role=status]{min-height:1.6em}
 .visit3d .visitClock:has([hidden]){padding-top:8px}
 .visitLine{display:block;width:calc(100% - 10px);height:6px;margin:6px 5px 3px}.visitChoices[hidden]+.visitLine{margin-top:47px}
+
+.teamReview{margin-block:12px;font-size:14px}
+.teamReview select,.teamReview button{min-height:44px}
+.teamReview small{display:block;margin-block:6px}
+.teamWait{display:grid;grid-template-columns:1fr auto;gap:4px;margin-block:10px}
+.teamWait progress{grid-column:1/-1;width:100%;height:10px;accent-color:var(--key)}
+.teamWait+.teamWait progress{accent-color:var(--warn)}

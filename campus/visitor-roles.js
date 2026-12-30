@@ -63,11 +63,37 @@ function renderGuest(){
  <div class="actions">${action}${visitStep&&!inside?act(tr('이전 위치','Back','前の位置'),'step',visitStep-1):''}</div><p><small>${tr('파란 점은 직접 누른 위치입니다. 실제 위치는 추적하지 않습니다.','The blue dot is the position you tapped. Your real location is not tracked.','青い点は自分で押した位置です。実際の位置は追跡しません。')}</small></p></div><div>${planSvg(b.room,{people:b.people,here:turns[visitStep]})}</div></div>`
 }
 function roomButtons({r,status,b}){
+ if(status==='노쇼 확인 필요'&&!handoff(state,b).eligible)return tr('확인 중','Pending','確認中')
  if(status==='노쇼 확인 필요')return act(tr('해제 검토','Review release','解除を検討'),'release',state.bookings.indexOf(b),'primary')
  if(status==='재실 · 체크인 누락')return act(tr('이용 확인','Confirm use','利用を確認'),'현장 체크인',state.bookings.indexOf(b),'primary')
  if(settled.includes(status))return ''
  if(state.told[r]===status)return `<small>${tr('현장에서 확인함','Checked on site','現地で確認済み')}</small>`
  return state.requested.includes(r)?`<small>${tr('현장 확인 요청함','On-site check requested','現地確認を依頼済み')}</small>`:act(tr('현장 확인 요청','Request a check','現地確認を依頼'),'ask',r)
+}
+let reviewRoom=1
+function compareTeams(role){
+ const list=state.bookings.filter(b=>active(state,b))
+ if(!list.length)return ''
+ const b=list.find(x=>x.room===reviewRoom)||list[0],r=b.room
+ const {eligible,conflict,left,wait,other,fits}=handoff(state,b)
+ const pending=state.requested.includes(r)
+ const reason=conflict?tr('예약 겹침 · 보류','Overlapping bookings · hold','予約重複・保留'):say(diagnosis(state,r))
+ const rows=[
+  [tr('유지 · 대기 팀','Keep · waiting team','維持・待機組'),wait],
+  [tr('반환 후 재예약 · 기존 팀','Reassign · original team','再割当・先約組'),eligible&&fits?30:null]
+ ]
+ const scale=Math.max(30,wait||0)
+ const ask=role==='desk'&&!pending&&!conflict&&!settled.includes(diagnosis(state,r))&&!sawNow(r)
+ return `<details id="deskCompare${role}" class="fold teamReview" ${folds.has('deskCompare'+role)?'open':''}>
+ <summary>${tr('누가 얼마나 기다릴까요?','Who would wait?','どちらが何分待つ？')} · ${clock(state.now)}</summary>
+ <label>${tr('모의 비교','Simulation','模擬比較')} <select data-review="${role}">${list.map(x=>`<option value="${x.room}" ${x===b?'selected':''}>${rooms[x.room].id} · ${clock(x.start)}–${clock(x.end)}</option>`).join('')}</select></label>
+ <div aria-live="polite"><p><b>${reason}</b> · ${say(b.status)} · ${say(state.signals[r]||'미상')} · ${tr('유예','Grace','猶予')} ${minutesText(state.grace)}</p>
+ <small>${tr('기존 팀이 지금 도착하고 같은 인원의 대기 팀이 30분을 요청한다고 가정합니다.','Assume the original team arrives now and an equal-sized team needs 30 minutes.','先約組が今到着し、同人数の待機組が30分の利用を希望すると仮定します。')}</small>
+ ${rows.map(([label,n],j)=>`<div class="teamWait"><span>${label}</span><b>${n===null?(j?tr('보류','Hold','保留'):tr('오늘 불가','No slot today','本日空きなし')):minutesText(n)}</b>${n===null?'':`<progress aria-label="${label}" max="${scale}" value="${n}"></progress>`}</div>`).join('')}
+ <p>${eligible&&fits?tr(`공실 확인 후 즉시 재배정하면 기존 팀은 남은 ${left}분 중 30분을 잃습니다.`,`If vacancy is confirmed and the room reassigned now, the original team loses 30 of its remaining ${left} min.`,`空室確認後すぐ再割当すると、先約組は残り${left}分のうち30分を失います。`):tr('30분 재배정 보류 · 신호와 남은 시간 확인','Hold reassignment · check signal and remaining time','30分の再割当は保留・信号と残り時間を確認')}</p>
+ <b>${other<0?tr('지금 대체실 없음','No alternative now','今は代替室なし'):tr(`대기 팀 → ${rooms[other].id}실 · 대기 0분`,`Waiting team → ${rooms[other].id} · 0 min wait`,`待機組 → ${rooms[other].id}室・待ち時間0分`)}</b>
+ <small>${tr('이동 제외 · 예약 변경 없음','Excludes travel · no booking changes','移動時間を除く・予約変更なし')}</small></div>
+ ${pending?tr('현장 확인 요청 중 · 반환 보류','Check pending · release on hold','現地確認中・返却保留'):ask?act(tr('모의 확인 요청 후 보류','Request simulated check and hold','模擬確認を依頼して保留'),'ask',r):''}</details>`
 }
 function renderDesk(){
  const list=roomStates(),due=openChecks(),{impact}=operations(state),now=impact.find(x=>x.grace===state.grace)
@@ -78,6 +104,7 @@ function renderDesk(){
  `<div class="columns"><div class="card"><h2>${tr('회의실 6개','Six rooms','会議室6室')}</h2><ul class="rows states">${list.map(x=>`<li><span class="room">${x.room.id}</span><span><b class="${tone(x.status)}">${say(x.status)}</b><small>${x.b?spanText(x.b)+' · '+say(x.b.status):(b=>b?tr('다음 ','Next ','次 ')+clock(b.start):tr('남은 예약 없음','No more bookings today','残りの予約なし'))(state.bookings.filter(b=>live(b)&&b.room===x.r&&b.start>state.now).sort((a,b)=>a.start-b.start)[0])}</small></span>${roomButtons(x)}</li>`).join('')}</ul></div>
  <div class="card"><h2>${tr('도착을 몇 분 기다릴까요?','How long do you wait for arrivals?','到着を何分待ちますか')}</h2><div class="grace">${impact.map(x=>`<button type="button" data-cmd="grace" data-id="${x.grace}" aria-pressed="${x.grace===state.grace}">${minutesText(x.grace)}<small>${tr(x.count+'건',x.count===1?'1 booking':x.count+' bookings',x.count+'件')}</small></button>`).join('')}</div>
  <p>${now.count?tr(`${state.grace}분을 기다리면 지금 해제를 검토할 예약은 ${now.count}건, 되찾는 시간은 ${now.minutes}분입니다.`,`With ${state.grace} minutes, ${now.count} booking${now.count===1?'':'s'} can be reviewed now, freeing ${now.minutes} minutes.`,`${state.grace}分待つ場合、今解除を検討できる予約は${now.count}件、取り戻せる時間は${now.minutes}分です。`):tr(`${state.grace}분을 기다리면 지금 해제를 검토할 예약이 없습니다.`,`With ${state.grace} minutes, no booking can be reviewed now.`,`${state.grace}分待つ場合、今解除を検討できる予約はありません。`)} ${tr('센서가 미상이거나 사람이 있는 방은 세지 않습니다. 예약은 자동으로 해제되지 않습니다.','Rooms with an unknown sensor or people inside are not counted. Nothing is released automatically.','センサー不明や在室の部屋は数えません。予約は自動では解除されません。')}</p>
+ ${compareTeams('desk')}
  <p><a class="tap" href="../index.html?grace=${state.grace}#measured">${tr('실측 하루로 이 기준 시험하기 →','Test this wait on a recorded day →','実測の1日でこの基準を試す →')}</a></p></div></div>
  <details class="fold" id="deskTickets"><summary>${tr(`쾌적성 의견 ${state.tickets.length}건`,`Comfort reports · ${state.tickets.length}`,`快適性の意見 ${state.tickets.length}件`)}</summary>${state.tickets.length?`<ul class="rows">${ticketRows(true)}</ul>`:`<p>${tr('받은 의견이 없습니다.','No reports.','意見はありません。')}</p>`}</details>
  <details class="fold" id="deskSetup"><summary>${tr('센서와 통로 상황 바꾸기 (모의)','Change sensors and passages (simulated)','センサーと通路の状況を変える（模擬）')}</summary><div class="fields three">${rooms.map((room,r)=>pickList(roomLabel(room.id),'signal'+r,['비어 있음','재실','미상'],state.signals[r],say)).join('')}${pickList(tr('통로','Passages','通路'),'closed',[0,1,2],state.closed,i=>say(closures[i]))}</div></details>
@@ -116,10 +143,13 @@ function renderClock(){
  clockBar(el('controls'),state.bookings)
 }
 // Rebuilding a panel must not close a fold that somebody opened.
-const folds=new Set()
-document.addEventListener('toggle',e=>{if(e.target.id?.startsWith('desk'))folds[e.target.open?'add':'delete'](e.target.id)},true)
+const folds=new Set(['deskComparedesk'])
+document.addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.id?.startsWith('desk'))folds[e.target.open?'add':'delete'](e.target.id)},true)
 window.renderRoles=()=>{
- renderStaff();renderGuest();renderDesk();renderField();renderOwner();renderClock()
+ renderStaff()
+ el('deskComparestaff')?.remove()
+ el('bookings').insertAdjacentHTML('afterend',compareTeams('staff'))
+ renderGuest();renderDesk();renderField();renderOwner();renderClock()
  for(const id of folds)if(el(id))el(id).open=true
 }
 function releaseBooking(b){
@@ -141,7 +171,7 @@ addEventListener('DOMContentLoaded',()=>{
  Object.assign(commands,{
   invite:()=>render(invite()),
   step:i=>{state.step=i;render();document.querySelector('#guest .primary')?.focus({preventScroll:true})},
-  ask:r=>{state.requested.push(r);logEvent(state,rooms[r].id+'실 현장 확인 요청');render(tr(`${rooms[r].id}실 현장 확인을 요청했습니다. 현장 화면에 표시됩니다.`,`Check requested for Room ${rooms[r].id}. It shows on the On site page.`,`${rooms[r].id}室の現地確認を依頼しました。現場の画面に表示されます。`))},
+  ask:(r,button)=>{const fromCompare=button?.closest('.teamReview');if(state.requested.includes(r))return;state.requested.push(r);logEvent(state,rooms[r].id+'실 현장 확인 요청');render(tr(`${rooms[r].id}실 현장 확인을 요청했습니다. 현장 화면에 표시됩니다.`,`Check requested for Room ${rooms[r].id}. It shows on the On site page.`,`${rooms[r].id}室の現地確認を依頼しました。現場の画面に表示されます。`));if(fromCompare)el('deskComparedesk').querySelector('select').focus({preventScroll:true})},
   grace:i=>{if(state.grace!==i){state.grace=i;logEvent(state,'도착 대기 '+i+'분 적용')}render()},
   seen1:r=>look(r,true),
   seen0:r=>look(r,false),
@@ -162,9 +192,17 @@ addEventListener('DOMContentLoaded',()=>{
   }
  })
  document.addEventListener('change',e=>{
+  if(e.target.dataset.review){
+   const role=e.target.dataset.review
+   reviewRoom=+e.target.value
+   render()
+   document.querySelector('[data-review="'+role+'"]')?.focus({preventScroll:true})
+   return
+  }
   const key=e.target.dataset.key||''
   if(!key.startsWith('signal'))return
   const r=+key.slice(6)
+  delete state.seen[r]
   state.signals[r]=e.target.value
   logEvent(state,rooms[r].id+'실 신호 · '+e.target.value)
   render()

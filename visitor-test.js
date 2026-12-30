@@ -129,3 +129,34 @@ console.log('Passed own booking and equipment checks')
  assert.match(moveBooking(day,booking,3,540),/변경 완료/)
  assert.equal(booking.room,3)
 }
+
+{
+ const {handoff}=require('./visitor-state')
+ const day=newDay(),b=day.bookings[1]
+ advance(day,9)
+ assert.equal(handoff(day,b).eligible,false)
+ advance(day,1)
+ assert.deepEqual(handoff(day,b),{eligible:true,conflict:false,left:50,wait:50,other:0,fits:true})
+ for(const signal of [undefined,'미상','재실']){
+  day.signals[1]=signal
+  assert.equal(changeBooking(day,b,'확인 해제'),'해제 조건 미충족')
+ }
+ day.signals[1]='비어 있음'
+ day.requested.push(1)
+ assert.equal(handoff(day,b).eligible,false)
+ day.requested.pop()
+ day.bookings.push({...b,start:599,end:640})
+ assert.equal(changeBooking(day,b,'확인 해제'),'해제 조건 미충족')
+ day.bookings.at(-1).start=600
+ assert.equal(handoff(day,b).wait,90)
+ assert.equal(handoff(day,b).eligible,true)
+ day.bookings.pop()
+ b.end=1080
+ assert.equal(handoff(day,b).wait,null)
+ b.end=579
+ assert.equal(handoff(day,b).fits,false)
+ b.mine=true
+ changeBooking(day,b,'체크인')
+ assert.equal(handoff(day,b).eligible,false)
+ console.log('Team wait and release guards passed')
+}

@@ -4,6 +4,8 @@
 
 ![Booked and unbooked time split by recorded motion in eight lecture halls](docs/booking-coverage.png)
 
+**Watch in 30 seconds:** [Seven people, four chairs. Can we keep the meeting at nine?](https://www.youtube.com/shorts/v3WGZkAIyec) · [한국어](https://www.youtube.com/shorts/dXYvxSlRKUs) · [日本語](https://www.youtube.com/shorts/fG1Oy0pfItE)
+
 Select a segment of the ring to highlight that category in every hall. Select a row to inspect its breakdown.
 
 ### Follow one simulated booking

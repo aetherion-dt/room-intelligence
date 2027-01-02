@@ -307,3 +307,11 @@ Run `node visitor-test.js` for grace boundaries, conflicts, long bookings and la
 **Read the evidence before releasing.** In the control desk comparison, change the grace period from 10 to 15 minutes at 09:10. The meter shows ten minutes since the booking started, leaving five minutes to wait. It does not track continuous vacancy. The role demo has only the current simulated signal and, when available, a same-minute on-site check. The separate 3D operations model tests consecutive empty minutes. Recorded measurements do not supply the tenant or desk signals.
 
 Return to ten minutes and request a check. Open On site, select Empty for B, then return to the desk. Reassignment can be compared again, but the booking remains intact. Run `python3 visitor-walk-test.py` to exercise this sequence with touch and keyboard, including occupied and unknown signals.
+
+### One occupied booking during a simulated outage
+
+Open [Recorded data](index.html?lang=en#measured) and find **Release a room still in use?** below the day’s outage controls. This fixed example uses the 23 December 2017 headcount and light-based estimate in `measured-day.js` from [Room Occupancy Estimation](https://doi.org/10.24432/C5P605). One person was recorded throughout 12:00–12:30. The booking, ten-minute grace period and loss of estimates from 11:15 until 12:15 are simulated independently of the day controls.
+
+Select 12:09, 12:10 and 12:15. Timed release counts silence as vacancy and cancels at 12:10. Holding preserves the booking until the estimate returns and shows occupancy. Recovery does not undo cancellation. Clear the outage checkbox to restore the original estimate, then return to 12:09 to replay. Both rules keep the unmasked booking. Only the estimate informs decisions. The headcount is for checking the result and cannot identify the person or prove a real booking existed.
+
+Run `node measured.test.js` for the deadline, recovery, unmasked comparison and rewind checks.

@@ -61,3 +61,13 @@ assert.deepEqual([kept.kind,kept.mistake],['held',true])
 assert.deepEqual([measured.shorter(points,25).wait,measured.shorter(points,16),measured.shorter(points,15).wait],[16,null,5])
 assert.equal(measured.judge(day,11.5*H,12*H,16,false).kind,'wrong')
 console.log('measured day OK',summary(10,30,true),points.map(p=>p.wrong).join(''))
+
+// Same recorded person, before the deadline, at release and on signal recovery.
+for(const [minute,estimate,timed,safe] of [[9,null,'wait','hold'],[10,null,'released','hold'],[14,null,'released','hold'],[15,1,'released','keep']]){
+ assert.deepEqual(measured.noon(day,minute,true),{count:1,estimate,timed,safe})
+ assert.deepEqual(measured.noon(day,minute,false),{count:1,estimate:1,timed:'keep',safe:'keep'})
+}
+// Rewind after recovery. Removing the mask never mutates the source.
+assert.equal(measured.noon(day,9,true).timed,'wait')
+assert.equal(measured.noon(day,10,false).estimate,1)
+console.log('Noon outage, recovery and rewind OK')

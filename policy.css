@@ -290,3 +290,16 @@ html[data-theme=dark] #map svg{background:#e9f0f4}
 .momentSummary[data-phase=waiting]{border-color:var(--gap)}
 .journey :focus-visible{outline:3px solid var(--pick);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.journey *{animation:none;transition:none}}
+
+#noonCase{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
+.noonSteps,.noonPair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.noonSteps button{padding:6px 2px;min-height:48px}
+.noonSteps small,.noonPair b{display:block}
+.noonSteps [aria-pressed=true]{background:var(--key);color:var(--keyInk)}
+.noonSteps button small{color:inherit}
+.noonPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.noonPair>div{border-top:3px solid var(--key);background:var(--wash);padding:7px;border-radius:5px}
+.noonPair .hold,.noonPair .wait{border-color:var(--gap)}
+.noonPair .released{border-color:var(--clash);color:var(--clashText)}
+#noonResult p{font-size:14px;margin:8px 0}
+#noonResult p:last-child{min-height:3.2em}

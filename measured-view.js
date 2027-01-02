@@ -16,6 +16,12 @@
  <label class="check"><input type="checkbox" id="quietOn"><span>${tr('센서가 1시간 멈췄다고 가정','Assume the sensor was silent for an hour','センサーが1時間止まったと仮定')}</span></label>
  <label id="quietRow"><span>${tr('멈춘 시간','Silent','止まった時間')} <b id="quietTime"></b></span><input type="range" id="quietAt" min="540" max="1200" step="15" value="720"></label>
  <p id="quietNote" aria-live="polite"></p>
+ <div id="noonCase" translate="no">
+ <h3>${tr('한 명이 있는데 예약을 풀면?','Release a room still in use?','1人いる部屋の予約を解除すると？')}</h3>
+ <small>${tr('별도 모의 예약 12:00–12:30 · 대기 10분','Fixed example · simulated booking 12:00–12:30 · 10 min grace','独立した模擬予約 12:00–12:30・猶予10分')}</small>
+ <label class="check"><input type="checkbox" id="maskNoon" checked>${tr('11:15–12:15 조도 추정값 누락 가정','Simulate missing light estimates 11:15–12:15','11:15–12:15の照度推定値を欠測と仮定')}</label>
+ <div class="noonSteps" role="group" aria-label="${tr('비교 시각','Compare times','比較時刻')}">${[9,10,15].map((m,j)=>`<button type="button" data-noon="${m}">${hm(43200+60*m)}<small>${[tr('1분 전','Before','1分前'),tr('판단','Decision','判定'),tr('5분 후','After','5分後')][j]}</small></button>`).join('')}</div>
+ <div id="noonResult" role="status" aria-atomic="true"></div></div>
  </section>
  <section class="card" id="slot">
  <div class="head"><button type="button" id="slotBack" aria-label="${tr('이전 예약','Previous booking','前の予約')}">‹</button><h2 id="slotTitle"></h2><button type="button" id="slotNext" aria-label="${tr('다음 예약','Next booking','次の予約')}">›</button></div>
@@ -36,6 +42,28 @@
  <p>${tr('60초 넘게 기록이 끊기면 미상입니다. 장애 시 보류는 그때 유예를 처음부터 다시 재고, 시간 기준은 빈 것으로 봅니다. 잘못 취소한 예약은 제외하고, 취소 후 빈방으로 기록된 시간만 다른 팀이 쓸 수 있는 시간으로 셉니다. 기록이 없는 시간은 제외합니다.','More than 60 seconds without a sample is unknown. Hold on outage then restarts the wait, while Timed release treats it as empty. Unrecorded time after a release is not counted as won back.','60秒を超えて記録が途切れると不明です。障害時は保留はそこで猶予を測り直し、時間基準は空室とみなします。解除後の記録がない時間は取り戻した時間に含めません。')}</p>
  <p>${tr('세 날짜 모두 같은 방의 기록입니다. 예약과 센서 장애는 가정입니다. 12월 22일에 학습한 조도 기준을 세 날짜에 똑같이 적용했습니다.','All three dates use the same room and the same light model fitted on 22 December. Bookings and the added outage are hypothetical.','3日とも同じ部屋で、12月22日に学習した照度の基準を使います。予約とセンサー停止は仮定です。')}</p>
  <p><small>Singh, A. &amp; Chaudhari, S. (2018). <a href="https://doi.org/10.24432/C5P605" target="_blank" rel="noopener">Room Occupancy Estimation</a> · UCI Machine Learning Repository · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${tr('12월 23일의 시각과 인원, 조도 추정을 구간으로 묶었습니다.','Times, headcount and light-based estimates of 23 December, merged into runs.','12月23日の時刻・人数・照度推定を区間にまとめました。')}</small></p></details>`
+ let minute=10
+ function showNoon(){
+  const {count,estimate,timed,safe}=measured.noon(measuredDay,minute,el('maskNoon').checked)
+  for(const btn of el('noonCase').querySelectorAll('button'))btn.setAttribute('aria-pressed',+btn.dataset.noon===minute)
+  const labels={
+   released:tr('12:10 취소','Released 12:10','12:10 解除'),
+   hold:tr('판단 보류','On hold','判定保留'),
+   keep:tr('예약 유지','Kept','予約維持'),
+   wait:tr('1분 더 대기','Wait 1 min','あと1分')
+  }
+  const people=n=>n===null?tr('신호 없음','Missing','欠測'):tr(n+'명',n+' person',n+'人')
+  const note=estimate!==null?
+   timed==='released'?tr('신호가 돌아와도 이미 취소한 예약은 복원되지 않습니다.','The signal is back. The released booking stays cancelled.','受信が再開しても解除した予約は元に戻りません。'):
+   tr('조도 추정값이 있어 두 방식 모두 예약을 유지합니다.','Both rules detect occupancy and keep the booking.','どちらも在室を検知し、予約を維持します。'):
+   timed==='released'?tr('신호가 없는 10분을 빈방으로 간주해 사용 중인 예약을 취소했습니다.','Counting 10 silent minutes as empty cancelled an occupied booking.','欠測の10分間を空室とみなし、利用中の予約を解除しました。'):
+   tr('시간 기준은 신호가 없는 9분을 빈방으로 셉니다.','Timed release counts nine silent minutes as empty.','時間基準では欠測の9分間を空室とみなします。')
+  el('noonResult').innerHTML=`<p>${hm(43200+60*minute)} · ${tr('기록 인원','Recorded','実測人数')} ${people(count)} · ${tr('조도 추정','Light estimate','照度推定')} ${people(estimate)}</p>
+   <div class="noonPair">${[timed,safe].map((state,j)=>`<div class="${state}"><small>${policyNames[j+1]}</small><b>${labels[state]}</b></div>`).join('')}</div><p>${note}</p>`
+ }
+ el('maskNoon').onchange=showNoon
+ el('noonCase').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{minute=+btn.dataset.noon;showNoon()})
+ showNoon()
  const halves=Array.from(el('dayTracks').children,(box,i)=>({from:(9+6*i)*3600,to:(15+6*i)*3600,box,find:name=>box.querySelector('.'+name)}))
  for(const {box,from,find} of halves)find('hours').append(...Array.from({length:7},(_,k)=>node('span','',from/3600+k+(k?'':tr('시','h','時')))))
  let length=params.get('len')==='60'?60:30,start=null

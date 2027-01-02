@@ -8,6 +8,19 @@ const measured={
   if(!(to>from))return runs
   return runs.flatMap(([a,b,seen,count])=>[[a,Math.min(b,from),seen,count],[Math.max(a,from),Math.min(b,to),null,count],[Math.max(a,to),b,seen,count]].filter(r=>r[1]>r[0]))
  },
+ // Fixed replay. The reference count is never an input to the release rule.
+ noon(runs,minute,mask){
+  const start=12*3600,now=start+minute*60
+  const feed=mask?measured.outage(runs,start-45*60,start+15*60):runs
+  const sample=feed.find(([a,b])=>a<=now&&now<b)
+  const decision=hold=>{
+   const at=measured.release(feed,start,start+1800,10,hold)
+   if(at!==null&&at<=now)return 'released'
+   if(sample[2]===null&&hold)return 'hold'
+   return sample[2]>0?'keep':'wait'
+  }
+  return {count:sample[3],estimate:sample[2],timed:decision(false),safe:decision(true)}
+ },
  // The moment a booking is released: the room looked empty for the whole waiting time. Silence either restarts the wait or counts as empty.
  release(runs,start,end,wait,hold){
   let since=null
